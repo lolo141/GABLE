@@ -104,7 +104,7 @@ export function usePayments(projectId: string | undefined, clientOnly = false) {
       supabase.rpc('payment_summary', { p_project: projectId }),
     ])
     const rows = (data as ClientPayment[]) ?? []
-    setPayments(clientOnly ? rows.filter((p) => p.client_visible) : rows)
+    setPayments((clientOnly ? rows.filter((p) => p.client_visible) : rows).filter((p) => (p.kind ?? 'plazo') === 'plazo'))
     setSummary(((s as PaymentSummary[] | null) ?? [])[0] ?? null)
   }, [projectId, clientOnly])
   useEffect(() => { void reload() }, [reload])

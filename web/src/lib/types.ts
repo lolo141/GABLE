@@ -179,7 +179,17 @@ export interface ClientPayment {
   milestone_id: string | null
   sort: number
   client_visible: boolean
+  kind?: 'plazo' | 'factura'
+  supplier?: string | null
+  created_by?: string | null
+  created_at?: string
+  paid_reported_at?: string | null
+  paid_reported_by?: string | null
+  paid_reported_note?: string | null
+  paid_proof_path?: string | null
 }
+
+export interface InvoiceSummary { pending_count: number; pending_total: string; reported_count: number; reported_total: string; paid_count: number; paid_total: string }
 
 export interface PaymentSummary {
   contract_total: string | null

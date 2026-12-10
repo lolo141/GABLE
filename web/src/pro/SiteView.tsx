@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { statusLabel, useIssues, useMilestones, useProgress, useTasks } from '../comms/data'
 import { NewThread } from '../comms/Threads'
+import { UploadInvoiceDialog } from '../comms/Invoices'
 import { MediaImage } from '../components/MediaImage'
 import { PhaseTimeline } from '../components/PhaseTimeline'
 import { ProgressRing } from '../components/ProgressRing'
@@ -28,6 +29,7 @@ export function SiteView({ project }: { project: Project }) {
   const { tasks, reload: reloadTasks } = useTasks(project.id)
   const [newTask, setNewTask] = useState<Record<string, string>>({})
   const [creating, setCreating] = useState(false)
+  const [invoicing, setInvoicing] = useState(false)
   const [flash, setFlash] = useState<string | null>(null)
   const [changed, setChanged] = useState<Set<string>>(new Set())
   const [showPlan, setShowPlan] = useState(false)
@@ -86,12 +88,15 @@ export function SiteView({ project }: { project: Project }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <button className={`${action} bg-clay-600 text-white`} onClick={() => photo.current?.click()}>
           <span className="text-3xl">📷</span><span className="text-sm leading-tight">Foto al chat</span>
         </button>
         <button className={`${action} bg-white text-gable-900 ring-1 ring-sand-200`} onClick={() => setCreating(true)}>
           <span className="text-3xl">⚠️</span><span className="text-sm leading-tight">Nueva incidencia</span>
+        </button>
+        <button className={`${action} bg-white text-gable-900 ring-1 ring-sand-200`} onClick={() => setInvoicing(true)}>
+          <span className="text-3xl">🧾</span><span className="text-sm leading-tight">Subir factura</span>
         </button>
         <Link to="chat" className={`${action} bg-white text-gable-900 ring-1 ring-sand-200`}>
           <span className="text-3xl">💬</span><span className="text-sm leading-tight">Escribir al propietario</span>
@@ -190,6 +195,8 @@ export function SiteView({ project }: { project: Project }) {
         </Card>
       </div>
 
+      {invoicing && <UploadInvoiceDialog projectId={project.id} onClose={() => setInvoicing(false)}
+        onDone={() => { setInvoicing(false); setFlash('Factura subida · el propietario la ve como pendiente de abonar') }} />}
       {creating && <NewThread projectId={project.id} kind="incidencia" onClose={() => setCreating(false)}
         onCreated={async () => { setCreating(false); await reloadIssues(); say('Incidencia creada ✓') }} />}
     </div>

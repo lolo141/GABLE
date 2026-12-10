@@ -21,6 +21,7 @@ import { ProjectChat, ProjectDocs, ProjectThreads } from './pro/ProjectComms'
 import ProjectLayout from './pro/ProjectLayout'
 import ProjectPayments from './pro/ProjectPayments'
 import BudgetPage from './pro/budget/BudgetPage'
+import ProjectInvoices from './pro/ProjectInvoices'
 import ImportBC3 from './pro/budget/ImportBC3'
 import PlanWizard from './pro/PlanWizard'
 import ProjectSummary from './pro/ProjectSummary'
@@ -61,6 +62,7 @@ export default function App() {
               <Route path="hilos/:issueId" element={<ProjectThreads />} />
               <Route path="planos" element={<ProjectDocs />} />
               <Route path="pagos" element={<ProjectPayments />} />
+              <Route path="facturas" element={<ProjectInvoices />} />
               <Route path="presupuesto" element={<BudgetPage />} />
               <Route path="presupuesto/importar" element={<ImportBC3 />} />
               <Route path="plan" element={<PlanWizard />} />

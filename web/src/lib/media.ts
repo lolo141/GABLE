@@ -50,3 +50,14 @@ export async function uploadAttachment(projectId: string, folder: string, file: 
   const up = await uploadMedia(projectId, folder, file, { compress: false })
   return { file_path: up.path, file_name: file.name, file_mime: up.mime || file.type, file_size: up.size }
 }
+
+/** Prepara una subida con la ruta fijada de antemano (para guardarla en la fila antes de subir). */
+export async function prepareUpload(projectId: string, folder: string, file: File) {
+  const body = await compressImage(file)
+  const ext = body.type === 'image/jpeg' && !/\.jpe?g$/i.test(file.name) ? '.jpg' : ''
+  return { path: `${projectId}/${folder}/${crypto.randomUUID()}-${safeName(file.name)}${ext}`, body, mime: body.type || file.type }
+}
+export async function uploadPrepared(p: { path: string; body: Blob; mime: string }) {
+  const { error } = await supabase.storage.from(BUCKET).upload(p.path, p.body, { contentType: p.mime, upsert: false })
+  if (error) throw new Error(error.message)
+}

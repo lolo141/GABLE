@@ -1,4 +1,6 @@
 import { useClientBudget } from '../pro/budget/data'
+import { InvoiceList, useInvoices } from '../comms/Invoices'
+import { useProjectPeople } from '../lib/profiles'
 import { defaultState, matchState, StateTabs, topicState, type StateFilter } from '../comms/status'
 import { groupByZone, useZones, ZoneHeader } from '../comms/zones'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -186,7 +188,10 @@ export function PaymentsWidget({ projectId }: { projectId: string }) {
   const [all, setAll] = useState(false)
   const [lightbox, setLightbox] = useState<string | null>(null)
   const budget = useClientBudget(projectId)
+  const { invoices, summary: inv, reload: reloadInvoices } = useInvoices(projectId, true)
+  const people = useProjectPeople(projectId)
   const [showBudget, setShowBudget] = useState(false)
+  const [showPaidInvoices, setShowPaidInvoices] = useState(false)
   if (!payments) return <Widget title="Pagos y facturas"><p className="text-gable-700">Cargando…</p></Widget>
   const contract = Number(summary?.contract_total ?? 0)
   const paidPct = contract ? Math.min(100, (Number(summary?.paid ?? 0) / contract) * 100) : 0
@@ -200,7 +205,23 @@ export function PaymentsWidget({ projectId }: { projectId: string }) {
     else window.open(url, '_blank', 'noopener')
   }
   return (
-    <Widget delay={160} title="Pagos y facturas" action={<span className="text-sm text-gable-700">IVA incluido</span>}>
+    <Widget delay={160} title="Pagos y facturas" action={inv && inv.pending_count > 0
+      ? <span className="whitespace-nowrap rounded-full bg-clay-500 px-2.5 py-0.5 text-sm font-semibold text-white">{inv.pending_count} por abonar</span>
+      : <span className="text-sm text-gable-700">IVA incluido</span>}>
+      {invoices && invoices.length > 0 && (
+        <div className="mb-4 rounded-3xl bg-sand-50/70 p-3 ring-1 ring-sand-200/70">
+          <div className="mb-2 flex items-baseline gap-2">
+            <h3 className="font-semibold">🧾 Facturas de obra</h3>
+            {inv && Number(inv.pending_total) > 0 && <span className="ml-auto text-sm font-semibold text-clay-600">Por abonar: {formatEUR(inv.pending_total)}</span>}
+          </div>
+          <InvoiceList invoices={showPaidInvoices ? invoices : invoices.filter((i) => !i.paid_at)} people={people} owner compact onChanged={() => void reloadInvoices()} />
+          {invoices.some((i) => i.paid_at) && (
+            <button className="mt-2 text-sm text-gable-700 underline" onClick={() => setShowPaidInvoices(!showPaidInvoices)}>
+              {showPaidInvoices ? 'Ocultar pagadas' : `Ver pagadas (${invoices.filter((i) => i.paid_at).length})`}
+            </button>
+          )}
+        </div>
+      )}
       {payments.length === 0 ? <p className="text-gable-700">Cuando el equipo publique el calendario de pagos, lo verás aquí con sus facturas.</p> : (
         <>
           <div className="grid grid-cols-3 gap-2 text-center">

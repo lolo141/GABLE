@@ -186,7 +186,14 @@ function commsSeed(): Record<string, Row[]> {
   const pay = (project_id: string, sort: number, concept: string, amount: number, due_date: string, paid_at: string | null = null, invoice_number: string | null = null) =>
     withTotal({ id: uuid(), project_id, sort, concept, amount: amount.toFixed(2), vat_pct: '10.00', due_date, paid_at, invoice_number,
       invoice_path: invoice_number ? `seed/invoice-${invoice_number}.svg` : null, milestone_id: null, client_visible: true, deleted_at: null })
+  const factura = (project_id: string, supplier: string, concept: string, total: number, created_by: string, created_at: string, file: string, extra: Row = {}) =>
+    withTotal({ id: uuid(), project_id, sort: 0, kind: 'factura', supplier, concept, amount: total.toFixed(2), vat_pct: '0.00', due_date: null, paid_at: null, invoice_number: null,
+      invoice_path: file, milestone_id: null, client_visible: true, deleted_at: null, created_by, created_at, paid_reported_at: null, paid_reported_by: null, paid_reported_note: null, paid_proof_path: null, ...extra })
   const client_payments = [
+    factura(P1, 'Obramat', 'Material de fontanería para los baños', 245.3, JORGE, ago(0, 9, 15), 'seed/ticket-obramat.svg', { due_date: ago(-7, 12).slice(0, 10) }),
+    factura(P1, 'Fontanería Hnos. Ruiz', 'Cambio del tramo de bajante comunitaria', 680, JORGE, ago(3, 17), 'seed/invoice-ruiz.svg',
+      { paid_reported_at: ago(1, 20, 10), paid_reported_by: LUCIA, paid_reported_note: 'Bizum al fontanero' }),
+    factura(P1, 'Electricidad Sanz', 'Mecanismos y cajas de registro', 312.4, JORGE, ago(12, 10), 'seed/invoice-sanz.svg', { paid_at: ago(8, 12).slice(0, 10), paid_reported_at: ago(9, 19), paid_reported_by: LUCIA }),
     pay(P1, 0, 'Firma del contrato (20 %)', 16490, '2026-10-01', '2026-10-01', 'F-2026-031'),
     pay(P1, 1, 'Fin de demoliciones (15 %)', 12367.5, '2026-10-26', '2026-10-28', 'F-2026-047'),
     pay(P1, 2, 'Fin de instalaciones (20 %)', 16490, '2026-12-15'),
@@ -279,6 +286,21 @@ function seedBudgets() {
   insertTree(b.id as string, P1, SAMPLE_TREE, null); recalcBudget(b.id); setCurrent(b)
 }
 
+function systemChat(projectId: unknown, body: string) {
+  db.chat_messages.push({ id: uuid(), project_id: projectId, author_id: null, kind: 'sistema', milestone_id: null, channel: 'app', created_at: now(), deleted_at: null,
+    body, photo_path: null, link_url: null, issue_id: null })
+  notify('chat_messages')
+}
+const eurTxt = (n: unknown) => `${Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
+const firstName = (id: unknown, dflt: string) => (db.profiles.find((p) => p.id === id)?.full_name as string | undefined)?.split(' ')[0] || dflt
+function invoiceNotice(r: Row, before: Row | null) {
+  if (r.kind !== 'factura' || !r.client_visible || r.deleted_at) return
+  const what = (r.supplier as string) || (r.concept as string)
+  if (!before) systemChat(r.project_id, `${firstName(r.created_by, 'El equipo')} ha subido una factura de ${what} · ${eurTxt(r.total)} · pendiente de abonar`)
+  else if (r.paid_at && !before.paid_at) systemChat(r.project_id, `Pago confirmado: factura de ${what} · ${eurTxt(r.total)} ✓`)
+  else if (r.paid_reported_at && !before.paid_reported_at) systemChat(r.project_id, `${firstName(r.paid_reported_by, 'El propietario')} ha pagado la factura de ${what} · ${eurTxt(r.total)} · falta confirmarlo`)
+}
+
 function recalcMilestone(mid: unknown, done?: Row) {
   const ts = db.milestone_tasks.filter((t) => t.milestone_id === mid)
   const w = ts.reduce((a, t) => a + Number(t.weight ?? 1), 0)
@@ -310,6 +332,9 @@ const files = new Map<string, string>([
   ['seed/invoice-F-2026-047.svg', art.invoice('F-2026-047', 'Fin de demoliciones (15 %)', '13.604,25 €')],
   ['seed/invoice-F-2026-018.svg', art.invoice('F-2026-018', 'Firma del contrato (10 %)', '43.857,00 €')],
   ['seed/invoice-F-2026-039.svg', art.invoice('F-2026-039', 'Fin de cimentación (15 %)', '65.785,50 €')],
+  ['seed/ticket-obramat.svg', art.invoice('T-0045821', 'Obramat · Material de fontanería', '245,30 €')],
+  ['seed/invoice-ruiz.svg', art.invoice('R-2026-118', 'Fontanería Hnos. Ruiz · Tramo de bajante', '680,00 €')],
+  ['seed/invoice-sanz.svg', art.invoice('ES-0931', 'Electricidad Sanz · Mecanismos', '312,40 €')],
   ['seed/drywall.svg', art.drywall], ['seed/newpipe.svg', art.newPipe],
   ['seed/gantt.svg', art.ganttPlan], ['seed/licence.svg', art.licence], ['seed/roof.svg', art.roofTiles], ['seed/structure.svg', art.structure],
 ])
@@ -512,8 +537,11 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
           if (!canEdit(r.project_id)) return denied
           rows.push({ id: uuid(), sort: 0, deleted_at: null, created_at: now(), ...r }); notify('zones')
         } else if (this.table === 'client_payments') {
-          if (!roleIn(r.project_id, ['director'])) return denied
-          rows.push(withTotal({ id: uuid(), created_at: now(), updated_at: now(), deleted_at: null, client_visible: true, paid_at: null, invoice_number: null, invoice_path: null, vat_pct: '10.00', ...r, amount: Number(r.amount).toFixed(2) }))
+          const invoice = r.kind === 'factura'
+          if (!roleIn(r.project_id, ['director']) && !(invoice && isStaff(r.project_id) && r.created_by === uid() && !r.paid_at)) return denied
+          const row = withTotal({ id: uuid(), kind: 'plazo', created_at: now(), updated_at: now(), deleted_at: null, client_visible: true, paid_at: null, invoice_number: null, invoice_path: null,
+            paid_reported_at: null, paid_reported_by: null, paid_reported_note: null, paid_proof_path: null, supplier: null, vat_pct: '10.00', ...r, amount: Number(r.amount).toFixed(2) })
+          rows.push(row); invoiceNotice(row, null); notify('client_payments')
         } else if (['milestones', 'issues', 'issue_comments', 'chat_messages', 'documents', 'document_versions'].includes(this.table)) {
           const pid = r.project_id
           const ok = this.table === 'chat_messages' ? roleIn(pid) && r.author_id === uid()
@@ -540,7 +568,16 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
     const match = rows.filter((r) => can(r) && this.filters.every((f) => f(r)))
     if (this.op === 'update') {
       if (['milestones', 'issues', 'documents'].includes(this.table) && match.some((r) => !canEdit(r.project_id))) return denied
-      if (this.table === 'client_payments' && match.some((r) => !roleIn(r.project_id, ['director']))) return denied
+      if (this.table === 'client_payments' && match.some((r) => !roleIn(r.project_id, ['director']) && !(r.kind === 'factura' && canEdit(r.project_id)))) return denied
+      if (this.table === 'client_payments') {
+        for (const r of match) {
+          const before = { ...r }
+          Object.assign(r, this.payload); r.amount = Number(r.amount).toFixed(2); r.vat_pct = Number(r.vat_pct).toFixed(2); withTotal(r)
+          invoiceNotice(r, before)
+        }
+        notify('client_payments')
+        return { data: null, error: null }
+      }
       if (this.table === 'project_join_links' && match.some((r) => !canEdit(r.project_id))) return denied
       if (this.table === 'budget_items' || this.table === 'budget_chapters') {
         if (match.some((r) => !canEdit(r.project_id))) return denied
@@ -703,10 +740,28 @@ async function rpc(name: string, args: Row = {}) {
     }
     return { data: n, error: null }
   }
+  if (name === 'invoice_summary') {
+    const pid = args.p_project
+    if (!roleIn(pid) && !isStaff(pid)) return { data: [], error: null }
+    const v = db.client_payments.filter((c) => c.project_id === pid && !c.deleted_at && c.kind === 'factura' && (isStaff(pid) || c.client_visible))
+    const sum = (rows: Row[]) => (rows.reduce((a, c) => a + Math.round(Number(c.total) * 100), 0) / 100).toFixed(2)
+    const pend = v.filter((c) => !c.paid_at && !c.paid_reported_at), rep = v.filter((c) => !c.paid_at && c.paid_reported_at), paid = v.filter((c) => c.paid_at)
+    return { data: [{ pending_count: pend.length, pending_total: sum(pend), reported_count: rep.length, reported_total: sum(rep), paid_count: paid.length, paid_total: sum(paid) }], error: null }
+  }
+  if (name === 'report_invoice_paid') {
+    const c = db.client_payments.find((x) => x.id === args.p_payment && !x.deleted_at && x.kind === 'factura')
+    if (!c || !c.client_visible || !roleIn(c.project_id, ['cliente'])) return { data: null, error: { message: 'No puedes marcar esta factura.' } }
+    if (c.paid_at) return { data: null, error: null }
+    const before = { ...c }
+    c.paid_reported_at = now(); c.paid_reported_by = me; c.paid_reported_note = (args.p_note as string) || null
+    if (args.p_proof_path) c.paid_proof_path = args.p_proof_path
+    invoiceNotice(c, before); notify('client_payments')
+    return { data: null, error: null }
+  }
   if (name === 'payment_summary') {
     const pid = args.p_project
     if (!roleIn(pid) && !isStaff(pid)) return { data: [], error: null }
-    const v = db.client_payments.filter((c) => c.project_id === pid && !c.deleted_at && (isStaff(pid) || c.client_visible))
+    const v = db.client_payments.filter((c) => c.project_id === pid && !c.deleted_at && (c.kind ?? 'plazo') === 'plazo' && (isStaff(pid) || c.client_visible))
     const cents = (rows: Row[]) => rows.reduce((a, c) => a + Math.round(Number(c.total) * 100), 0)
     const today = new Date().toLocaleDateString('sv-SE')
     const unpaid = v.filter((c) => !c.paid_at)
