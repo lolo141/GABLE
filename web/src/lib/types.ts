@@ -98,6 +98,7 @@ export interface Issue {
   assignee_id: string | null
   due_date: string | null
   milestone_id: string | null
+  zone_id?: string | null
   photo_path: string | null
   client_visible: boolean
   created_by: string | null
@@ -197,4 +198,11 @@ export interface MilestoneTask {
   weight: string
   done_at: string | null
   done_by: string | null
+}
+
+export interface Zone {
+  id: string
+  project_id: string
+  name: string
+  sort: number
 }

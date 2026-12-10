@@ -8,6 +8,7 @@ import { useProjectPeople } from '../lib/profiles'
 import { supabase } from '../lib/supabase'
 import type { Issue, IssueKind, IssuePriority, IssueStatus } from '../lib/types'
 import { TopicBubble, TopicConversation, useLastComments } from './Topic'
+import { groupByZone, useZones, WHOLE_HOUSE, zoneIcon, ZoneHeader, ZonePicker } from './zones'
 import { KIND_LABEL, PRIORITY_LABEL, ROLE_SHORT, statusLabel, statusTone, useIssues, useMilestones } from './data'
 
 type Filter = 'todos' | IssueKind
@@ -24,6 +25,7 @@ export function ThreadList({ projectId, basePath, staff, clientOnly = false }: {
   const people = useProjectPeople(projectId)
   const me = useAuth().session?.user.id
   const navigate = useNavigate()
+  const { zones } = useZones(projectId)
 
   if (!issues) return <Spinner />
   const done = (i: Issue) => i.status === 'resuelta' || i.status === 'cerrada'
@@ -46,20 +48,27 @@ export function ThreadList({ projectId, basePath, staff, clientOnly = false }: {
         )}
       </div>
 
-      <ul className="mt-4 space-y-4">
-        {list.map((i) => (
-          <li key={i.id}>
-            <Link to={`${basePath}/${i.id}`} className="block">
-              <TopicBubble issue={i} people={people} info={info[i.id]} me={me} showInternal={staff && !clientOnly} />
-            </Link>
-          </li>
+      <div className="mt-4 space-y-6">
+        {groupByZone(list, zones).map((g) => (
+          <section key={g.key} className="animate-rise">
+            <ZoneHeader group={g} />
+            <ul className="mt-3 space-y-4">
+              {g.items.map((i) => (
+                <li key={i.id}>
+                  <Link to={`${basePath}/${i.id}`} className="block">
+                    <TopicBubble issue={i} people={people} info={info[i.id]} me={me} showInternal={staff && !clientOnly} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
         {list.length === 0 && (
-          <li className="rounded-xl bg-white p-6 text-center text-gable-700 ring-1 ring-sand-200">
+          <p className="rounded-xl bg-white p-6 text-center text-gable-700 ring-1 ring-sand-200">
             {clientOnly ? 'No hay nada pendiente contigo. Cuando el equipo te consulte algo (azulejos, colores, incidencias) aparecerá aquí.' : 'No hay hilos abiertos.'}
-          </li>
+          </p>
         )}
-      </ul>
+      </div>
       {closedCount > 0 && (
         <button className="mt-4 text-sm text-gable-700 underline" onClick={() => setShowClosed(!showClosed)}>
           {showClosed ? 'Ocultar cerrados' : `Ver ${closedCount} acordado${closedCount > 1 ? 's' : ''} o cerrado${closedCount > 1 ? 's' : ''}`}
@@ -76,8 +85,9 @@ export function ThreadList({ projectId, basePath, staff, clientOnly = false }: {
 export function NewThread({ projectId, kind, onClose, onCreated }: { projectId: string; kind: IssueKind; onClose: () => void; onCreated: (id: string) => void }) {
   const me = useAuth().session?.user.id
   const { milestones } = useMilestones(projectId)
+  const { zones, reload: reloadZones } = useZones(projectId)
   const decision = kind === 'decision'
-  const [f, setF] = useState({ title: '', description: '', priority: 'media' as IssuePriority, due: '', milestone: '', visible: decision })
+  const [f, setF] = useState({ title: '', description: '', priority: 'media' as IssuePriority, due: '', milestone: '', zone: '', visible: decision })
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -89,7 +99,7 @@ export function NewThread({ projectId, kind, onClose, onCreated }: { projectId: 
       const id = crypto.randomUUID()
       const { error } = await supabase.from('issues').insert({
         id, project_id: projectId, kind, title: f.title.trim(), description: f.description.trim() || null, priority: f.priority,
-        due_date: f.due || null, milestone_id: f.milestone || null, client_visible: f.visible, created_by: me,
+        due_date: f.due || null, milestone_id: f.milestone || null, zone_id: f.zone || null, client_visible: f.visible, created_by: me,
       })
       if (error) throw new Error(error.message)
       // La foto va en la carpeta del hilo, que solo admite subidas cuando el hilo ya existe.
@@ -114,6 +124,7 @@ export function NewThread({ projectId, kind, onClose, onCreated }: { projectId: 
             className="w-full rounded-lg border border-sand-200 px-3 py-2 text-base outline-none focus:border-gable-700"
             placeholder={decision ? 'Te dejamos las opciones. Necesitamos la elección antes del…' : 'Qué pasa, dónde y qué proponemos'} />
         </Field>
+        <Field label="Estancia"><ZonePicker projectId={projectId} zones={zones} value={f.zone} onChange={(zone) => setF((x) => ({ ...x, zone }))} onCreated={() => void reloadZones()} /></Field>
         <Field label="Foto (opcional)"><input type="file" accept="image/*" capture="environment" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-sm" /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           {!decision && (
@@ -158,6 +169,7 @@ export function ThreadView({ projectId, issueId, backTo, canEdit, staff }: {
     setIssue((data as Issue) ?? null)
   }, [issueId])
   useEffect(() => { void reload() }, [reload])
+  const { zones, reload: reloadZones } = useZones(projectId)
 
   async function update(patch: Partial<Issue>) {
     const { error } = await supabase.from('issues').update(patch).eq('id', issueId)
@@ -177,6 +189,7 @@ export function ThreadView({ projectId, issueId, backTo, canEdit, staff }: {
         <Link to={backTo} className="text-sm text-gable-700 underline">← Todos los hilos</Link>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-semibold uppercase tracking-wide text-gable-700/70">{KIND_LABEL[issue.kind]} #{issue.number}</span>
+          {(() => { const z = zones?.find((x) => x.id === issue.zone_id); return <Badge tone="neutral">{zoneIcon(z?.name)} {z?.name ?? WHOLE_HOUSE}</Badge> })()}
           <Badge tone={statusTone(issue.status)}>{statusLabel(issue.kind, issue.status)}</Badge>
           {staff && (issue.client_visible ? <Badge tone="green">Con el propietario</Badge> : <Badge tone="gray">Interno</Badge>)}
           {!decision && <Badge tone={issue.priority === 'alta' || issue.priority === 'urgente' ? 'clay' : 'neutral'}>Prioridad {PRIORITY_LABEL[issue.priority].toLowerCase()}</Badge>}
@@ -194,6 +207,7 @@ export function ThreadView({ projectId, issueId, backTo, canEdit, staff }: {
             <div className="w-52"><Select aria-label="Estado" value={issue.status} onChange={(e) => void update({ status: e.target.value as IssueStatus })}>
               {(['abierta', 'en_curso', 'resuelta', 'cerrada'] as IssueStatus[]).map((s) => <option key={s} value={s}>{statusLabel(issue.kind, s)}</option>)}
             </Select></div>
+            <div className="w-52"><ZonePicker projectId={projectId} zones={zones} value={issue.zone_id ?? ''} onChange={(zone) => void update({ zone_id: zone || null })} onCreated={() => void reloadZones()} /></div>
             <label className="flex min-h-11 items-center gap-2 text-sm">
               <input type="checkbox" className="h-5 w-5 accent-gable-800" checked={issue.client_visible} onChange={(e) => void update({ client_visible: e.target.checked })} />
               Compartido con el propietario

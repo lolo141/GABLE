@@ -1,3 +1,4 @@
+import { groupByZone, useZones, ZoneHeader } from '../comms/zones'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
@@ -124,6 +125,10 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
   const notices = topics.filter((d) => d.kind === 'incidencia' && isOpen(d))
   const done = topics.filter((d) => !isOpen(d))
   const team = Object.values(people).filter((p) => p.role === 'director' || p.role === 'jefe_obra')
+  const { zones } = useZones(projectId)
+  const [zoneFilter, setZoneFilter] = useState<string | null>(null)
+  const groups = groupByZone([...decisions, ...notices], zones)
+  const shown = zoneFilter ? groups.filter((g) => g.key === zoneFilter) : groups
 
   const item = (d: Issue) => (
     <li key={d.id}>
@@ -137,24 +142,44 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
       )}
     </li>
   )
+  const chip = (key: string | null, label: string, n?: number) => (
+    <button key={key ?? 'all'} onClick={() => setZoneFilter(key)} aria-pressed={zoneFilter === key}
+      className={`min-h-9 shrink-0 rounded-full px-3 text-sm font-medium transition ${zoneFilter === key ? 'bg-gable-800 text-white' : 'bg-white text-gable-800 ring-1 ring-sand-200 hover:bg-sand-50'}`}>
+      {label}{n != null && <span className="ml-1 opacity-70">{n}</span>}
+    </button>
+  )
 
   return (
     <Widget delay={80} title="Decisiones y conversaciones" action={<span className="whitespace-nowrap text-sm font-medium text-clay-600">{decisions.length ? `${decisions.length} por decidir` : 'Todo al día ✓'}</span>}>
-      {team.length > 0 && <p className="-mt-2 mb-4 text-sm text-gable-700">Cada tema tiene su chat con {team.map((p) => `${p.name.split(' ')[0]} (${ROLE_SHORT[p.role].toLowerCase()})`).join(' y ')}. Toca una burbuja para responder.</p>}
-      <ul className="space-y-3">
-        {decisions.map(item)}
-        {decisions.length === 0 && <li className="rounded-2xl bg-gable-50 p-4 text-gable-800">No tienes nada por decidir. Cuando el equipo necesite que elijas algo, aparecerá aquí.</li>}
-      </ul>
-      {notices.length > 0 && (
-        <>
-          <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-gable-700/70">Avisos de obra</h3>
-          <ul className="mt-2 space-y-3">{notices.map(item)}</ul>
-        </>
+      {team.length > 0 && <p className="-mt-2 mb-3 text-sm text-gable-700">Ordenado por estancias. Cada tema tiene su chat con {team.map((p) => `${p.name.split(' ')[0]} (${ROLE_SHORT[p.role].toLowerCase()})`).join(' y ')}.</p>}
+      {groups.length > 1 && (
+        <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Filtrar por estancia">
+          {chip(null, 'Todas')}
+          {groups.map((g) => chip(g.key, `${g.icon} ${g.name}`, g.items.length))}
+        </div>
       )}
+      {groups.length === 0 && <p className="rounded-2xl bg-gable-50 p-4 text-gable-800">No tienes nada por decidir. Cuando el equipo necesite que elijas algo, aparecerá aquí.</p>}
+      <div className="space-y-5">
+        {shown.map((g) => {
+          const pending = g.items.filter((d) => d.kind === 'decision').length
+          return (
+            <section key={g.key} className="animate-rise rounded-3xl bg-sand-50/70 p-3 ring-1 ring-sand-200/70">
+              <ZoneHeader group={g} extra={pending > 0 ? <span className="ml-auto text-xs font-medium text-clay-600">{pending} por decidir</span> : <span className="ml-auto text-xs text-gable-700">avisos</span>} />
+              <ul className="mt-3 space-y-3">{g.items.map(item)}</ul>
+            </section>
+          )
+        })}
+      </div>
       {done.length > 0 && (
         <div className="mt-4 border-t border-sand-200 pt-3">
           <button className="text-sm text-gable-700 underline" onClick={() => setShowDone(!showDone)}>{showDone ? 'Ocultar' : 'Ver'} temas cerrados ({done.length})</button>
-          {showDone && <ul className="mt-3 space-y-3">{done.map(item)}</ul>}
+          {showDone && (
+            <div className="mt-3 space-y-4">
+              {groupByZone(done, zones).map((g) => (
+                <section key={g.key}><ZoneHeader group={g} /><ul className="mt-2 space-y-3">{g.items.map(item)}</ul></section>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </Widget>

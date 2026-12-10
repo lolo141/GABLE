@@ -100,6 +100,15 @@ insert into public.issues (id, project_id, number, kind, title, description, pri
   ('e0000000-0000-4000-8000-000000020001', 'c0000000-0000-4000-8000-000000000002', 1, 'decision', 'Teja de cubierta: cerámica mixta o plana',
    'Pablo, para pedir la teja necesitamos decidir el modelo.', 'media', 'abierta', true, '2027-01-10', 'a0000000-0000-4000-8000-000000000001');
 
+-- Cada tema en su estancia (el propietario los ve agrupados así).
+update public.issues i set zone_id = z.id
+from (values ('e0000000-0000-4000-8000-000000010001'::uuid, 'Baño principal'),
+             ('e0000000-0000-4000-8000-000000010002'::uuid, 'Cocina'),
+             ('e0000000-0000-4000-8000-000000010003'::uuid, 'Dormitorio 2'),
+             ('e0000000-0000-4000-8000-000000020001'::uuid, 'Cubierta')) as v(issue_id, zone_name)
+join public.zones z on z.name = v.zone_name
+where i.id = v.issue_id and z.project_id = i.project_id;
+
 insert into public.issue_comments (issue_id, project_id, author_id, body) values
   ('e0000000-0000-4000-8000-000000010001', 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000004', 'Me gusta la B, pero ¿cómo quedará con el mueble de roble?'),
   ('e0000000-0000-4000-8000-000000010001', 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000002', 'Si confirmáis la B antes del miércoles, el alicatador entra el lunes 14.');

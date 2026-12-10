@@ -85,30 +85,41 @@ function commsSeed(): Record<string, Row[]> {
     ms(P2, 6, 'Acabados interiores', '2027-06-01', '2027-09-10', 0, 90),
     ms(P2, 7, 'Urbanización de parcela', '2027-08-02', '2027-09-30', 0, 20),
   ]
+  const Z = (p: string, n: number) => `f0000000-0000-4000-8000-0000000${p.slice(-1)}${String(n).padStart(4, '0')}`
+  const zones = [
+    ...['Entrada y pasillo', 'Salón-comedor', 'Cocina', 'Baño principal', 'Baño de cortesía', 'Dormitorio principal', 'Dormitorio 2']
+      .map((name, i) => ({ id: Z(P1, i + 1), project_id: P1, name, sort: i + 1, deleted_at: null })),
+    ...['Cimentación', 'Planta baja', 'Planta primera', 'Cubierta', 'Fachadas', 'Parcela y urbanización']
+      .map((name, i) => ({ id: Z(P2, i + 1), project_id: P2, name, sort: i + 1, deleted_at: null })),
+  ]
   const I = (n: number, p: string) => `e0000000-0000-4000-8000-0000000${p.slice(-1)}${String(n).padStart(4, '0')}`
   const issue = (project_id: string, number: number, r: Row) => ({
     id: I(number, project_id), project_id, number, priority: 'media', status: 'abierta', assignee_id: null, due_date: null, milestone_id: null,
-    photo_path: null, client_visible: false, description: null, deleted_at: null, created_at: ago(3, 9), updated_at: ago(0, 9), ...r,
+    photo_path: null, zone_id: null, client_visible: false, description: null, deleted_at: null, created_at: ago(3, 9), updated_at: ago(0, 9), ...r,
   })
   const issues = [
-    issue(P1, 1, { kind: 'decision', title: 'Azulejo del baño principal', client_visible: true, status: 'en_curso', created_by: ANA, due_date: '2026-12-16',
+    issue(P1, 1, { zone_id: Z(P1, 4), kind: 'decision', title: 'Azulejo del baño principal', client_visible: true, status: 'en_curso', created_by: ANA, due_date: '2026-12-16',
       photo_path: 'seed/tiles.svg', milestone_id: milestones[3].id, created_at: ago(2, 10, 5), updated_at: ago(0, 9, 40),
       description: 'Lucía, te dejo las tres opciones que vimos en el showroom. Necesitamos la elección antes del 16 de diciembre para que el pedido llegue cuando entra el alicatador.' }),
-    issue(P1, 2, { kind: 'decision', title: 'Color de pintura del salón', client_visible: true, status: 'resuelta', created_by: ANA, photo_path: 'seed/paint.svg',
+    issue(P1, 2, { zone_id: Z(P1, 2), kind: 'decision', title: 'Color de pintura del salón', client_visible: true, status: 'resuelta', created_by: ANA, photo_path: 'seed/paint.svg',
       created_at: ago(9, 12), updated_at: ago(6, 18), description: 'Hemos dado tres pruebas de color en la pared del salón. Míralas con luz de tarde si puedes.' }),
-    issue(P1, 3, { kind: 'incidencia', title: 'Bajante comunitaria fisurada en la cocina', client_visible: true, status: 'en_curso', priority: 'alta', created_by: JORGE,
+    issue(P1, 3, { zone_id: Z(P1, 3), kind: 'incidencia', title: 'Bajante comunitaria fisurada en la cocina', client_visible: true, status: 'en_curso', priority: 'alta', created_by: JORGE,
       photo_path: 'seed/pipe.svg', created_at: ago(4, 11, 20), updated_at: ago(1, 17),
       description: 'Al abrir el tabique de la cocina ha aparecido la bajante de fundición fisurada. Es de la comunidad: hay que avisar al administrador antes de cambiar el tramo.' }),
-    issue(P1, 4, { kind: 'incidencia', title: 'Replanteo de enchufes en dormitorio 2', status: 'abierta', created_by: JORGE, created_at: ago(1, 8, 30), updated_at: ago(1, 8, 30),
+    issue(P1, 4, { zone_id: Z(P1, 7), kind: 'incidencia', title: 'Replanteo de enchufes en dormitorio 2', status: 'abierta', created_by: JORGE, created_at: ago(1, 8, 30), updated_at: ago(1, 8, 30),
       description: 'El mueble a medida tapa dos enchufes del plano. Propongo subirlos a 1,10 m. Interno hasta cerrar con el carpintero.' }),
-    issue(P1, 5, { kind: 'decision', title: 'Grifería del baño: negro mate o cromo', client_visible: true, status: 'abierta', created_by: ANA, due_date: '2026-12-22',
+    issue(P1, 5, { zone_id: Z(P1, 4), kind: 'decision', title: 'Grifería del baño: negro mate o cromo', client_visible: true, status: 'abierta', created_by: ANA, due_date: '2026-12-22',
       created_at: ago(0, 11), updated_at: ago(0, 11), description: 'Las dos son de la misma serie y mismo precio. El negro mate marca menos la cal; el cromo combina con los tiradores que elegiste.' }),
     issue(P1, 6, { kind: 'decision', title: 'Rodapié: lacado blanco o de roble', client_visible: true, status: 'abierta', created_by: JORGE, due_date: '2027-01-08',
       created_at: ago(0, 11, 30), updated_at: ago(0, 11, 30), description: 'El carpintero necesita saberlo antes de pedir la madera. Hay muestras en la obra.' }),
-    issue(P2, 1, { kind: 'decision', title: 'Teja de cubierta: cerámica mixta o plana', client_visible: true, status: 'abierta', created_by: ANA, photo_path: 'seed/roof.svg',
+    issue(P2, 1, { zone_id: Z(P2, 4), kind: 'decision', title: 'Teja de cubierta: cerámica mixta o plana', client_visible: true, status: 'abierta', created_by: ANA, photo_path: 'seed/roof.svg',
       due_date: '2027-01-10', created_at: ago(1, 13), updated_at: ago(1, 13), description: 'Pablo, para pedir la teja necesitamos decidir el modelo. La B encarece la cubierta unos 3.200 € (sin IVA).' }),
-    issue(P2, 2, { kind: 'incidencia', title: 'Retraso en el suministro de acero', status: 'en_curso', priority: 'alta', created_by: JORGE, created_at: ago(5, 9), updated_at: ago(2, 9),
+    issue(P2, 2, { zone_id: Z(P2, 2), kind: 'incidencia', title: 'Retraso en el suministro de acero', status: 'en_curso', priority: 'alta', created_by: JORGE, created_at: ago(5, 9), updated_at: ago(2, 9),
       description: 'El proveedor retrasa una semana las armaduras del forjado de cubierta. Estudiando alternativa.' }),
+    issue(P1, 7, { zone_id: Z(P1, 3), kind: 'decision', title: 'Encimera de la cocina: porcelánico o cuarzo', client_visible: true, status: 'abierta', created_by: ANA, due_date: '2027-01-12',
+      created_at: ago(0, 9, 40), updated_at: ago(0, 9, 40), description: 'Lucía, el porcelánico aguanta mejor el calor; el cuarzo tiene más acabados. La diferencia es de unos 450 €.' }),
+    issue(P1, 8, { zone_id: Z(P1, 6), kind: 'decision', title: 'Armario empotrado: puertas correderas o abatibles', client_visible: true, status: 'abierta', created_by: ANA, due_date: '2027-01-20',
+      created_at: ago(1, 17), updated_at: ago(1, 17), description: 'Con correderas ganas paso junto a la cama; las abatibles dejan ver todo el interior de una vez.' }),
   ]
   const c = (iss: Row, author_id: string, body: string | null, at: string, photo_path: string | null = null) =>
     ({ id: uuid(), issue_id: iss.id, project_id: iss.project_id, author_id, body, photo_path, created_at: at })
@@ -212,7 +223,7 @@ function commsSeed(): Record<string, Row[]> {
   )
   ;(issue_comments as Row[]).push({ id: uuid(), issue_id: issues[2].id, project_id: P1, author_id: ANA, body: 'Presupuesto del fontanero para el tramo nuevo, ya aprobado por la comunidad.', photo_path: null,
     file_path: 'seed/licence.svg', file_name: 'Presupuesto bajante.pdf', file_mime: 'image/svg+xml', file_size: 96000, created_at: ago(3, 10) })
-  return { milestones, issues, issue_comments, chat_messages, documents, document_versions, client_payments, milestone_tasks, zones: [] }
+  return { milestones, issues, issue_comments, chat_messages, documents, document_versions, client_payments, milestone_tasks, zones }
 }
 
 /** Emula los disparadores de milestone_tasks: recalcula la fase y avisa en el chat. */
@@ -369,6 +380,7 @@ const visible: Record<string, (r: Row) => boolean> = {
   issue_comments: (r) => canSeeIssue(r.issue_id),
   chat_messages: (r) => roleIn(r.project_id) || isStaff(r.project_id),
   documents: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible),
+  zones: (r) => roleIn(r.project_id) || isStaff(r.project_id),
   milestone_tasks: (r) => isStaff(r.project_id) || db.milestones.some((m) => m.id === r.milestone_id && m.client_visible && !m.deleted_at && roleIn(m.project_id)),
   client_payments: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible && !r.deleted_at),
   document_versions: (r) => isStaff(r.project_id) || db.documents.some((d) => d.id === r.document_id && d.current_version_id === r.id && roleIn(d.project_id) && d.client_visible),
@@ -427,6 +439,9 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
           const row: Row = { id: uuid(), sort: 0, weight: '1.00', done_at: null, done_by: null, created_at: now(), ...r, project_id: ms.project_id }
           if (row.done_at) row.done_by = uid()
           rows.push(row); recalcMilestone(row.milestone_id, row.done_at ? row : undefined); notify('milestone_tasks')
+        } else if (this.table === 'zones') {
+          if (!canEdit(r.project_id)) return denied
+          rows.push({ id: uuid(), sort: 0, deleted_at: null, created_at: now(), ...r }); notify('zones')
         } else if (this.table === 'client_payments') {
           if (!roleIn(r.project_id, ['director'])) return denied
           rows.push(withTotal({ id: uuid(), created_at: now(), updated_at: now(), deleted_at: null, client_visible: true, paid_at: null, invoice_number: null, invoice_path: null, vat_pct: '10.00', ...r, amount: Number(r.amount).toFixed(2) }))
