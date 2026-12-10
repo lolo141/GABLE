@@ -46,16 +46,16 @@ const TONE: Record<WidgetTone, { bar: string; head: string; icon: string; emoji:
 export function Widget({ title, action, children, className = '', bodyClassName = '', delay = 0, tone }: { title: string; action?: ReactNode; children: ReactNode; className?: string; bodyClassName?: string; delay?: number; tone?: WidgetTone }) {
   const t = tone ? TONE[tone] : null
   return (
-    <section style={{ animationDelay: `${delay}ms` }} className={`animate-rise flex min-w-0 flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-sand-200 transition hover:shadow-md ${className}`}>
-      {t && <div className={`h-1.5 shrink-0 ${t.bar}`} aria-hidden />}
-      <div className={`flex shrink-0 items-center justify-between gap-3 border-b border-sand-100 px-5 py-3.5 sm:px-6 ${t?.head ?? ''}`}>
-        <h2 className="flex min-w-0 items-center gap-2.5 font-display text-xl font-semibold">
-          {t && <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base ${t.icon}`} aria-hidden>{t.emoji}</span>}
+    <section style={{ animationDelay: `${delay}ms` }} className={`animate-rise flex max-h-[70dvh] min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-sand-200 lg:h-full lg:max-h-none ${className}`}>
+      {t && <div className={`h-1 shrink-0 ${t.bar}`} aria-hidden />}
+      <div className={`flex shrink-0 items-center justify-between gap-3 border-b border-sand-100 px-4 py-2.5 sm:px-5 ${t?.head ?? ''}`}>
+        <h2 className="flex min-w-0 items-center gap-2 font-display text-base font-semibold sm:text-lg">
+          {t && <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${t.icon}`} aria-hidden>{t.emoji}</span>}
           <span className="min-w-0 leading-tight">{title}</span>
         </h2>
         {action}
       </div>
-      <div className={`min-h-0 flex-1 px-5 pb-5 pt-4 sm:px-6 ${bodyClassName}`}>{children}</div>
+      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-3 sm:px-5 ${bodyClassName}`}>{children}</div>
     </section>
   )
 }
@@ -85,13 +85,13 @@ export function ProgressWidget({ project, milestones, progress, tasks = {}, titl
   return (
     <Widget title={title} delay={0} tone="progreso">
       <div className="flex items-end justify-between gap-3">
-        <p className="font-display text-5xl font-semibold leading-none tabular">{progress === null ? '—' : formatPct(Math.round(shown))}</p>
+        <p className="font-display text-4xl font-semibold leading-none tabular">{progress === null ? '—' : formatPct(Math.round(shown))}</p>
         <p className="text-right text-sm text-gable-700">
           Fin estimado<br /><strong className="text-gable-900">{formatDate(project.planned_end_date)}</strong>
         </p>
       </div>
-      <div className="relative mt-4 h-4 rounded-full bg-sand-200">
-        <div className="animate-grow h-4 rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
+      <div className="relative mt-3 h-2.5 rounded-full bg-sand-200">
+        <div className="animate-grow h-2.5 rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
         {timePct !== null && <div className="absolute -inset-y-1 w-0.5 rounded bg-gable-900" style={{ left: `${timePct}%` }} title="Hoy" />}
       </div>
       {day !== null && total && (
@@ -143,8 +143,8 @@ export function ProgressWidget({ project, milestones, progress, tasks = {}, titl
 
 // ---------------------------------------------------------------- Decisiones y conversaciones
 /** Bloque compacto: misma altura que «Progreso», lista con scroll dentro y cada tema se despliega en su sitio. */
-export function DecisionsWidget({ projectId, projectName, topics, people, onChanged, title = 'Decisiones y conversaciones', matchRow = true }: {
-  projectId: string; projectName: string; topics: Issue[]; people: Record<string, Person>; onChanged: () => void; title?: string; matchRow?: boolean
+export function DecisionsWidget({ projectId, projectName, topics, people, onChanged, title = 'Decisiones y conversaciones' }: {
+  projectId: string; projectName: string; topics: Issue[]; people: Record<string, Person>; onChanged: () => void; title?: string
 }) {
   const me = useAuth().session?.user.id
   const info = useLastComments(projectId, [topics])
@@ -193,7 +193,7 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
   }
 
   return (
-    <Widget delay={80} tone="decisiones" title={title} className={`max-h-[32rem] ${matchRow ? 'lg:h-0 lg:max-h-none lg:min-h-[max(100%,26rem)]' : 'lg:max-h-[40rem]'}`} bodyClassName="flex flex-col"
+    <Widget delay={80} tone="decisiones" title={title} bodyClassName="flex flex-col !overflow-hidden"
       action={<span className={`whitespace-nowrap text-sm font-medium ${pendingAll ? 'text-clay-600' : 'text-emerald-700'}`}>{pendingAll ? `${pendingAll} pendiente${pendingAll > 1 ? 's' : ''}` : 'Todo al día ✓'}</span>}>
       {topics.length > 0 && (
         <div className="-mt-1 flex gap-5 overflow-x-auto border-b border-sand-100" role="group" aria-label="Filtrar por estado">

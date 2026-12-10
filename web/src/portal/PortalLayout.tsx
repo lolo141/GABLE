@@ -35,30 +35,31 @@ export default function PortalLayout() {
     { to: `/portal/${id}/planos`, label: 'Planos', icon: icons.docs, end: false },
   ] : []
   return (
-    <div className="min-h-dvh bg-sand-50 pb-24">
+    <div className="min-h-dvh bg-sand-50 pb-24 lg:pb-0">
       {preview && (
         <div className="sticky top-0 z-20 flex items-center justify-between bg-clay-600 px-4 py-2 text-sm text-white">
           <span>{t('portal.preview')}</span>
           <Link to={id ? `/app/obras/${id}` : '/app'} className="underline">{t('common.back')}</Link>
         </div>
       )}
-      <header className="mx-auto max-w-6xl px-5 pt-5">
-        <div className="flex items-center justify-between gap-4">
-          <Link to="/portal">{brand?.logo ? <span className="flex items-center gap-2.5"><img src={brand.logo} alt="" className="h-9 max-w-[8rem] object-contain" /><span className="font-display text-lg font-semibold leading-tight text-gable-900">{brand.org_name}</span></span> : <Logo />}</Link>
-          {!preview && <button onClick={() => void signOut()} className="text-sm text-gable-700 underline">{t('common.signOut')}</button>}
+      <header className="mx-auto max-w-6xl px-5 pt-4">
+        {/* En pantalla grande, marca, secciones y salir en una sola fila para dejar sitio a los bloques. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 lg:flex-nowrap">
+          <Link to="/portal" className="shrink-0">{brand?.logo ? <span className="flex items-center gap-2.5"><img src={brand.logo} alt="" className="h-9 max-w-[8rem] object-contain" /><span className="font-display text-lg font-semibold leading-tight text-gable-900">{brand.org_name}</span></span> : <Logo />}</Link>
+          {items.length > 0 && (
+            <nav className="order-last grid w-full grid-cols-3 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-sand-200 sm:mx-auto sm:max-w-xl lg:order-none" aria-label="Secciones de la obra">
+              {items.map((i) => (
+                <NavLink key={i.to} to={i.to} end={i.end}
+                  className={({ isActive }) => `flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-sm font-semibold leading-tight transition ${isActive ? 'bg-gable-800 text-white' : 'text-gable-800 hover:bg-sand-50'}`}>
+                  <svg viewBox="0 0 24 24" className="hidden h-4 w-4 shrink-0 sm:block" fill="currentColor" aria-hidden><path d={i.icon} /></svg>{i.label}
+                </NavLink>
+              ))}
+            </nav>
+          )}
+          {!preview ? <button onClick={() => void signOut()} className="shrink-0 text-sm text-gable-700 underline">{t('common.signOut')}</button> : <span />}
         </div>
-        {items.length > 0 && (
-          <nav className="mt-4 grid grid-cols-3 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-sand-200 sm:mx-auto sm:max-w-xl" aria-label="Secciones de la obra">
-            {items.map((i) => (
-              <NavLink key={i.to} to={i.to} end={i.end}
-                className={({ isActive }) => `flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-sm font-semibold leading-tight transition ${isActive ? 'bg-gable-800 text-white' : 'text-gable-800 hover:bg-sand-50'}`}>
-                <svg viewBox="0 0 24 24" className="hidden h-4 w-4 shrink-0 sm:block" fill="currentColor" aria-hidden><path d={i.icon} /></svg>{i.label}
-              </NavLink>
-            ))}
-          </nav>
-        )}
       </header>
-      <div className="h-6" />
+      <div className="h-4" />
       <main className="mx-auto max-w-6xl px-5"><Outlet /></main>
       {id && !onChat && <ChatBubble projectId={id} />}
     </div>
