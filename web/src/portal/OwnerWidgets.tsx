@@ -6,17 +6,31 @@ import { TopicBubble, TopicConversation, useLastComments } from '../comms/Topic'
 import { Lightbox, MediaImage } from '../components/MediaImage'
 import { parse, phaseState, stateLabel } from '../components/PhaseTimeline'
 import { formatDate, formatEUR, formatPct } from '../lib/format'
+import { Avatar } from '../components/ui'
 import { mediaUrl } from '../lib/media'
 import type { Person } from '../lib/profiles'
 import { supabase } from '../lib/supabase'
-import type { ChatMessage, Issue, Milestone, Project } from '../lib/types'
+import type { ChatMessage, Issue, Milestone, MilestoneTask, Project } from '../lib/types'
+
+/** Cuenta animada de 0 al valor (para el % de avance). */
+function useCountUp(target: number, ms = 900) {
+  const [v, setV] = useState(0)
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setV(target); return }
+    let raf = 0; const t0 = performance.now(); const from = 0
+    const step = (t: number) => { const k = Math.min(1, (t - t0) / ms); setV(from + (target - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) raf = requestAnimationFrame(step) }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [target, ms])
+  return v
+}
 
 const todayTs = () => parse(new Date().toLocaleDateString('sv-SE'))
 const DAY = 86400000
 
-export function Widget({ title, action, children, className = '' }: { title: string; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Widget({ title, action, children, className = '', delay = 0 }: { title: string; action?: ReactNode; children: ReactNode; className?: string; delay?: number }) {
   return (
-    <section className={`flex min-w-0 flex-col rounded-2xl bg-white p-5 ring-1 ring-sand-200 sm:p-6 ${className}`}>
+    <section style={{ animationDelay: `${delay}ms` }} className={`animate-rise flex min-w-0 flex-col rounded-3xl bg-white p-5 shadow-sm ring-1 ring-sand-200 transition hover:shadow-md sm:p-6 ${className}`}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-xl font-semibold">{title}</h2>
         {action}
@@ -27,8 +41,10 @@ export function Widget({ title, action, children, className = '' }: { title: str
 }
 
 // ---------------------------------------------------------------- Progreso
-export function ProgressWidget({ project, milestones, progress }: { project: Project; milestones: Milestone[]; progress: number | null }) {
+export function ProgressWidget({ project, milestones, progress, tasks = {} }: { project: Project; milestones: Milestone[]; progress: number | null; tasks?: Record<string, MilestoneTask[]> }) {
   const today = todayTs()
+  const [openMs, setOpenMs] = useState<string | null>(null)
+  const shown = useCountUp(progress ?? 0)
   const ms = [...milestones].sort((a, b) => a.sort - b.sort || a.start_date.localeCompare(b.start_date))
   const start = ms.length ? Math.min(...ms.map((m) => parse(m.start_date))) : null
   const end = project.planned_end_date ? parse(project.planned_end_date) : ms.length ? Math.max(...ms.map((m) => parse(m.end_date))) : null
@@ -37,15 +53,15 @@ export function ProgressWidget({ project, milestones, progress }: { project: Pro
   const pct = progress ?? 0
   const timePct = total && day ? (day / total) * 100 : null
   return (
-    <Widget title="Progreso de la obra">
+    <Widget title="Progreso de la obra" delay={0}>
       <div className="flex items-end justify-between gap-3">
-        <p className="font-display text-5xl font-semibold leading-none tabular">{progress === null ? '—' : formatPct(Math.round(pct))}</p>
+        <p className="font-display text-5xl font-semibold leading-none tabular">{progress === null ? '—' : formatPct(Math.round(shown))}</p>
         <p className="text-right text-sm text-gable-700">
           Fin estimado<br /><strong className="text-gable-900">{formatDate(project.planned_end_date)}</strong>
         </p>
       </div>
       <div className="relative mt-4 h-4 rounded-full bg-sand-200">
-        <div className="h-4 rounded-full bg-clay-500" style={{ width: `${pct}%` }} />
+        <div className="animate-grow h-4 rounded-full bg-clay-500" style={{ width: `${pct}%` }} />
         {timePct !== null && <div className="absolute -inset-y-1 w-0.5 rounded bg-gable-900" style={{ left: `${timePct}%` }} title="Hoy" />}
       </div>
       {day !== null && total && (
@@ -56,8 +72,10 @@ export function ProgressWidget({ project, milestones, progress }: { project: Pro
         {ms.map((m, i) => {
           const st = phaseState(m, today)
           const p = Number(m.progress_pct)
+          const ts = tasks[m.id] ?? []
+          const done = ts.filter((t) => t.done_at).length
           return (
-            <li key={m.id} className="grid grid-cols-[1.5rem_1fr] gap-x-2">
+            <li key={m.id} className="animate-rise grid grid-cols-[1.5rem_1fr] gap-x-2" style={{ animationDelay: `${i * 50}ms` }}>
               <span className={`mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${st === 'hecha' ? 'bg-gable-700 text-white' : st === 'pendiente' ? 'bg-sand-100 text-gable-700 ring-1 ring-sand-200' : st === 'retraso' ? 'bg-clay-500 text-white' : 'bg-gable-100 text-gable-800'}`}>
                 {st === 'hecha' ? '✓' : i + 1}
               </span>
@@ -66,10 +84,22 @@ export function ProgressWidget({ project, milestones, progress }: { project: Pro
                   <p className={`truncate font-medium ${st === 'pendiente' ? 'text-gable-700' : ''}`}>{m.name}</p>
                   <p className="tabular shrink-0 text-sm font-semibold">{formatPct(p)}</p>
                 </div>
-                <div className="mt-1 h-1.5 rounded-full bg-sand-200"><div className={`h-1.5 rounded-full ${st === 'retraso' ? 'bg-clay-500' : 'bg-gable-700'}`} style={{ width: `${p}%` }} /></div>
-                <p className="mt-1 text-xs text-gable-700">
-                  {formatDate(m.start_date, 'short')} – {formatDate(m.end_date, 'short')} · <span className={st === 'retraso' ? 'font-medium text-clay-600' : ''}>{stateLabel[st]}</span>
+                <div className="mt-1 h-1.5 rounded-full bg-sand-200"><div className={`animate-grow h-1.5 rounded-full ${st === 'retraso' ? 'bg-clay-500' : 'bg-gable-700'}`} style={{ width: `${p}%` }} /></div>
+                <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-gable-700">
+                  <span>{formatDate(m.start_date, 'short')} – {formatDate(m.end_date, 'short')} ·</span>
+                  <span className={st === 'retraso' ? 'font-medium text-clay-600' : ''}>{stateLabel[st]}</span>
+                  {ts.length > 0 && <button className="ml-1 rounded-full bg-sand-100 px-2 py-0.5 font-medium text-gable-800 hover:bg-sand-200" onClick={() => setOpenMs(openMs === m.id ? null : m.id)}>
+                    {done}/{ts.length} hitos {openMs === m.id ? '▴' : '▾'}</button>}
                 </p>
+                {openMs === m.id && (
+                  <ul className="mt-2 flex flex-wrap gap-1.5">
+                    {ts.map((t, k) => (
+                      <li key={t.id} className={`animate-pop rounded-full px-2.5 py-1 text-xs ${t.done_at ? 'bg-gable-700 text-white' : 'bg-white text-gable-700 ring-1 ring-sand-200'}`} style={{ animationDelay: `${k * 40}ms` }}>
+                        {t.done_at ? '✓ ' : ''}{t.name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             </li>
           )
@@ -109,7 +139,7 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
   )
 
   return (
-    <Widget title="Decisiones y conversaciones" action={<span className="whitespace-nowrap text-sm font-medium text-clay-600">{decisions.length ? `${decisions.length} por decidir` : 'Todo al día ✓'}</span>}>
+    <Widget delay={80} title="Decisiones y conversaciones" action={<span className="whitespace-nowrap text-sm font-medium text-clay-600">{decisions.length ? `${decisions.length} por decidir` : 'Todo al día ✓'}</span>}>
       {team.length > 0 && <p className="-mt-2 mb-4 text-sm text-gable-700">Cada tema tiene su chat con {team.map((p) => `${p.name.split(' ')[0]} (${ROLE_SHORT[p.role].toLowerCase()})`).join(' y ')}. Toca una burbuja para responder.</p>}
       <ul className="space-y-3">
         {decisions.map(item)}
@@ -149,25 +179,25 @@ export function PaymentsWidget({ projectId }: { projectId: string }) {
     else window.open(url, '_blank', 'noopener')
   }
   return (
-    <Widget title="Pagos y facturas" action={<span className="text-sm text-gable-700">IVA incluido</span>}>
+    <Widget delay={160} title="Pagos y facturas" action={<span className="text-sm text-gable-700">IVA incluido</span>}>
       {payments.length === 0 ? <p className="text-gable-700">Cuando el equipo publique el calendario de pagos, lo verás aquí con sus facturas.</p> : (
         <>
           <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-gable-50 p-3"><p className="text-xs text-gable-700">Pagado</p><p className="tabular mt-0.5 text-[13px] font-semibold sm:text-base">{formatEUR(summary?.paid)}</p></div>
-            <div className="rounded-xl bg-sand-100 p-3"><p className="text-xs text-gable-700">Pendiente</p><p className="tabular mt-0.5 text-[13px] font-semibold sm:text-base">{formatEUR(summary?.pending)}</p></div>
-            <div className={`rounded-xl p-3 ${Number(summary?.overdue) > 0 ? 'bg-clay-100' : 'bg-sand-100'}`}>
+            <div className="rounded-2xl bg-gable-50 p-3"><p className="text-xs text-gable-700">Pagado</p><p className="tabular mt-0.5 text-[13px] font-semibold sm:text-base">{formatEUR(summary?.paid)}</p></div>
+            <div className="rounded-2xl bg-sand-100 p-3"><p className="text-xs text-gable-700">Pendiente</p><p className="tabular mt-0.5 text-[13px] font-semibold sm:text-base">{formatEUR(summary?.pending)}</p></div>
+            <div className={`rounded-2xl p-3 ${Number(summary?.overdue) > 0 ? 'bg-clay-100' : 'bg-sand-100'}`}>
               <p className="text-xs text-gable-700">{Number(summary?.overdue) > 0 ? 'Vencido' : 'Próximo pago'}</p>
               <p className="tabular mt-0.5 text-[13px] font-semibold sm:text-base">{Number(summary?.overdue) > 0 ? formatEUR(summary?.overdue) : formatDate(summary?.next_due_date, 'short')}</p>
             </div>
           </div>
-          <div className="mt-3 h-2.5 rounded-full bg-sand-200"><div className="h-2.5 rounded-full bg-gable-700" style={{ width: `${paidPct}%` }} /></div>
+          <div className="mt-3 h-2.5 rounded-full bg-sand-200"><div className="animate-grow h-2.5 rounded-full bg-gable-700" style={{ width: `${paidPct}%` }} /></div>
           <p className="mt-1 text-xs text-gable-700">Has pagado el {formatPct(Math.round(paidPct))} de {formatEUR(summary?.contract_total)}</p>
 
-          <ul className="mt-4 divide-y divide-sand-200">
-            {list.map((p) => {
+          <ul className="mt-4 space-y-2">
+            {list.map((p, k) => {
               const st = paymentState(p)
               return (
-                <li key={p.id} className="flex items-start gap-3 py-2.5">
+                <li key={p.id} style={{ animationDelay: `${k * 50}ms` }} className={`animate-rise flex items-start gap-3 rounded-2xl px-3 py-2.5 ${st === 'pagado' ? 'bg-gable-50' : st === 'vencido' ? 'bg-clay-100' : 'bg-sand-50 ring-1 ring-sand-200'}`}>
                   <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${st === 'pagado' ? 'bg-gable-700' : st === 'vencido' ? 'bg-clay-500' : 'bg-sand-200 ring-1 ring-gable-700/30'}`} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium leading-snug">{p.concept}</span>
@@ -213,53 +243,50 @@ export function WeekWidget({ projectId, milestones, people }: { projectId: strin
       .then(({ data }) => setMsgs((data as ChatMessage[]) ?? []))
   }, [projectId])
   const inWeek = (msgs ?? []).filter((m) => { const t = new Date(m.created_at); return t >= from && t < to })
-  const photos = inWeek.filter((m) => m.photo_path)
-  const updates = inWeek.filter((m) => m.kind === 'hito' && m.milestone_id)
+  const feed = inWeek.filter((m) => m.photo_path || m.kind === 'hito' || m.kind === 'sistema')
   const msById = new Map(milestones.map((m) => [m.id, m]))
   const fromISO = from.toLocaleDateString('sv-SE'); const toISO = new Date(to.getTime() - DAY).toLocaleDateString('sv-SE')
   const activePhases = milestones.filter((m) => m.start_date <= toISO && m.end_date >= fromISO)
   const label = offset === 0 ? 'Esta semana' : offset === -1 ? 'Semana pasada' : `Semana del ${shortDay.format(from)}`
 
   return (
-    <Widget title={label} action={
+    <Widget delay={240} title={label} action={
       <span className="flex items-center gap-1">
         <button aria-label="Semana anterior" className="h-9 w-9 rounded-full ring-1 ring-sand-200" onClick={() => setOffset(offset - 1)}>‹</button>
         <button aria-label="Semana siguiente" disabled={offset >= 0} className="h-9 w-9 rounded-full ring-1 ring-sand-200 disabled:opacity-30" onClick={() => setOffset(offset + 1)}>›</button>
       </span>}>
       <p className="-mt-2 text-sm text-gable-700">{shortDay.format(from)} – {shortDay.format(new Date(to.getTime() - DAY))}</p>
-      {photos.length > 0 ? (
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {photos.slice(0, 6).map((m) => (
-            <div key={m.id} className="relative">
-              <MediaImage path={m.photo_path!} className="aspect-square w-full rounded-lg" onClick={setLightbox} />
-              <span className="pointer-events-none absolute bottom-1 left-1 rounded bg-black/55 px-1.5 text-[10px] text-white">{new Intl.DateTimeFormat('es-ES', { weekday: 'short' }).format(new Date(m.created_at))}</span>
-            </div>
+      <ul className="mt-3 max-h-[28rem] space-y-2.5 overflow-y-auto pr-1">
+        {[...feed].reverse().map((m, k) => {
+          const who = m.author_id ? people[m.author_id] : null
+          const day = new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric' }).format(new Date(m.created_at))
+          if (m.kind === 'sistema') return (
+            <li key={m.id} className="animate-pop flex justify-center" style={{ animationDelay: `${k * 40}ms` }}>
+              <span className="rounded-full bg-emerald-50 px-3 py-1 text-center text-xs font-medium text-emerald-800">✓ {m.body} · {day}</span>
+            </li>
+          )
+          const ms = m.milestone_id ? msById.get(m.milestone_id) : null
+          return (
+            <li key={m.id} className="bubble-in-l flex items-end gap-2" style={{ animationDelay: `${k * 50}ms` }}>
+              <Avatar name={who?.name ?? '?'} size={28} />
+              <div className="min-w-0 max-w-[88%] rounded-2xl rounded-bl-sm bg-sand-100 p-2 text-sm">
+                {m.photo_path && <MediaImage path={m.photo_path} className="mb-1 max-h-52 w-full rounded-xl" onClick={setLightbox} />}
+                {ms && <p className="px-1 font-semibold">{ms.name} · <span className="tabular">{formatPct(ms.progress_pct)}</span></p>}
+                {m.body && <p className="px-1 text-gable-800">{m.body}</p>}
+                <p className="px-1 pt-0.5 text-[11px] text-gable-700">{who?.name.split(' ')[0] ?? ''} · {day}</p>
+              </div>
+            </li>
+          )
+        })}
+        {feed.length === 0 && <li className="rounded-2xl bg-sand-100 p-4 text-sm text-gable-700">Sin novedades esta semana.</li>}
+      </ul>
+      {activePhases.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {activePhases.map((m) => (
+            <span key={m.id} className="rounded-full bg-gable-50 px-3 py-1 text-xs font-medium text-gable-800">{m.name} · {formatPct(m.progress_pct)}</span>
           ))}
         </div>
-      ) : <p className="mt-3 rounded-xl bg-sand-100 p-4 text-sm text-gable-700">Sin fotos esta semana.</p>}
-      {photos.length > 0 && photos[photos.length - 1].body && <p className="mt-2 text-sm text-gable-800">“{photos[photos.length - 1].body}”</p>}
-
-      <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-gable-700/70">Avances</h3>
-      <ul className="mt-2 space-y-2">
-        {updates.map((u) => {
-          const m = msById.get(u.milestone_id!)
-          const who = u.author_id ? people[u.author_id]?.name.split(' ')[0] : null
-          return m ? (
-            <li key={u.id} className="text-sm">
-              <span className="font-medium">{m.name}</span> · <span className="tabular font-semibold">{formatPct(m.progress_pct)}</span>
-              {u.body && <span className="block text-gable-700">{who ? `${who}: ` : ''}{u.body}</span>}
-            </li>
-          ) : null
-        })}
-        {activePhases.filter((m) => !updates.some((u) => u.milestone_id === m.id)).map((m) => (
-          <li key={m.id} className="flex items-center gap-2 text-sm">
-            <span className="min-w-0 flex-1 truncate">{m.name}</span>
-            <span className="h-1.5 w-16 rounded-full bg-sand-200"><span className="block h-1.5 rounded-full bg-gable-700" style={{ width: `${Number(m.progress_pct)}%` }} /></span>
-            <span className="tabular w-12 text-right font-semibold">{formatPct(m.progress_pct)}</span>
-          </li>
-        ))}
-        {updates.length === 0 && activePhases.length === 0 && <li className="text-sm text-gable-700">No hubo trabajos programados.</li>}
-      </ul>
+      )}
       <Link to="chat" className="mt-4 inline-block text-sm font-medium underline">Ver todo en el chat</Link>
       <Lightbox url={lightbox} onClose={() => setLightbox(null)} />
     </Widget>

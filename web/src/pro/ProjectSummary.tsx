@@ -84,6 +84,7 @@ function DirectorSummary() {
 
       <Card>
         {milestones ? <PhaseTimeline milestones={milestones} projectId={p.id} editable={canEdit} onChange={() => void reloadMs()} /> : null}
+        {canEdit && <Link to="plan" className="mt-4 inline-flex items-center gap-2 rounded-full bg-clay-100 px-4 py-2 text-sm font-semibold text-clay-600">🧩 {milestones?.length ? 'Añadir trabajos al plan' : 'Montar el plan: ¿qué se hace en la casa?'}</Link>}
       </Card>
 
       <Card>

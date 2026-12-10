@@ -47,7 +47,7 @@ export default function NewProject() {
       if (err) console.warn('Invitación al cliente:', err)
     }
     await refresh()
-    navigate(`/app/obras/${projectId}`)
+    navigate(`/app/obras/${projectId}/plan`)
   }
 
   return (

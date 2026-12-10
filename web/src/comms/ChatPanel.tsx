@@ -3,13 +3,14 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { Lightbox, MediaImage } from '../components/MediaImage'
 import { formatDate, formatPct } from '../lib/format'
-import { uploadMedia } from '../lib/media'
+import { uploadAttachment } from '../lib/media'
 import { useProjectPeople } from '../lib/profiles'
 import { useProjectChanges } from '../lib/realtime'
 import { supabase } from '../lib/supabase'
-import type { ChatMessage, Issue, Milestone } from '../lib/types'
+import type { ChatMessage, Issue, Milestone, ProjectDocument } from '../lib/types'
+import { DocumentCard, FileCard } from './Attachment'
 import { Composer } from './Composer'
-import { dayLabel, formatTime, KIND_LABEL, ROLE_SHORT, statusLabel, URL_RE, useIssues, useMilestones } from './data'
+import { dayLabel, formatTime, KIND_LABEL, ROLE_SHORT, statusLabel, URL_RE, useDocuments, useIssues, useMilestones } from './data'
 import { Linkified } from './Linkified'
 
 const ROLE_COLOR: Record<string, string> = { director: 'text-gable-700', jefe_obra: 'text-clay-600', colaborador: 'text-sky-700', cliente: 'text-violet-700' }
@@ -29,6 +30,7 @@ export function ChatPanel({ projectId, staff, threadPath, className = '' }: {
   const [sharing, setSharing] = useState(false)
   const { milestones } = useMilestones(projectId)
   const { issues } = useIssues(projectId)
+  const { docs } = useDocuments(projectId, true)
   const scroller = useRef<HTMLDivElement>(null)
 
   const reload = useCallback(async () => {
@@ -56,17 +58,19 @@ export function ChatPanel({ projectId, staff, threadPath, className = '' }: {
     return true
   }
 
-  async function send(text: string, file: File | null) {
-    let photo_path: string | null = null
+  async function send(text: string, file: File | null, doc: ProjectDocument | null) {
+    let att: Partial<ChatMessage> = {}
     if (file) {
-      try { photo_path = (await uploadMedia(projectId, 'chat', file)).path } catch { setError('No se ha podido subir la foto.'); return false }
+      try { att = await uploadAttachment(projectId, 'chat', file) } catch { setError('No se ha podido subir el archivo.'); return false }
     }
     const link = text.match(URL_RE)?.[0] ?? null
-    return post({ body: text || null, photo_path, link_url: link, kind: photo_path ? 'foto' : link ? 'enlace' : 'texto' })
+    const kind = doc ? 'documento' : att.file_path ? 'archivo' : att.photo_path ? 'foto' : link ? 'enlace' : 'texto'
+    return post({ body: text || null, link_url: link, kind, document_id: doc?.id ?? null, ...att })
   }
 
   const msById = new Map((milestones ?? []).map((m) => [m.id, m]))
   const issueById = new Map((issues ?? []).map((i) => [i.id, i]))
+  const docById = new Map((docs ?? []).map((d) => [d.id, d]))
   const names = Object.values(people).map((p) => p.name.split(' ')[0])
 
   return (
@@ -101,12 +105,14 @@ export function ChatPanel({ projectId, staff, threadPath, className = '' }: {
               {m.kind === 'sistema' ? (
                 <div className="my-2 flex justify-center"><span className="rounded-md bg-clay-100 px-3 py-1 text-center text-xs text-clay-600">{m.body}</span></div>
               ) : (
-                <div className={`flex ${mine ? 'justify-end' : 'justify-start'} ${grouped ? 'mt-0.5' : 'mt-2'}`}>
+                <div className={`flex ${mine ? 'justify-end bubble-in-r' : 'justify-start bubble-in-l'} ${grouped ? 'mt-0.5' : 'mt-2'}`}>
                   <div className={`relative max-w-[85%] rounded-xl px-2.5 pb-1.5 pt-1.5 text-[15px] shadow-sm ${mine ? 'rounded-tr-sm bg-[#DCF1E4]' : 'rounded-tl-sm bg-white'}`}>
                     {!mine && !grouped && author && (
                       <p className={`mb-0.5 text-xs font-semibold ${ROLE_COLOR[author.role] ?? ''}`}>{author.name} <span className="font-normal text-gable-700/60">· {ROLE_SHORT[author.role]}</span></p>
                     )}
                     {m.photo_path && <MediaImage path={m.photo_path} className="mb-1 max-h-72 w-full min-w-48 rounded-lg" onClick={setLightbox} />}
+                    {m.file_path && <FileCard path={m.file_path} name={m.file_name} mime={m.file_mime} bytes={m.file_size} />}
+                    {m.document_id && <DocumentCard documentId={m.document_id} doc={docById.get(m.document_id)} />}
                     {m.kind === 'hito' && m.milestone_id && <MilestoneCard m={msById.get(m.milestone_id)} />}
                     {m.kind === 'incidencia' && m.issue_id && <IssueCard issue={issueById.get(m.issue_id)} to={threadPath(m.issue_id)} />}
                     {m.body && <Linkified text={m.body} className="block px-0.5" />}
@@ -122,7 +128,7 @@ export function ChatPanel({ projectId, staff, threadPath, className = '' }: {
       </div></div>
 
       {error && <p className="bg-red-50 px-4 py-2 text-sm text-red-800">{error}</p>}
-      <Composer onSend={send}
+      <Composer onSend={send} documents={docs ?? []}
         extra={staff ? (
           <button type="button" aria-label="Compartir fase o hilo" title="Compartir fase o hilo" onClick={() => setSharing(true)}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl text-gable-700 hover:bg-sand-200">+</button>

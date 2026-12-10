@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useMatch } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { Logo } from '../components/ui'
+import { ChatBubble } from './ChatBubble'
 
 const icons = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -19,6 +20,7 @@ export function usePortalPreview(projectId: string | undefined) {
 export default function PortalLayout() {
   const { t } = useTranslation()
   const id = useMatch('/portal/:id/*')?.params.id
+  const onChat = !!useMatch('/portal/:id/chat')
   const { signOut } = useAuth()
   // Un profesional que abre el portal lo ve "como cliente": solo lo compartido.
   const preview = usePortalPreview(id)
@@ -47,6 +49,7 @@ export default function PortalLayout() {
         {!preview && <button onClick={() => void signOut()} className="text-sm text-gable-700 underline">{t('common.signOut')}</button>}
       </header>
       <main className="mx-auto max-w-6xl px-5"><Outlet /></main>
+      {id && !onChat && <ChatBubble projectId={id} />}
       {id && (
         <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-sand-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
           {items.map((i) => (

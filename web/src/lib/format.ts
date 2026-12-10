@@ -30,7 +30,9 @@ export function formatDate(d: string | null | undefined, style: 'long' | 'short'
 export function parseEURInput(input: string): string | null {
   const cleaned = input.replace(/[€\s]/g, '')
   if (!cleaned) return null
-  const normalized = cleaned.includes(',') ? cleaned.replace(/\./g, '').replace(',', '.') : cleaned
+  // "64.000" en España son sesenta y cuatro mil: puntos de miles sin coma decimal.
+  const thousands = /^\d{1,3}(\.\d{3})+$/.test(cleaned)
+  const normalized = cleaned.includes(',') ? cleaned.replace(/\./g, '').replace(',', '.') : thousands ? cleaned.replace(/\./g, '') : cleaned
   if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null
   const [int, dec = ''] = normalized.split('.')
   return `${int}.${dec.padEnd(2, '0')}`

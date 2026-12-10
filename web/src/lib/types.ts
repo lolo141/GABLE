@@ -70,7 +70,7 @@ export interface Invitation {
 export type IssueKind = 'incidencia' | 'decision'
 export type IssueStatus = 'abierta' | 'en_curso' | 'resuelta' | 'cerrada'
 export type IssuePriority = 'baja' | 'media' | 'alta' | 'urgente'
-export type ChatKind = 'texto' | 'foto' | 'enlace' | 'hito' | 'incidencia' | 'sistema'
+export type ChatKind = 'texto' | 'foto' | 'enlace' | 'hito' | 'incidencia' | 'sistema' | 'archivo' | 'documento'
 export type DocumentCategory = 'plano' | 'plan_obra' | 'licencia' | 'contrato' | 'memoria' | 'otro'
 
 export interface Milestone {
@@ -113,6 +113,11 @@ export interface IssueComment {
   body: string | null
   photo_path: string | null
   created_at: string
+  file_path?: string | null
+  file_name?: string | null
+  file_mime?: string | null
+  file_size?: number | null
+  document_id?: string | null
 }
 
 export interface ChatMessage {
@@ -127,6 +132,11 @@ export interface ChatMessage {
   issue_id: string | null
   channel: 'app' | 'whatsapp'
   created_at: string
+  file_path?: string | null
+  file_name?: string | null
+  file_mime?: string | null
+  file_size?: number | null
+  document_id?: string | null
 }
 
 export interface DocumentVersion {
@@ -176,4 +186,15 @@ export interface PaymentSummary {
   overdue: string
   next_due_date: string | null
   next_due_total: string | null
+}
+
+export interface MilestoneTask {
+  id: string
+  milestone_id: string
+  project_id: string
+  name: string
+  sort: number
+  weight: string
+  done_at: string | null
+  done_by: string | null
 }

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useProjectChanges } from '../lib/realtime'
-import type { ClientPayment, DocumentVersion, Issue, IssueKind, IssueStatus, Milestone, PaymentSummary, ProjectDocument } from '../lib/types'
+import type { ClientPayment, DocumentVersion, Issue, IssueKind, IssueStatus, Milestone, MilestoneTask, PaymentSummary, ProjectDocument } from '../lib/types'
 
 /** Fases de la obra. En el portal (`clientOnly`) se filtran las visibles aunque quien mire sea del equipo (vista previa). */
 export function useMilestones(projectId: string | undefined, clientOnly = false) {
@@ -115,4 +115,19 @@ export function paymentState(p: ClientPayment): 'pagado' | 'vencido' | 'pendient
   if (p.paid_at) return 'pagado'
   const today = new Date().toLocaleDateString('sv-SE')
   return p.due_date && p.due_date < today ? 'vencido' : 'pendiente'
+}
+
+/** Hitos de todas las fases de la obra, agrupados por fase. */
+export function useTasks(projectId: string | undefined) {
+  const [tasks, setTasks] = useState<Record<string, MilestoneTask[]>>({})
+  const reload = useCallback(async () => {
+    if (!projectId) return
+    const { data } = await supabase.from('milestone_tasks').select('*').eq('project_id', projectId).order('sort')
+    const g: Record<string, MilestoneTask[]> = {}
+    for (const t of (data as MilestoneTask[]) ?? []) (g[t.milestone_id] ??= []).push(t)
+    setTasks(g)
+  }, [projectId])
+  useEffect(() => { void reload() }, [reload])
+  useProjectChanges('milestone_tasks', projectId, () => void reload())
+  return { tasks, reload }
 }

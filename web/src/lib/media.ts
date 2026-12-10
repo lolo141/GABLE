@@ -40,3 +40,13 @@ export async function mediaUrl(path: string): Promise<string | null> {
   urlCache.set(path, { url: data.signedUrl, exp: Date.now() + 50 * 60 * 1000 })
   return data.signedUrl
 }
+
+/** Sube un adjunto: las fotos se comprimen y van como foto; el resto (PDF, planos) como archivo. */
+export async function uploadAttachment(projectId: string, folder: string, file: File) {
+  if (file.type.startsWith('image/') && file.type !== 'image/svg+xml') {
+    const { path } = await uploadMedia(projectId, folder, file)
+    return { photo_path: path }
+  }
+  const up = await uploadMedia(projectId, folder, file, { compress: false })
+  return { file_path: up.path, file_name: file.name, file_mime: up.mime || file.type, file_size: up.size }
+}

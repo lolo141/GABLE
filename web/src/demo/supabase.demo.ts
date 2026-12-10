@@ -183,7 +183,53 @@ function commsSeed(): Record<string, Row[]> {
     pay(P2, 5, 'Acabados (15 %)', 59805, '2027-09-15'),
     pay(P2, 6, 'Entrega de llaves (10 %)', 39870, '2027-10-05'),
   ]
-  return { milestones, issues, issue_comments, chat_messages, documents, document_versions, client_payments, zones: [] }
+  // Hitos de cada fase (los marcados coinciden con el avance de la fase).
+  const T: Record<string, [string[], number]> = {
+    'Demoliciones y desescombro': [['Protección de zonas comunes', 'Demolición de tabiques', 'Picado de alicatados y suelos', 'Retirada de escombros'], 4],
+    'Instalaciones de fontanería y electricidad': [['Replanteo de puntos con el propietario', 'Rozas', 'Tuberías de agua y desagües', 'Cableado eléctrico', 'Cambio del tramo de bajante', 'Prueba de presión', 'Boletín eléctrico'], 6],
+    'Tabiquería y falsos techos': [['Replanteo de tabiques', 'Placas de yeso', 'Falsos techos', 'Tapado de rozas', 'Cintas y masillas'], 3],
+    'Alicatado de baños y cocina': [['Impermeabilización de duchas', 'Alicatado baño principal', 'Alicatado baño 2', 'Frente de cocina'], 0],
+    'Carpintería interior y cocina': [['Premarcos', 'Puertas de paso', 'Muebles de cocina', 'Encimera'], 0],
+    'Pintura, limpieza y entrega': [['Lijado y emplastecido', 'Pintura', 'Limpieza final', 'Entrega de llaves'], 0],
+    'Estructura': [['Pilares planta baja', 'Forjado planta baja', 'Muros de sótano', 'Pilares planta primera', 'Forjado planta primera', 'Escalera', 'Pilares planta segunda', 'Forjado de cubierta', 'Petos', 'Desencofrado', 'Revisión de estructura'], 6],
+  }
+  const milestone_tasks: Row[] = []
+  for (const m of milestones) {
+    const def = T[m.name]
+    if (!def) continue
+    def[0].forEach((name, k) => milestone_tasks.push({
+      id: uuid(), milestone_id: m.id, project_id: m.project_id, name, sort: k, weight: '1.00',
+      done_at: k < def[1] ? ago(Math.max(0, (def[1] - k) * 3 - 2), 17) : null, done_by: k < def[1] ? JORGE : null,
+    }))
+    const all = def[0].length
+    m.progress_pct = (Math.round(def[1] * 10000 / all) / 100).toFixed(2)
+  }
+  chat_messages.push(
+    chat(P1, null as unknown as string, ago(1, 18, 2), { kind: 'sistema', body: 'Jorge ha completado «Cambio del tramo de bajante» · Instalaciones de fontanería y electricidad al 71 %', milestone_id: milestones[1].id }),
+    chat(P1, null as unknown as string, ago(0, 11, 40), { kind: 'sistema', body: 'Jorge ha completado «Prueba de presión» · Instalaciones de fontanería y electricidad al 86 %', milestone_id: milestones[1].id }),
+    chat(P1, ANA, ago(0, 9, 5), { kind: 'documento', document_id: 'f0000000-0000-4000-8000-000000010001', body: 'Os subo la nueva versión del plano: isla de cocina y el enchufe junto al sofá.' }),
+    chat(P1, ANA, ago(0, 9, 7), { kind: 'archivo', file_path: 'seed/invoice-F-2026-047.svg', file_name: 'Factura F-2026-047.pdf', file_mime: 'image/svg+xml', file_size: 182000, body: 'Lucía, te dejo también la factura del último pago.' }),
+  )
+  ;(issue_comments as Row[]).push({ id: uuid(), issue_id: issues[2].id, project_id: P1, author_id: ANA, body: 'Presupuesto del fontanero para el tramo nuevo, ya aprobado por la comunidad.', photo_path: null,
+    file_path: 'seed/licence.svg', file_name: 'Presupuesto bajante.pdf', file_mime: 'image/svg+xml', file_size: 96000, created_at: ago(3, 10) })
+  return { milestones, issues, issue_comments, chat_messages, documents, document_versions, client_payments, milestone_tasks, zones: [] }
+}
+
+/** Emula los disparadores de milestone_tasks: recalcula la fase y avisa en el chat. */
+function recalcMilestone(mid: unknown, done?: Row) {
+  const ts = db.milestone_tasks.filter((t) => t.milestone_id === mid)
+  const w = ts.reduce((a, t) => a + Number(t.weight ?? 1), 0)
+  const d = ts.filter((t) => t.done_at).reduce((a, t) => a + Number(t.weight ?? 1), 0)
+  const m = db.milestones.find((x) => x.id === mid)
+  if (!m) return
+  m.progress_pct = (w ? Math.round(d * 10000 / w) / 100 : 0).toFixed(2)
+  if (done && m.client_visible) {
+    const who = (db.profiles.find((p) => p.id === done.done_by)?.full_name as string | undefined)?.split(' ')[0] || 'El equipo'
+    db.chat_messages.push({ id: uuid(), project_id: m.project_id, author_id: null, kind: 'sistema', milestone_id: m.id, channel: 'app', created_at: now(), deleted_at: null,
+      body: `${who} ha completado «${done.name}» · ${m.name} al ${Math.round(Number(m.progress_pct))} %`, photo_path: null, link_url: null, issue_id: null })
+    notify('chat_messages')
+  }
+  notify('milestones')
 }
 
 /** Total con IVA, como la columna generada de Postgres (en céntimos para no arrastrar decimales). */
@@ -323,6 +369,7 @@ const visible: Record<string, (r: Row) => boolean> = {
   issue_comments: (r) => canSeeIssue(r.issue_id),
   chat_messages: (r) => roleIn(r.project_id) || isStaff(r.project_id),
   documents: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible),
+  milestone_tasks: (r) => isStaff(r.project_id) || db.milestones.some((m) => m.id === r.milestone_id && m.client_visible && !m.deleted_at && roleIn(m.project_id)),
   client_payments: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible && !r.deleted_at),
   document_versions: (r) => isStaff(r.project_id) || db.documents.some((d) => d.id === r.document_id && d.current_version_id === r.id && roleIn(d.project_id) && d.client_visible),
 }
@@ -374,6 +421,12 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
         if (this.table === 'project_invitations') {
           if (!roleIn(r.project_id, ['director'])) return { data: null, error: { message: 'Solo la dirección facultativa puede invitar.' } }
           rows.push({ id: uuid(), created_at: now(), accepted_at: null, ...r })
+        } else if (this.table === 'milestone_tasks') {
+          const ms = db.milestones.find((m) => m.id === r.milestone_id)
+          if (!ms || !canEdit(ms.project_id)) return denied
+          const row: Row = { id: uuid(), sort: 0, weight: '1.00', done_at: null, done_by: null, created_at: now(), ...r, project_id: ms.project_id }
+          if (row.done_at) row.done_by = uid()
+          rows.push(row); recalcMilestone(row.milestone_id, row.done_at ? row : undefined); notify('milestone_tasks')
         } else if (this.table === 'client_payments') {
           if (!roleIn(r.project_id, ['director'])) return denied
           rows.push(withTotal({ id: uuid(), created_at: now(), updated_at: now(), deleted_at: null, client_visible: true, paid_at: null, invoice_number: null, invoice_path: null, vat_pct: '10.00', ...r, amount: Number(r.amount).toFixed(2) }))
@@ -404,6 +457,17 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
     if (this.op === 'update') {
       if (['milestones', 'issues', 'documents'].includes(this.table) && match.some((r) => !canEdit(r.project_id))) return denied
       if (this.table === 'client_payments' && match.some((r) => !roleIn(r.project_id, ['director']))) return denied
+      if (this.table === 'milestone_tasks') {
+        if (match.some((r) => !canEdit(r.project_id))) return denied
+        for (const r of match) {
+          const was = r.done_at
+          Object.assign(r, this.payload)
+          r.done_by = r.done_at ? (was ? r.done_by : uid()) : null
+          recalcMilestone(r.milestone_id, r.done_at && !was ? r : undefined)
+        }
+        notify('milestone_tasks')
+        return { data: null, error: null }
+      }
       for (const r of match) {
         Object.assign(r, this.payload)
         if ('updated_at' in r) r.updated_at = now()

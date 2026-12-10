@@ -3,14 +3,15 @@ import { useAuth } from '../auth/AuthProvider'
 import { Lightbox, MediaImage } from '../components/MediaImage'
 import { Avatar } from '../components/ui'
 import { formatDate } from '../lib/format'
-import { uploadMedia } from '../lib/media'
+import { uploadAttachment } from '../lib/media'
 import type { Person } from '../lib/profiles'
 import { useProjectChanges } from '../lib/realtime'
 import { supabase } from '../lib/supabase'
-import type { Issue, IssueComment } from '../lib/types'
+import type { Issue, IssueComment, ProjectDocument } from '../lib/types'
+import { DocumentCard, FileCard } from './Attachment'
 import { whatsappLink } from '../lib/whatsapp'
 import { Composer } from './Composer'
-import { dayLabel, formatTime, KIND_LABEL, relativeShort, ROLE_SHORT, statusLabel } from './data'
+import { dayLabel, formatTime, KIND_LABEL, relativeShort, ROLE_SHORT, statusLabel, useDocuments } from './data'
 import { Linkified } from './Linkified'
 
 export interface LastComment { count: number; last: Pick<IssueComment, 'author_id' | 'body' | 'photo_path' | 'created_at'> | null }
@@ -67,7 +68,7 @@ export function TopicBubble({ issue, people, info, me, active, showInternal }: {
   const decision = issue.kind === 'decision'
   const waitingMe = !done && last && last.author_id !== me
   return (
-    <div className="flex items-start gap-2.5">
+    <div className="animate-rise flex items-start gap-2.5">
       <Avatar name={creator?.name ?? '?'} size={36} />
       <div className={`relative min-w-0 flex-1 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-left shadow-sm ring-1 transition
         ${active ? 'bg-gable-50 ring-gable-700' : decision ? 'bg-white ring-sand-200 hover:ring-gable-700/40' : 'bg-clay-100/50 ring-clay-100 hover:ring-clay-500/40'}`}>
@@ -83,7 +84,7 @@ export function TopicBubble({ issue, people, info, me, active, showInternal }: {
             <p className={`font-semibold leading-snug ${done ? 'text-gable-700 line-through decoration-gable-700/30' : ''}`}>{issue.title}</p>
             {last ? (
               <p className="mt-0.5 line-clamp-2 text-sm text-gable-800">
-                <span className="font-medium">{lastAuthor}:</span> {last.photo_path && !last.body ? '📷 Foto' : last.body}
+                <span className="font-medium">{lastAuthor}:</span> {last.body ?? (last.photo_path ? '📷 Foto' : '📎 Adjunto')}
               </p>
             ) : issue.description && <p className="mt-0.5 line-clamp-2 text-sm text-gable-700">{issue.description}</p>}
           </div>
@@ -115,6 +116,7 @@ export function TopicConversation({ projectId, issue, people, projectName, maxHe
   const [lightbox, setLightbox] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
+  const { docs } = useDocuments(projectId, true)
   const load = useCallback(async () => {
     const { data } = await supabase.from('issue_comments').select('*').eq('issue_id', issue.id).order('created_at')
     setComments((data as IssueComment[]) ?? [])
@@ -123,11 +125,11 @@ export function TopicConversation({ projectId, issue, people, projectName, maxHe
   useProjectChanges('issue_comments', projectId, () => void load())
   useLayoutEffect(() => { scroller.current?.scrollTo({ top: scroller.current.scrollHeight }) }, [comments.length])
 
-  async function send(text: string, file: File | null) {
+  async function send(text: string, file: File | null, doc: ProjectDocument | null = null) {
     setError(null)
     try {
-      const photo_path = file ? (await uploadMedia(projectId, `issues/${issue.id}`, file)).path : null
-      const { error } = await supabase.from('issue_comments').insert({ issue_id: issue.id, project_id: projectId, author_id: me, body: text || null, photo_path })
+      const att = file ? await uploadAttachment(projectId, `issues/${issue.id}`, file) : {}
+      const { error } = await supabase.from('issue_comments').insert({ issue_id: issue.id, project_id: projectId, author_id: me, body: text || null, document_id: doc?.id ?? null, ...att })
       if (error) throw new Error(error.message)
       await load(); onChanged?.()
       return true
@@ -141,16 +143,18 @@ export function TopicConversation({ projectId, issue, people, projectName, maxHe
   const quick = iAmClient ? QUICK[issue.kind] : QUICK_STAFF
   const usedQuick = new Set(comments.filter((c) => c.author_id === me).map((c) => c.body))
 
-  const bubble = (key: string, authorId: string | null, at: string, body: string | null, photo: string | null, opening = false) => {
+  const bubble = (key: string, authorId: string | null, at: string, body: string | null, photo: string | null, opening = false, c?: IssueComment) => {
     const mine = authorId === me
     const a = authorId ? people[authorId] : null
     return (
-      <div key={key} className={`flex items-end gap-2 ${mine ? 'justify-end' : 'justify-start'}`}>
+      <div key={key} className={`flex items-end gap-2 ${mine ? 'justify-end bubble-in-r' : 'justify-start bubble-in-l'}`}>
         {!mine && <Avatar name={a?.name ?? '?'} size={28} />}
         <div className={`relative max-w-[82%] rounded-2xl px-3 py-2 text-[15px] shadow-sm ${mine ? 'rounded-br-sm bg-[#DCF1E4]' : 'rounded-bl-sm bg-white'} ${opening ? 'ring-1 ring-gable-700/20' : ''}`}>
           {!mine && a && <p className="text-xs font-semibold text-gable-700">{a.name.split(' ')[0]} <span className="font-normal text-gable-700/60">· {ROLE_SHORT[a.role]}</span></p>}
           {opening && <p className="mt-0.5 font-semibold">{issue.title}</p>}
           {photo && <MediaImage path={photo} className="my-1 max-h-60 w-full min-w-44 rounded-xl" onClick={setLightbox} />}
+          {c?.file_path && <FileCard path={c.file_path} name={c.file_name} mime={c.file_mime} bytes={c.file_size} />}
+          {c?.document_id && <DocumentCard documentId={c.document_id} doc={(docs ?? []).find((d) => d.id === c.document_id)} />}
           {body && <Linkified text={body} className="block" />}
           <span className="float-right ml-3 mt-0.5 text-[10px] text-gable-700/60">{formatTime(at)}</span>
         </div>
@@ -171,7 +175,7 @@ export function TopicConversation({ projectId, issue, people, projectName, maxHe
       <div ref={scroller} className={`chat-bg space-y-2 overflow-y-auto px-3 py-3 ${maxHeight}`}>
         {dayChip(issue.created_at)}
         {bubble('opening', issue.created_by, issue.created_at, issue.description, issue.photo_path, true)}
-        {comments.map((c) => [dayChip(c.created_at), bubble(c.id, c.author_id, c.created_at, c.body, c.photo_path)])}
+        {comments.map((c) => [dayChip(c.created_at), bubble(c.id, c.author_id, c.created_at, c.body, c.photo_path, false, c)])}
         {done && (
           <div className="flex justify-center py-1"><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">✓ {issue.kind === 'decision' ? 'Decisión acordada' : 'Resuelto'}</span></div>
         )}
@@ -185,7 +189,7 @@ export function TopicConversation({ projectId, issue, people, projectName, maxHe
         </div>
       )}
       {error && <p className="bg-red-50 px-4 py-2 text-sm text-red-800">{error}</p>}
-      <Composer onSend={send} placeholder={iAmClient ? `Escribe a ${creator?.name.split(' ')[0] ?? 'tu equipo'}…` : 'Escribe una respuesta…'} />
+      <Composer onSend={send} documents={docs ?? []} placeholder={iAmClient ? `Escribe a ${creator?.name.split(' ')[0] ?? 'tu equipo'}…` : 'Escribe una respuesta…'} />
       {waTo && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand-200 bg-white px-3 py-2">
           <span className="text-xs text-gable-700">¿Prefieres hablarlo por WhatsApp?</span>

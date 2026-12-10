@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useParams } from 'react-router-dom'
-import { useIssues, useMilestones, useProgress } from '../comms/data'
+import { useIssues, useMilestones, useProgress, useTasks } from '../comms/data'
 import { Avatar, Spinner } from '../components/ui'
 import { useProjectPeople } from '../lib/profiles'
 import { supabase } from '../lib/supabase'
@@ -20,6 +20,7 @@ export default function PortalProject() {
   const progress = useProgress(id)
   const { issues, reload } = useIssues(id, true)
   const people = useProjectPeople(id)
+  const { tasks } = useTasks(id)
 
   useEffect(() => {
     if (!id) return
@@ -47,7 +48,7 @@ export default function PortalProject() {
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <ProgressWidget project={project} milestones={milestones ?? []} progress={progress} />
+        <ProgressWidget project={project} milestones={milestones ?? []} progress={progress} tasks={tasks} />
         <DecisionsWidget projectId={project.id} projectName={project.name} topics={issues ?? []} people={people} onChanged={() => void reload()} />
         <PaymentsWidget projectId={project.id} />
         <WeekWidget projectId={project.id} milestones={milestones ?? []} people={people} />
