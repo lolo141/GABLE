@@ -40,7 +40,7 @@ export default function App() {
   }
   return (
     <AuthProvider>
-      <Router {...(DEMO ? { initialEntries: ['/demo'] } : {})}>
+      <Router {...(DEMO ? { initialEntries: ['/portal/c0000000-0000-4000-8000-000000000001'] } : {})}>
         <Routes>
           <Route path="/" element={<HomeRedirect />} />
           {DemoStart && <Route path="/demo" element={<Suspense fallback={null}><DemoStart /></Suspense>} />}
