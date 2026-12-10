@@ -45,3 +45,5 @@ body { @apply bg-sand-100 text-gable-900 antialiased; }
 @media (prefers-reduced-motion: reduce) {
   .animate-rise, .animate-pop, .animate-grow, .bubble-in-l, .bubble-in-r, .animate-float, .animate-ping-soft { animation: none !important }
 }
+@keyframes gable-story { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+.story-fill { transform-origin: left; animation: gable-story linear forwards }

@@ -60,6 +60,7 @@ const db: Record<string, Row[]> = {
   project_invitations: [],
   ...commsSeed(),
   budgets: [], budget_chapters: [], budget_items: [],
+  ...weeklySeed(),
 }
 
 // ---------------------------------------------------------------------------
@@ -69,6 +70,32 @@ const db: Record<string, Row[]> = {
 function ago(days: number, hh: number, mm = 0) {
   const d = new Date(); d.setDate(d.getDate() - days); d.setHours(hh, mm, 0, 0); return d.toISOString()
 }
+/** Día de la semana actual (0 = lunes) a una hora dada, con desplazamiento de semanas. */
+function weekDay(day: number, hh: number, mm = 0, weekOffset = 0) {
+  const d = new Date(); d.setHours(hh, mm, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + day + weekOffset * 7); return d.toISOString()
+}
+function mondayOf(weekOffset = 0) { return new Date(weekDay(0, 12, 0, weekOffset)).toLocaleDateString('sv-SE') }
+function weeklySeed(): Record<string, Row[]> {
+  const upd = (weekOffset: number, summary: string) => ({ id: uuid(), project_id: P1, week_start: mondayOf(weekOffset), summary, created_by: JORGE,
+    published_at: weekDay(-1, 20, 30, weekOffset), created_at: weekDay(-1, 20, 10, weekOffset), updated_at: weekDay(-1, 20, 30, weekOffset) })
+  const story = (weekOffset: number, day: number, hh: number, photo_path: string | null, caption: string | null) =>
+    ({ id: uuid(), project_id: P1, week_start: mondayOf(weekOffset), photo_path, caption, created_by: JORGE, created_at: weekDay(day, hh, 15, weekOffset), deleted_at: null })
+  const nowTs = Date.now()
+  return {
+    weekly_updates: [
+      upd(-1, 'Semana de rozas y tubos: pasamos toda la instalación eléctrica del salón y los dormitorios, y cambiamos el tramo de bajante comunitaria que estaba roto.\n\nEl viernes cerramos la primera cara de los tabiques.'),
+      upd(0, 'Esta semana cerramos la fontanería: el jueves hacemos la prueba de presión del agua. Seguimos con la placa en los dormitorios y el lunes 14 empieza el alicatador en el baño principal.\n\nNecesito que elijas el azulejo del baño antes del miércoles 16 para pedirlo a tiempo.'),
+    ],
+    weekly_stories: [
+      story(-1, 1, 10, 'seed/conduits.svg', 'Rozas del salón listas para el cableado'),
+      story(-1, 3, 17, 'seed/pipe.svg', 'Así estaba la bajante antes de cambiarla'),
+      story(0, 0, 9, null, 'Arrancamos semana: hoy viene el fontanero a cerrar los últimos tramos 💪'),
+      story(0, 1, 16, 'seed/newpipe.svg', 'Bajante nueva, probada y sin fugas'),
+      story(0, 3, 12, 'seed/drywall.svg', 'Dormitorio 2: media pared con placa'),
+    ].filter((r) => new Date(r.created_at as string).getTime() <= nowTs),
+  }
+}
+
 function commsSeed(): Record<string, Row[]> {
   const ms = (project_id: string, sort: number, name: string, start_date: string, end_date: string, progress_pct: number, weight: number, client_visible = true) =>
     ({ id: `d0000000-0000-4000-8000-0000000${project_id.slice(-1)}${String(sort).padStart(4, '0')}`, project_id, sort, name, start_date, end_date, progress_pct: progress_pct.toFixed(2), weight: weight.toFixed(2), client_visible, description: null, deleted_at: null })
@@ -293,6 +320,10 @@ function systemChat(projectId: unknown, body: string) {
 }
 const eurTxt = (n: unknown) => `${Number(n).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
 const firstName = (id: unknown, dflt: string) => (db.profiles.find((p) => p.id === id)?.full_name as string | undefined)?.split(' ')[0] || dflt
+function weeklyNotice(r: Row) {
+  const [y, m, d] = String(r.week_start).split('-'); void y
+  systemChat(r.project_id, `${firstName(r.created_by, 'El equipo')} ha publicado el resumen de la semana del ${d}/${m}`)
+}
 function invoiceNotice(r: Row, before: Row | null) {
   if (r.kind !== 'factura' || !r.client_visible || r.deleted_at) return
   const what = (r.supplier as string) || (r.concept as string)
@@ -466,6 +497,8 @@ const visible: Record<string, (r: Row) => boolean> = {
   budget_items: (r) => isStaff(r.project_id),
   milestone_tasks: (r) => isStaff(r.project_id) || db.milestones.some((m) => m.id === r.milestone_id && m.client_visible && !m.deleted_at && roleIn(m.project_id)),
   client_payments: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible && !r.deleted_at),
+  weekly_updates: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.published_at),
+  weekly_stories: (r) => !r.deleted_at && (isStaff(r.project_id) || roleIn(r.project_id)),
   document_versions: (r) => isStaff(r.project_id) || db.documents.some((d) => d.id === r.document_id && d.current_version_id === r.id && roleIn(d.project_id) && d.client_visible),
 }
 function canSeeIssue(id: unknown) { const i = db.issues.find((x) => x.id === id); return !!i && (isStaff(i.project_id) || (roleIn(i.project_id) && !!i.client_visible)) }
@@ -535,6 +568,15 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
           if (!canEdit(r.project_id) || !['cliente', 'colaborador'].includes(role as string)) return denied
           if (rows.some((x) => x.project_id === r.project_id && x.role === role && !x.revoked_at)) return { data: null, error: { message: 'duplicate key value' } }
           rows.push({ id: uuid(), code: uuid().replace(/-/g, '').slice(0, 16), created_at: now(), revoked_at: null, created_by: uid(), ...r, role })
+        } else if (this.table === 'weekly_updates' || this.table === 'weekly_stories') {
+          if (!canEdit(r.project_id)) return denied
+          if (this.table === 'weekly_updates' && rows.some((x) => x.project_id === r.project_id && x.week_start === r.week_start)) return { data: null, error: { message: 'duplicate key value' } }
+          const row: Row = this.table === 'weekly_updates'
+            ? { id: uuid(), created_at: now(), updated_at: now(), published_at: null, ...r, created_by: uid() }
+            : { id: uuid(), created_at: now(), deleted_at: null, photo_path: null, caption: null, ...r, created_by: uid() }
+          rows.push(row)
+          if (this.table === 'weekly_updates' && row.published_at) weeklyNotice(row)
+          notify(this.table)
         } else if (this.table === 'zones') {
           if (!canEdit(r.project_id)) return denied
           rows.push({ id: uuid(), sort: 0, deleted_at: null, created_at: now(), ...r }); notify('zones')
@@ -578,6 +620,17 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
           invoiceNotice(r, before)
         }
         notify('client_payments')
+        return { data: null, error: null }
+      }
+      if (this.table === 'weekly_updates' || this.table === 'weekly_stories') {
+        if (match.some((r) => !canEdit(r.project_id))) return denied
+        for (const r of match) {
+          const was = r.published_at
+          Object.assign(r, this.payload, { project_id: r.project_id, created_by: r.created_by })
+          if ('updated_at' in r) r.updated_at = now()
+          if (this.table === 'weekly_updates' && r.published_at && !was) weeklyNotice(r)
+        }
+        notify(this.table)
         return { data: null, error: null }
       }
       if (this.table === 'project_join_links' && match.some((r) => !canEdit(r.project_id))) return denied

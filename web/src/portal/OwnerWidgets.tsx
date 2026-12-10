@@ -7,16 +7,16 @@ import { groupByZone, useZones } from '../comms/zones'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { KIND_LABEL, paymentState, usePayments } from '../comms/data'
+import { KIND_LABEL, paymentState, ROLE_SHORT, usePayments } from '../comms/data'
 import { TopicConversation, useLastComments } from '../comms/Topic'
-import { Lightbox, MediaImage } from '../components/MediaImage'
+import { mondayISO, StoryRow, useWeekly } from '../comms/weekly'
+import { Lightbox } from '../components/MediaImage'
 import { parse, phaseState, stateLabel } from '../components/PhaseTimeline'
 import { formatDate, formatEUR, formatPct } from '../lib/format'
 import { Avatar } from '../components/ui'
 import { mediaUrl } from '../lib/media'
 import type { Person } from '../lib/profiles'
-import { supabase } from '../lib/supabase'
-import type { ChatMessage, Issue, Milestone, MilestoneTask, Project } from '../lib/types'
+import type { Issue, Milestone, MilestoneTask, Project } from '../lib/types'
 
 /** Cuenta animada de 0 al valor (para el % de avance). */
 function useCountUp(target: number, ms = 900) {
@@ -371,60 +371,58 @@ const shortDay = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'shor
 
 export function WeekWidget({ projectId, milestones, people }: { projectId: string; milestones: Milestone[]; people: Record<string, Person> }) {
   const [offset, setOffset] = useState(0)
-  const [msgs, setMsgs] = useState<ChatMessage[] | null>(null)
-  const [lightbox, setLightbox] = useState<string | null>(null)
   const { from, to } = weekBounds(offset)
-  useEffect(() => {
-    void supabase.from('chat_messages').select('*').eq('project_id', projectId).is('deleted_at', null).order('created_at')
-      .then(({ data }) => setMsgs((data as ChatMessage[]) ?? []))
-  }, [projectId])
-  const inWeek = (msgs ?? []).filter((m) => { const t = new Date(m.created_at); return t >= from && t < to })
-  const feed = inWeek.filter((m) => m.photo_path || m.kind === 'hito' || m.kind === 'sistema')
-  const msById = new Map(milestones.map((m) => [m.id, m]))
+  const { update, stories } = useWeekly(projectId, mondayISO(offset))
+  const [more, setMore] = useState(false)
   const fromISO = from.toLocaleDateString('sv-SE'); const toISO = new Date(to.getTime() - DAY).toLocaleDateString('sv-SE')
   const activePhases = milestones.filter((m) => m.start_date <= toISO && m.end_date >= fromISO)
   const label = offset === 0 ? 'Esta semana' : offset === -1 ? 'Semana pasada' : `Semana del ${shortDay.format(from)}`
+  const author = update?.created_by ? people[update.created_by] : null
+  const jefe = Object.values(people).find((p) => p.role === 'jefe_obra')
+  const long = (update?.summary.length ?? 0) > 220
 
   return (
     <Widget delay={240} tone="semana" title={label} action={
       <span className="flex items-center gap-1">
-        <button aria-label="Semana anterior" className="h-9 w-9 rounded-full bg-white ring-1 ring-sand-200" onClick={() => setOffset(offset - 1)}>‹</button>
-        <button aria-label="Semana siguiente" disabled={offset >= 0} className="h-9 w-9 rounded-full bg-white ring-1 ring-sand-200 disabled:opacity-30" onClick={() => setOffset(offset + 1)}>›</button>
+        <button aria-label="Semana anterior" className="h-9 w-9 rounded-full bg-white ring-1 ring-sand-200" onClick={() => { setOffset(offset - 1); setMore(false) }}>‹</button>
+        <button aria-label="Semana siguiente" disabled={offset >= 0} className="h-9 w-9 rounded-full bg-white ring-1 ring-sand-200 disabled:opacity-30" onClick={() => { setOffset(offset + 1); setMore(false) }}>›</button>
       </span>}>
       <p className="-mt-1 text-sm text-gable-700">{shortDay.format(from)} – {shortDay.format(new Date(to.getTime() - DAY))}</p>
-      <ul className="mt-3 max-h-[28rem] space-y-2.5 overflow-y-auto pr-1">
-        {[...feed].reverse().map((m, k) => {
-          const who = m.author_id ? people[m.author_id] : null
-          const day = new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric' }).format(new Date(m.created_at))
-          if (m.kind === 'sistema') return (
-            <li key={m.id} className="animate-pop flex justify-center" style={{ animationDelay: `${k * 40}ms` }}>
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-center text-xs font-medium text-emerald-800">✓ {m.body} · {day}</span>
-            </li>
-          )
-          const ms = m.milestone_id ? msById.get(m.milestone_id) : null
-          return (
-            <li key={m.id} className="bubble-in-l flex items-end gap-2" style={{ animationDelay: `${k * 50}ms` }}>
-              <Avatar name={who?.name ?? '?'} size={28} />
-              <div className="min-w-0 max-w-[88%] rounded-2xl rounded-bl-sm bg-sand-100 p-2 text-sm">
-                {m.photo_path && <MediaImage path={m.photo_path} className="mb-1 max-h-52 w-full rounded-xl" onClick={setLightbox} />}
-                {ms && <p className="px-1 font-semibold">{ms.name} · <span className="tabular">{formatPct(ms.progress_pct)}</span></p>}
-                {m.body && <p className="px-1 text-gable-800">{m.body}</p>}
-                <p className="px-1 pt-0.5 text-[11px] text-gable-700">{who?.name.split(' ')[0] ?? ''} · {day}</p>
-              </div>
-            </li>
-          )
-        })}
-        {feed.length === 0 && <li className="rounded-2xl bg-sand-100 p-4 text-sm text-gable-700">Sin novedades esta semana.</li>}
-      </ul>
-      {activePhases.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {activePhases.map((m) => (
-            <span key={m.id} className="rounded-full bg-gable-50 px-3 py-1 text-xs font-medium text-gable-800">{m.name} · {formatPct(m.progress_pct)}</span>
-          ))}
+
+      <SubHead>📝 Resumen de la semana</SubHead>
+      {update ? (
+        <div className="mt-3 flex gap-3">
+          <Avatar name={author?.name ?? 'Equipo'} size={36} />
+          <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-amber-50 p-3 ring-1 ring-amber-100">
+            <p className={`whitespace-pre-line text-[15px] leading-relaxed text-gable-900 ${long && !more ? 'line-clamp-5' : ''}`}>{update.summary}</p>
+            {long && <button className="mt-1 text-sm font-medium underline" onClick={() => setMore(!more)}>{more ? 'Ver menos' : 'Leer todo'}</button>}
+            <p className="mt-1.5 text-xs text-gable-700">{author?.name.split(' ')[0] ?? 'El equipo'}{author ? ` · ${ROLE_SHORT[author.role] ?? ''}` : ''} · {formatDate(update.published_at ?? update.updated_at, 'short')}</p>
+          </div>
         </div>
+      ) : update === null && (
+        <p className="mt-3 rounded-2xl bg-sand-50 p-4 text-sm text-gable-700">
+          {offset === 0 ? `${jefe ? jefe.name.split(' ')[0] : 'El jefe de obra'} publicará aquí el resumen de la semana el domingo o el lunes.` : 'Esa semana no hubo resumen.'}
+        </p>
       )}
-      <Link to="chat" className="mt-4 inline-block text-sm font-medium underline">Ver todo en el chat</Link>
-      <Lightbox url={lightbox} onClose={() => setLightbox(null)} />
+
+      <SubHead>📸 Historias</SubHead>
+      <div className="mt-3">
+        {stories.length > 0 || update
+          ? <StoryRow update={update} stories={stories} people={people} seenKey={`gable-stories-${projectId}`} />
+          : <p className="text-sm text-gable-700">Aún no hay fotos esta semana.</p>}
+      </div>
+
+      {activePhases.length > 0 && (
+        <>
+          <SubHead>🔨 En marcha</SubHead>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {activePhases.map((m) => (
+              <span key={m.id} className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-900">{m.name} · {formatPct(m.progress_pct)}</span>
+            ))}
+          </div>
+        </>
+      )}
+      <Link to="chat" className="mt-5 inline-block text-sm font-medium underline">Ver todo en el chat</Link>
     </Widget>
   )
 }

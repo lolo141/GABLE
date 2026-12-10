@@ -4,6 +4,8 @@ import { useAuth } from '../auth/AuthProvider'
 import { statusLabel, useIssues, useMilestones, useProgress, useTasks } from '../comms/data'
 import { NewThread } from '../comms/Threads'
 import { UploadInvoiceDialog } from '../comms/Invoices'
+import { WeeklyEditor } from '../comms/weekly'
+import { useProjectPeople } from '../lib/profiles'
 import { MediaImage } from '../components/MediaImage'
 import { PhaseTimeline } from '../components/PhaseTimeline'
 import { ProgressRing } from '../components/ProgressRing'
@@ -34,6 +36,7 @@ export function SiteView({ project }: { project: Project }) {
   const [changed, setChanged] = useState<Set<string>>(new Set())
   const [showPlan, setShowPlan] = useState(false)
   const photo = useRef<HTMLInputElement>(null)
+  const people = useProjectPeople(project.id)
   const today = todayISO()
 
   const say = (msg: string) => { setFlash(msg); setTimeout(() => setFlash(null), 2500) }
@@ -104,6 +107,8 @@ export function SiteView({ project }: { project: Project }) {
         <input ref={photo} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void sendPhoto(f); e.target.value = '' }} />
       </div>
       {flash && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{flash}</p>}
+
+      <WeeklyEditor projectId={project.id} people={people} />
 
       <Card>
         <h3 className="font-semibold">Fases en marcha</h3>

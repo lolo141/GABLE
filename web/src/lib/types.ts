@@ -237,3 +237,25 @@ export interface BudgetItem {
   short_description: string; long_description: string | null; quantity: string; unit_price: string; amount: string; sort: number
 }
 export interface ClientBudgetChapter { code: string; title: string; sort: number; total: string; total_with_vat: string; vat_pct: string }
+
+export interface WeeklyUpdate {
+  id: string
+  project_id: string
+  week_start: string
+  summary: string
+  created_by: string | null
+  published_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface WeeklyStory {
+  id: string
+  project_id: string
+  week_start: string
+  photo_path: string | null
+  caption: string | null
+  created_by: string | null
+  created_at: string
+  deleted_at: string | null
+}
