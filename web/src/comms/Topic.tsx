@@ -10,7 +10,6 @@ import { useProjectChanges } from '../lib/realtime'
 import { supabase } from '../lib/supabase'
 import type { Issue, IssueComment, ProjectDocument } from '../lib/types'
 import { DocumentCard, FileCard } from './Attachment'
-import { whatsappLink } from '../lib/whatsapp'
 import { Composer } from './Composer'
 import { dayLabel, formatTime, KIND_LABEL, relativeShort, ROLE_SHORT , useDocuments } from './data'
 import { Linkified } from './Linkified'
@@ -33,29 +32,6 @@ export function useLastComments(projectId: string | undefined, deps: unknown[] =
   useEffect(() => { void load() }, [load, ...deps])
   useProjectChanges('issue_comments', projectId, () => void load())
   return map
-}
-
-/** Con quién seguir el tema por WhatsApp: el propietario habla con el equipo y el equipo con el propietario. */
-export function whatsappCounterpart(issue: Issue, people: Record<string, Person>, me: string | undefined): Person | null {
-  const meRole = me ? people[me]?.role : undefined
-  const list = Object.values(people).filter((p) => p.id !== me && p.phone)
-  if (meRole === 'cliente') {
-    const creator = issue.created_by ? people[issue.created_by] : undefined
-    if (creator && creator.id !== me && creator.phone && creator.role !== 'cliente') return creator
-    return list.find((p) => p.role === 'jefe_obra') ?? list.find((p) => p.role === 'director') ?? null
-  }
-  return list.find((p) => p.role === 'cliente') ?? null
-}
-
-export function WhatsAppButton({ to, text, className = '' }: { to: Person | null; text: string; className?: string }) {
-  if (!to?.phone) return null
-  return (
-    <a href={whatsappLink(to.phone, text)} target="_blank" rel="noopener noreferrer"
-      className={`inline-flex min-h-10 items-center gap-2 rounded-full bg-[#25D366] px-3.5 text-sm font-semibold text-white shadow-sm hover:brightness-95 ${className}`}>
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.1-4.7-4-4.9-4.2-.1-.2-1.2-1.6-1.2-3s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.4z" /></svg>
-      Seguir por WhatsApp con {to.name.split(' ')[0]}
-    </a>
-  )
 }
 
 /** Burbuja de un tema (decisión o aviso): quién lo abrió, el título y la última respuesta. */
@@ -108,8 +84,8 @@ const QUICK: Record<'decision' | 'incidencia', string[]> = {
 }
 const QUICK_STAFF = ['👍 Recibido, lo revisamos hoy.', '📷 Te mando fotos en un rato.', 'Lo vemos el próximo día en obra.']
 
-/** Conversación de un tema en burbujas: el planteamiento, las respuestas, respuestas rápidas y WhatsApp. */
-export function TopicConversation({ projectId, issue, people, projectName, maxHeight = 'max-h-[60dvh]', onChanged }: {
+/** Conversación de un tema en burbujas: el planteamiento, las respuestas, y respuestas rápidas. Todo dentro de Gable. */
+export function TopicConversation({ projectId, issue, people, maxHeight = 'max-h-[60dvh]', onChanged }: {
   projectId: string; issue: Issue; people: Record<string, Person>; projectName?: string; maxHeight?: string; onChanged?: () => void
 }) {
   const me = useAuth().session?.user.id
@@ -140,7 +116,6 @@ export function TopicConversation({ projectId, issue, people, projectName, maxHe
   const iAmClient = me ? people[me]?.role === 'cliente' : false
   const done = issue.status === 'resuelta' || issue.status === 'cerrada'
   const creator = issue.created_by ? people[issue.created_by] : null
-  const waTo = whatsappCounterpart(issue, people, me)
   const quick = iAmClient ? QUICK[issue.kind] : QUICK_STAFF
   const usedQuick = new Set(comments.filter((c) => c.author_id === me).map((c) => c.body))
 
@@ -191,12 +166,6 @@ export function TopicConversation({ projectId, issue, people, projectName, maxHe
       )}
       {error && <p className="bg-red-50 px-4 py-2 text-sm text-red-800">{error}</p>}
       <Composer onSend={send} documents={docs ?? []} placeholder={iAmClient ? `Escribe a ${creator?.name.split(' ')[0] ?? 'tu equipo'}…` : 'Escribe una respuesta…'} />
-      {waTo && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-sand-200 bg-white px-3 py-2">
-          <span className="text-xs text-gable-700">¿Prefieres hablarlo por WhatsApp?</span>
-          <WhatsAppButton to={waTo} text={`Hola ${waTo.name.split(' ')[0]}, sobre «${issue.title}»${projectName ? ` (${projectName})` : ''}: `} />
-        </div>
-      )}
       <Lightbox url={lightbox} onClose={() => setLightbox(null)} />
     </div>
   )

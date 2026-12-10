@@ -16,8 +16,7 @@ import { Linkified } from './Linkified'
 const ROLE_COLOR: Record<string, string> = { director: 'text-gable-700', jefe_obra: 'text-clay-600', colaborador: 'text-sky-700', cliente: 'text-violet-700' }
 
 /**
- * Chat de la obra al estilo WhatsApp. Hoy vive dentro de Gable; en la fase (f) cada
- * mensaje se reflejará también en el grupo de WhatsApp de la obra (canal 'whatsapp').
+ * Chat de la obra: interno de Gable, sin WhatsApp ni otros canales externos.
  */
 export function ChatPanel({ projectId, staff, threadPath, className = '' }: {
   projectId: string; staff: boolean; threadPath: (issueId: string) => string; className?: string
@@ -117,7 +116,7 @@ export function ChatPanel({ projectId, staff, threadPath, className = '' }: {
                     {m.kind === 'incidencia' && m.issue_id && <IssueCard issue={issueById.get(m.issue_id)} to={threadPath(m.issue_id)} />}
                     {m.body && <Linkified text={m.body} className="block px-0.5" />}
                     <span className="float-right ml-3 mt-1 text-[11px] leading-none text-gable-700/60">
-                      {formatTime(m.created_at)}{m.channel === 'whatsapp' && ' · WhatsApp'}{mine && <span className="ml-1 text-sky-600">✓✓</span>}
+                      {formatTime(m.created_at)}{mine && <span className="ml-1 text-sky-600">✓✓</span>}
                     </span>
                   </div>
                 </div>

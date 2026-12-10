@@ -10,7 +10,7 @@ const LUCIA = 'a0000000-0000-4000-8000-000000000004'
 const FEATURES: { icon: string; title: string; text: string; who: string; as: string; to: string }[] = [
   { icon: '📈', title: 'Avance de la obra', text: 'Porcentaje total, fases con fechas y los hitos de cada una.', who: 'propietario', as: LUCIA, to: `/portal/${P1}` },
   { icon: '✅', title: 'Decisiones por estancia', text: 'Pendiente, en marcha o cerrado, de un vistazo. Cada tema con su chat.', who: 'propietario', as: LUCIA, to: `/portal/${P1}/temas` },
-  { icon: '💬', title: 'Chat de la obra', text: 'Fotos, PDF, planos y avisos automáticos. Con salto a WhatsApp.', who: 'propietario', as: LUCIA, to: `/portal/${P1}/chat` },
+  { icon: '💬', title: 'Chat de la obra', text: 'Fotos, PDF, planos y avisos automáticos, todo dentro de Gable.', who: 'propietario', as: LUCIA, to: `/portal/${P1}/chat` },
   { icon: '🦺', title: 'Hoy en obra', text: 'El jefe de obra marca hitos y el avance se actualiza solo.', who: 'jefe de obra', as: JORGE, to: `/app/obras/${P1}` },
   { icon: '🧾', title: 'Facturas por abonar', text: 'Se sube el ticket de Obramat y el propietario lo ve pendiente de pago.', who: 'jefe de obra', as: JORGE, to: `/app/obras/${P1}/facturas` },
   { icon: '⚠️', title: 'Incidencias', text: 'Se abren con foto desde el móvil y se siguen hasta cerrarlas.', who: 'jefe de obra', as: JORGE, to: `/app/obras/${P1}/hilos` },
@@ -84,7 +84,6 @@ export default function DemoStart() {
           <ul className="mt-2 grid gap-1.5 text-sm text-gable-800 sm:grid-cols-2">
             <li>⏳ Certificaciones mensuales por partidas, con aprobación del propietario y PDF</li>
             <li>⏳ Diario de obra y galería de fotos por estancia</li>
-            <li>⏳ WhatsApp Business: hablar el chat de la obra desde WhatsApp</li>
             <li>⏳ Publicación en Netlify con la base de datos real</li>
           </ul>
         </div>

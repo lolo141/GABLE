@@ -310,13 +310,13 @@ export default function NewProject() {
 
       {step === 4 && (
         <Card className="space-y-4">
-          <p className="text-sm text-gable-700">El propietario no se registra: recibe un enlace por email o WhatsApp y entra directamente a ver su obra.</p>
+          <p className="text-sm text-gable-700">El propietario no se registra: recibe un enlace y entra directamente a ver su obra.</p>
           <Field label={<>Nombre<Badge k="ownerName" /></>}><Input value={f.ownerName} onChange={set('ownerName')} /></Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={<>Email<Badge k="ownerEmail" /></>}><Input type="email" value={f.ownerEmail} onChange={set('ownerEmail')} /></Field>
             <Field label={<>Teléfono<Badge k="ownerPhone" /></>}><Input type="tel" value={f.ownerPhone} onChange={set('ownerPhone')} placeholder="600 000 000" /></Field>
           </div>
-          {f.role !== 'director' && <Alert>Como jefe de obra, al crearla tendrás el enlace de la obra para mandárselo por WhatsApp o email desde «Invitar a la obra».</Alert>}
+          {f.role !== 'director' && <Alert>Como jefe de obra, al crearla tendrás el enlace de la obra para mandárselo desde «Invitar a la obra».</Alert>}
         </Card>
       )}
 

@@ -28,7 +28,7 @@ export default function ProfilePage() {
       <Card className="space-y-4">
         <Field label={t('common.email')}><Input value={profile?.email ?? ''} disabled /></Field>
         <Field label={t('common.name')}><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <Field label={t('common.phone')} hint="Lo usaremos para identificarte cuando envíes fotos por WhatsApp (fase f).">
+        <Field label={t('common.phone')}>
           <Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </Field>
         {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
