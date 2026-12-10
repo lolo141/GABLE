@@ -74,3 +74,10 @@ create policy milestone_tasks_select on public.milestone_tasks for select to aut
 create policy milestone_tasks_write on public.milestone_tasks for all to authenticated
   using (public.can_edit_project(project_id))
   with check (public.can_edit_project((select m.project_id from public.milestones m where m.id = milestone_id)));
+
+-- Avance en directo para el propietario.
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    alter publication supabase_realtime add table public.milestone_tasks;
+  end if;
+end $$;
