@@ -53,9 +53,18 @@ async function openFile(path: string, setLightbox: (u: string) => void) {
 }
 
 /** Lista de facturas. El propietario puede avisar del pago; dirección y jefe de obra lo confirman. */
-export function InvoiceList({ invoices, people, owner, canConfirm, onChanged, compact }: {
-  invoices: ClientPayment[]; people?: Record<string, Person>; owner?: boolean; canConfirm?: boolean; onChanged: () => void; compact?: boolean
+export function InvoiceList({ invoices, people, owner, canConfirm, canRemind, onChanged, compact }: {
+  invoices: ClientPayment[]; people?: Record<string, Person>; owner?: boolean; canConfirm?: boolean; canRemind?: boolean; onChanged: () => void; compact?: boolean
 }) {
+  const me = useAuth().session?.user.id
+  const [reminded, setReminded] = useState<Set<string>>(new Set())
+  /** Reclamar el pago: deja un recordatorio en el chat de la obra, que le llega al propietario. */
+  async function remind(p: ClientPayment) {
+    setBusy(p.id)
+    const body = `🔔 Recordatorio: queda pendiente abonar la factura de ${p.supplier || p.concept} (${formatEUR(p.total)})${p.due_date ? `, antes del ${formatDate(p.due_date, 'short')}` : ''}. Cuando la pagues, pulsa «Ya la he pagado» en Pagos y facturas.`
+    await supabase.from('chat_messages').insert({ project_id: p.project_id, author_id: me, kind: 'texto', body })
+    setReminded(new Set(reminded).add(p.id)); setBusy(null)
+  }
   const [lightbox, setLightbox] = useState<string | null>(null)
   const [paying, setPaying] = useState<ClientPayment | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -90,6 +99,11 @@ export function InvoiceList({ invoices, people, owner, canConfirm, onChanged, co
                 {p.invoice_path && <button className="rounded-lg px-2.5 py-1 text-xs font-medium text-gable-800 ring-1 ring-sand-200 hover:bg-white" onClick={() => void openFile(p.invoice_path!, setLightbox)}>Ver factura</button>}
                 {p.paid_proof_path && <button className="rounded-lg px-2.5 py-1 text-xs font-medium text-gable-800 ring-1 ring-sand-200 hover:bg-white" onClick={() => void openFile(p.paid_proof_path!, setLightbox)}>Ver justificante</button>}
                 {owner && st === 'pendiente' && <button className="rounded-lg bg-gable-800 px-3 py-1 text-xs font-semibold text-white" onClick={() => setPaying(p)}>Ya la he pagado</button>}
+                {canRemind && st === 'pendiente' && (
+                  <button disabled={busy === p.id || reminded.has(p.id)} className="rounded-lg px-3 py-1 text-xs font-semibold text-clay-600 ring-1 ring-clay-500/40 hover:bg-clay-100/40 disabled:opacity-60" onClick={() => void remind(p)}>
+                    {reminded.has(p.id) ? 'Reclamado ✓' : '🔔 Reclamar pago'}
+                  </button>
+                )}
                 {canConfirm && st !== 'pagada' && (
                   <button disabled={busy === p.id} className={`rounded-lg px-3 py-1 text-xs font-semibold ${st === 'avisado' ? 'bg-emerald-600 text-white' : 'text-gable-800 ring-1 ring-sand-200'}`} onClick={() => void confirm(p)}>
                     {st === 'avisado' ? '✓ Confirmar pago' : 'Marcar como pagada'}

@@ -14,14 +14,24 @@ import { ownerBlocks, useProjectBranding } from '../lib/branding'
  * progreso (arriba izq.), decisiones con chat (arriba dcha.), pagos (abajo izq.) y esta semana (abajo dcha.).
  */
 export default function PortalProject() {
-  const { t } = useTranslation()
   const { id } = useParams()
+  return <ProjectDashboard projectId={id} />
+}
+
+/**
+ * El mismo inicio para el propietario y para la jefa de obra. Con `staff`, además:
+ * avanzar hitos de cada fase, lanzar y confirmar temas, subir facturas y reclamar su pago.
+ */
+export function ProjectDashboard({ projectId: id, staff = false, hideHeader = false }: { projectId: string | undefined; staff?: boolean; hideHeader?: boolean }) {
+  const { t } = useTranslation()
   const [project, setProject] = useState<Project | null | undefined>(undefined)
-  const { milestones } = useMilestones(id, true)
-  const progress = useProgress(id)
-  const { issues, reload } = useIssues(id, true)
+  const { milestones, reload: reloadMs } = useMilestones(id, !staff)
+  const { issues, reload } = useIssues(id, !staff)
   const people = useProjectPeople(id)
   const { tasks } = useTasks(id)
+  const progress = useProgress(id, [milestones])
+  // Al marcar un hito, la fase se recalcula en la base de datos: recargamos fases y %.
+  useEffect(() => { void reloadMs() }, [tasks, reloadMs])
   const brand = useProjectBranding(id)
   // En pantalla grande los bloques llenan lo que queda de ventana: todo de un vistazo, scroll dentro de cada uno.
   const gridRef = useRef<HTMLDivElement>(null)
@@ -49,7 +59,7 @@ export default function PortalProject() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      {!hideHeader && <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs text-gable-700/70">{[project.city, t(`enums.project_type.${project.type}`)].filter(Boolean).join(' · ')}</p>
           <h1 className="mt-1 text-xl font-semibold leading-tight tracking-tight sm:text-2xl">{project.name}</h1>
@@ -61,7 +71,7 @@ export default function PortalProject() {
             <p className="text-xs leading-tight text-gable-700">{team.map((p) => p.name.split(' ')[0]).join(' y ')}<br />tu equipo</p>
           </div>
         )}
-      </div>
+      </div>}
 
       {brand?.welcome && <p className="mt-3 max-w-3xl whitespace-pre-line rounded-2xl bg-white px-4 py-2.5 text-sm text-gable-800 shadow-sm ring-1 ring-sand-200">{brand.welcome}</p>}
 
@@ -72,12 +82,12 @@ export default function PortalProject() {
         const rest = blocks.filter((b) => b.key !== 'progreso')
         return (
           <div ref={gridRef} style={gridH ? { height: gridH } : undefined} className={`mt-5 grid grid-cols-1 gap-4 ${prog && rest.length ? 'lg:grid-rows-[auto_minmax(0,1fr)]' : 'lg:auto-rows-[minmax(0,1fr)]'} ${rest.length > 1 ? 'lg:grid-cols-2' : ''}`}>
-            {prog && <div className={`min-h-0 ${rest.length > 1 ? 'lg:col-span-2' : ''}`}><ProgressWidget title={prog.title} project={project} milestones={milestones ?? []} progress={progress} tasks={tasks} /></div>}
+            {prog && <div className={`min-h-0 ${rest.length > 1 ? 'lg:col-span-2' : ''}`}><ProgressWidget staff={staff} title={prog.title} project={project} milestones={milestones ?? []} progress={progress} tasks={tasks} /></div>}
             {rest.length > 0 && (
               <div className={`grid min-h-0 grid-cols-1 gap-4 lg:auto-rows-[minmax(0,1fr)] ${rest.length > 1 ? 'lg:col-span-2 lg:grid-cols-2' : ''}`}>
                 {rest.map((b) => {
-                  if (b.key === 'decisiones') return <DecisionsWidget key={b.key} title={b.title} projectId={project.id} projectName={project.name} topics={issues ?? []} people={people} onChanged={() => void reload()} />
-                  if (b.key === 'pagos') return <PaymentsWidget key={b.key} title={b.title} projectId={project.id} />
+                  if (b.key === 'decisiones') return <DecisionsWidget key={b.key} staff={staff} title={b.title} projectId={project.id} projectName={project.name} topics={issues ?? []} people={people} onChanged={() => void reload()} />
+                  if (b.key === 'pagos') return <PaymentsWidget key={b.key} staff={staff} title={b.title} projectId={project.id} />
                   return <WeekWidget key={b.key} title={b.title} projectId={project.id} people={people} />
                 })}
               </div>

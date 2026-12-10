@@ -1,6 +1,8 @@
 import { createPortal } from 'react-dom'
 import { useClientBudget } from '../pro/budget/data'
-import { InvoiceList, useInvoices } from '../comms/Invoices'
+import { InvoiceList, UploadInvoiceDialog, useInvoices } from '../comms/Invoices'
+import { NewThread } from '../comms/Threads'
+import { supabase } from '../lib/supabase'
 import { useProjectPeople } from '../lib/profiles'
 import { STATE_STYLE, stateLabel as topicLabel, topicState, type StateFilter } from '../comms/status'
 import { groupByZone, useZones } from '../comms/zones'
@@ -70,8 +72,9 @@ function SubHead({ children, extra, first }: { children: ReactNode; extra?: Reac
 }
 
 // ---------------------------------------------------------------- Progreso
-export function ProgressWidget({ project, milestones, progress, tasks = {}, title = 'Progreso de la obra' }: { project: Project; milestones: Milestone[]; progress: number | null; tasks?: Record<string, MilestoneTask[]>; title?: string }) {
+export function ProgressWidget({ project, milestones, progress, tasks = {}, title = 'Progreso de la obra', staff = false }: { project: Project; milestones: Milestone[]; progress: number | null; tasks?: Record<string, MilestoneTask[]>; title?: string; staff?: boolean }) {
   const today = todayTs()
+  const [phase, setPhase] = useState<string | null>(null)
   const shown = useCountUp(progress ?? 0)
   const ms = [...milestones].sort((a, b) => a.sort - b.sort || a.start_date.localeCompare(b.start_date))
   const start = ms.length ? Math.min(...ms.map((m) => parse(m.start_date))) : null
@@ -104,7 +107,9 @@ export function ProgressWidget({ project, milestones, progress, tasks = {}, titl
             const ts = tasks[m.id] ?? []
             const done = ts.filter((t) => t.done_at).length
             return (
-              <li key={m.id} className="animate-rise min-w-0" style={{ animationDelay: `${i * 50}ms` }} title={ts.map((t) => `${t.done_at ? '✓' : '·'} ${t.name}`).join('\n') || undefined}>
+              <li key={m.id} className={`animate-rise min-w-0 ${staff ? '-m-1.5 cursor-pointer rounded-lg p-1.5 transition hover:bg-sand-50' : ''}`} style={{ animationDelay: `${i * 50}ms` }}
+                title={staff ? 'Marcar hitos de esta fase' : ts.map((t) => `${t.done_at ? '✓' : '·'} ${t.name}`).join('\n') || undefined}
+                {...(staff ? { role: 'button', tabIndex: 0, onClick: () => setPhase(m.id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') setPhase(m.id) } } : {})}>
                 <div className="flex items-center gap-1.5">
                   <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${st === 'hecha' ? 'bg-gable-700 text-white' : st === 'retraso' ? 'bg-clay-500 text-white' : st === 'pendiente' ? 'bg-sand-100 text-gable-700' : 'bg-emerald-100 text-emerald-800'}`}>{st === 'hecha' ? '✓' : i + 1}</span>
                   <p className={`truncate text-xs font-medium ${st === 'pendiente' ? 'text-gable-700' : 'text-gable-900'}`}>{m.name}</p>
@@ -119,16 +124,75 @@ export function ProgressWidget({ project, milestones, progress, tasks = {}, titl
           })}
         </ol>
       ) : <p className="mt-3 text-gable-700">El equipo aún no ha publicado el plan de la obra.</p>}
+      {staff && ms.length > 0 && <p className="mt-3 text-xs text-gable-700/70">Toca una fase para marcar sus hitos y avanzar la obra.</p>}
+      {phase && (() => { const m = ms.find((x) => x.id === phase); return m ? <PhaseDialog milestone={m} tasks={tasks[m.id] ?? []} onClose={() => setPhase(null)} /> : null })()}
     </Widget>
   )
 }
 
+/** La jefa de obra marca hitos de una fase: la fase y el % de la obra se recalculan y se avisa en el chat. */
+function PhaseDialog({ milestone, tasks, onClose }: { milestone: Milestone; tasks: MilestoneTask[]; onClose: () => void }) {
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
+  const done = tasks.filter((t) => t.done_at).length
+  async function toggle(t: MilestoneTask) {
+    setBusy(t.id)
+    await supabase.from('milestone_tasks').update({ done_at: t.done_at ? null : new Date().toISOString() }).eq('id', t.id)
+    setBusy(null)
+  }
+  async function add(e: React.FormEvent) {
+    e.preventDefault()
+    if (!name.trim()) return
+    await supabase.from('milestone_tasks').insert({ milestone_id: milestone.id, project_id: milestone.project_id, name: name.trim(), sort: tasks.length })
+    setName('')
+  }
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={milestone.name} className="fixed inset-0 z-[55] flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="animate-rise flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
+        <div className="flex items-start gap-3 border-b border-sand-100 px-5 pb-3 pt-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-gable-700">Avanzar la obra · {done}/{tasks.length} hitos · {formatPct(Number(milestone.progress_pct))}</p>
+            <h3 className="mt-0.5 text-base font-semibold">{milestone.name}</h3>
+          </div>
+          <button onClick={onClose} aria-label="Cerrar" className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xl text-gable-700 hover:bg-sand-100">×</button>
+        </div>
+        <ul className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-5 py-3">
+          {tasks.map((t) => (
+            <li key={t.id}>
+              <button disabled={busy === t.id} onClick={() => void toggle(t)} aria-pressed={!!t.done_at}
+                className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${t.done_at ? 'bg-emerald-50' : 'ring-1 ring-sand-200 hover:bg-sand-50'}`}>
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${t.done_at ? 'bg-emerald-600 text-white' : 'ring-2 ring-sand-200'}`}>{t.done_at ? '✓' : ''}</span>
+                <span className={`flex-1 ${t.done_at ? 'text-gable-700 line-through decoration-gable-700/30' : 'font-medium'}`}>{t.name}</span>
+              </button>
+            </li>
+          ))}
+          {tasks.length === 0 && <li className="text-sm text-gable-700">Esta fase aún no tiene hitos. Añade el primero.</li>}
+        </ul>
+        <form onSubmit={add} className="flex gap-2 border-t border-sand-100 px-5 py-3">
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nuevo hito…" className="min-w-0 flex-1 rounded-lg border border-sand-200 px-3 py-2 text-sm outline-none focus:border-gable-700" />
+          <button className="rounded-lg bg-gable-800 px-3 text-sm font-semibold text-white">Añadir</button>
+        </form>
+      </div>
+    </div>,
+    document.body,
+  )
+}
+
+/** Confirmar un tema pendiente: lo cierra la jefa de obra. */
+async function confirmTopic(id: string) {
+  await supabase.from('issues').update({ status: 'cerrada' }).eq('id', id)
+}
+
 // ---------------------------------------------------------------- Decisiones y conversaciones
 /** Bloque compacto: misma altura que «Progreso», lista con scroll dentro y cada tema se despliega en su sitio. */
-export function DecisionsWidget({ projectId, projectName, topics, people, onChanged, title = 'Decisiones y conversaciones' }: {
-  projectId: string; projectName: string; topics: Issue[]; people: Record<string, Person>; onChanged: () => void; title?: string
+export function DecisionsWidget({ projectId, projectName, topics, people, onChanged, title = 'Decisiones y conversaciones', staff = false }: {
+  projectId: string; projectName: string; topics: Issue[]; people: Record<string, Person>; onChanged: () => void; title?: string; staff?: boolean
 }) {
   const me = useAuth().session?.user.id
+  const [creating, setCreating] = useState(false)
+  const [confirming, setConfirming] = useState<string | null>(null)
+  const owner = Object.values(people).find((p) => p.role === 'cliente')
+  async function confirm(id: string) { setConfirming(id); await confirmTopic(id); setConfirming(null); onChanged() }
   const info = useLastComments(projectId, [topics])
   const [openId, setOpenId] = useState<string | null>(null)
   // Para el propietario solo hay dos estados: pendiente (todo lo abierto) y cerrado.
@@ -157,26 +221,33 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
     const who = last ? (last.author_id === me ? 'Tú' : people[last.author_id]?.name.split(' ')[0]) : null
     const fresh = ts !== 'cerrado' && last && last.author_id !== me
     return (
-      <li key={d.id} className="border-b border-sand-100 last:border-0">
-        <button className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-sand-50 ${open ? 'bg-sand-50' : ''}`} onClick={() => setOpenId(d.id)} aria-haspopup="dialog">
+      <li key={d.id} className="flex items-center border-b border-sand-100 last:border-0">
+        <button className={`flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition hover:bg-sand-50 ${open ? 'bg-sand-50' : ''}`} onClick={() => setOpenId(d.id)} aria-haspopup="dialog">
           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATE_STYLE[ts].dot}`} aria-label={topicLabel(d.kind, ts, true)} />
           <span className="min-w-0 flex-1">
             <span className={`block truncate font-medium ${ts === 'cerrado' ? 'text-gable-700' : 'text-gable-900'}`}>{d.title}</span>
             <span className="block truncate text-sm text-gable-700">
-              {topicState(d.status) === 'pendiente' && d.kind === 'decision' ? <span className="font-medium text-clay-600">Te toca decidir · </span> : null}
+              {topicState(d.status) === 'pendiente' && d.kind === 'decision' ? <span className="font-medium text-clay-600">{staff ? `Esperando a ${owner?.name.split(' ')[0] ?? 'el propietario'}` : 'Te toca decidir'} · </span> : null}
               {last ? <>{who}: {last.body ?? (last.photo_path ? '📷 Foto' : '📎 Adjunto')}</> : ts === 'pendiente' && d.kind === 'decision' ? (d.due_date ? `antes del ${formatDate(d.due_date, 'short')}` : 'Sin mensajes aún') : topicLabel(d.kind, ts, true)}
             </span>
           </span>
           {fresh && <span className="h-2 w-2 shrink-0 rounded-full bg-clay-500" aria-label="Mensaje nuevo" />}
           <span className="shrink-0 text-gable-700/60" aria-hidden>›</span>
         </button>
+        {staff && ts !== 'cerrado' && (
+          <button disabled={confirming === d.id} onClick={() => void confirm(d.id)} title="Marcar como confirmado y cerrarlo"
+            className="mr-2 shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-600/30 hover:bg-emerald-50 disabled:opacity-50">✓ Confirmado</button>
+        )}
       </li>
     )
   }
 
   return (
     <Widget delay={80} tone="decisiones" title={title} bodyClassName="flex flex-col !overflow-hidden"
-      action={<span className={`whitespace-nowrap text-sm font-medium ${pendingAll ? 'text-clay-600' : 'text-emerald-700'}`}>{pendingAll ? `${pendingAll} pendiente${pendingAll > 1 ? 's' : ''}` : 'Todo al día ✓'}</span>}>
+      action={<span className="flex items-center gap-3">
+        <span className={`whitespace-nowrap text-sm font-medium ${pendingAll ? 'text-clay-600' : 'text-emerald-700'}`}>{pendingAll ? `${pendingAll} pendiente${pendingAll > 1 ? 's' : ''}` : 'Todo al día ✓'}</span>
+        {staff && <button onClick={() => setCreating(true)} className="whitespace-nowrap rounded-lg bg-gable-800 px-2.5 py-1 text-xs font-semibold text-white hover:bg-gable-900">+ Nuevo tema</button>}
+      </span>}>
       {topics.length > 0 && (
         <div className="-mt-1 flex gap-5 overflow-x-auto border-b border-sand-100" role="group" aria-label="Filtrar por estado">
           {tab('pendiente', 'Pendientes', n.pendiente)}
@@ -199,14 +270,15 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
           </section>
         ))}
       </div>
-      {openTopic && <TopicDialog projectId={projectId} projectName={projectName} issue={openTopic} people={people} onClose={() => setOpenId(null)} onChanged={onChanged} />}
+      {openTopic && <TopicDialog projectId={projectId} projectName={projectName} issue={openTopic} people={people} onClose={() => setOpenId(null)} onChanged={onChanged} onConfirm={staff ? () => { void confirm(openTopic.id).then(() => setOpenId(null)) } : undefined} />}
+      {creating && <NewThread projectId={projectId} kind="decision" onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); onChanged(); setState('pendiente'); setOpenId(id) }} />}
     </Widget>
   )
 }
 
 /** Conversación de un tema en una ventana encima: fotos, adjuntos y enlaces. */
-function TopicDialog({ projectId, projectName, issue, people, onClose, onChanged }: {
-  projectId: string; projectName: string; issue: Issue; people: Record<string, Person>; onClose: () => void; onChanged: () => void
+function TopicDialog({ projectId, projectName, issue, people, onClose, onChanged, onConfirm }: {
+  projectId: string; projectName: string; issue: Issue; people: Record<string, Person>; onClose: () => void; onChanged: () => void; onConfirm?: () => void
 }) {
   const ts = topicState(issue.status) === 'cerrado' ? 'cerrado' as const : 'pendiente' as const
   useEffect(() => {
@@ -227,6 +299,7 @@ function TopicDialog({ projectId, projectName, issue, people, onClose, onChanged
             </p>
             <h3 className="mt-0.5 font-display text-lg font-semibold leading-snug">{issue.title}</h3>
           </div>
+          {onConfirm && ts !== 'cerrado' && <button onClick={onConfirm} className="shrink-0 self-center rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700">✓ Confirmado</button>}
           <button onClick={onClose} aria-label="Cerrar" className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xl text-gable-700 hover:bg-sand-100">×</button>
         </div>
         <div className="min-h-0 flex-1 px-3 pb-3 pt-2 sm:px-4">
@@ -239,7 +312,8 @@ function TopicDialog({ projectId, projectName, issue, people, onClose, onChanged
 }
 
 // ---------------------------------------------------------------- Pagos
-export function PaymentsWidget({ projectId, title = 'Pagos y facturas' }: { projectId: string; title?: string }) {
+export function PaymentsWidget({ projectId, title = 'Pagos y facturas', staff = false }: { projectId: string; title?: string; staff?: boolean }) {
+  const [uploading, setUploading] = useState(false)
   const { payments, summary } = usePayments(projectId, true)
   const [all, setAll] = useState(false)
   const [lightbox, setLightbox] = useState<string | null>(null)
@@ -261,14 +335,18 @@ export function PaymentsWidget({ projectId, title = 'Pagos y facturas' }: { proj
     else window.open(url, '_blank', 'noopener')
   }
   return (
-    <Widget delay={160} tone="pagos" title={title} action={inv && inv.pending_count > 0
-      ? <span className="whitespace-nowrap rounded-full bg-clay-500 px-2.5 py-0.5 text-sm font-semibold text-white">{inv.pending_count} por abonar</span>
-      : <span className="text-sm text-gable-700">IVA incluido</span>}>
+    <Widget delay={160} tone="pagos" title={title} action={<span className="flex items-center gap-3">
+      {inv && inv.pending_count > 0
+        ? <span className="whitespace-nowrap rounded-full bg-clay-500 px-2.5 py-0.5 text-sm font-semibold text-white">{inv.pending_count} por abonar</span>
+        : <span className="text-sm text-gable-700">IVA incluido</span>}
+      {staff && <button onClick={() => setUploading(true)} className="whitespace-nowrap rounded-lg bg-gable-800 px-2.5 py-1 text-xs font-semibold text-white hover:bg-gable-900">+ Subir factura</button>}
+    </span>}>
+      {uploading && <UploadInvoiceDialog projectId={projectId} onClose={() => setUploading(false)} onDone={() => { setUploading(false); void reloadInvoices() }} />}
       {invoices && invoices.length > 0 && (
         <div className="mb-1">
           <SubHead first extra={inv && Number(inv.pending_total) > 0 ? <span className="text-sm font-semibold text-clay-600">Por abonar: {formatEUR(inv.pending_total)}</span> : undefined}>🧾 Facturas de obra</SubHead>
           <div className="mt-2" />
-          <InvoiceList invoices={showPaidInvoices ? invoices : invoices.filter((i) => !i.paid_at)} people={people} owner compact onChanged={() => void reloadInvoices()} />
+          <InvoiceList invoices={showPaidInvoices ? invoices : invoices.filter((i) => !i.paid_at)} people={people} owner={!staff} canConfirm={staff} canRemind={staff} compact onChanged={() => void reloadInvoices()} />
           {invoices.some((i) => i.paid_at) && (
             <button className="mt-2 text-sm text-gable-700 underline" onClick={() => setShowPaidInvoices(!showPaidInvoices)}>
               {showPaidInvoices ? 'Ocultar pagadas' : `Ver pagadas (${invoices.filter((i) => i.paid_at).length})`}
@@ -288,7 +366,7 @@ export function PaymentsWidget({ projectId, title = 'Pagos y facturas' }: { proj
             </div>
           </div>
           <div className="mt-3 h-2.5 rounded-full bg-sand-200"><div className="animate-grow h-2.5 rounded-full bg-sky-500" style={{ width: `${paidPct}%` }} /></div>
-          <p className="mt-1 text-xs text-gable-700">Has pagado el {formatPct(Math.round(paidPct))} de {formatEUR(summary?.contract_total)}</p>
+          <p className="mt-1 text-xs text-gable-700">{staff ? 'Ha pagado' : 'Has pagado'} el {formatPct(Math.round(paidPct))} de {formatEUR(summary?.contract_total)}</p>
 
           <ul className="mt-4 space-y-2">
             {list.map((p, k) => {
