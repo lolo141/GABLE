@@ -60,12 +60,12 @@ const addDays = (iso: string, n: number) => { const [y, m, d] = iso.split('-').m
 export interface PlannedPhase { pkg: WorkPackage; weeks: number; start: string; end: string; tasks: string[] }
 
 /** Encadena los trabajos elegidos en el orden lógico de obra, con solapes razonables. */
-export function planPhases(selected: { key: string; weeks: number; tasks: string[] }[], startISO: string): PlannedPhase[] {
-  const order = WORK_PACKAGES.map((p) => p.key)
+export function planPhases(selected: { key: string; weeks: number; tasks: string[] }[], startISO: string, packages: WorkPackage[] = WORK_PACKAGES): PlannedPhase[] {
+  const order = packages.map((p) => p.key)
   const chosen = [...selected].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
   let cursor = startISO
-  return chosen.map((s, i) => {
-    const pkg = WORK_PACKAGES.find((p) => p.key === s.key)!
+  return chosen.filter((s) => packages.some((p) => p.key === s.key)).map((s, i) => {
+    const pkg = packages.find((p) => p.key === s.key)!
     const overlapDays = i === 0 ? 0 : Math.min((pkg.overlap ?? 0) * 7, Math.max(0, s.weeks * 7 - 7))
     const start = addDays(cursor, -overlapDays)
     const end = addDays(start, s.weeks * 7 - 1)

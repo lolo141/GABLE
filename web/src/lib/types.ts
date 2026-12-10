@@ -18,6 +18,8 @@ export interface Organization {
   name: string
   tax_id: string | null
   brand_color: string | null
+  accent_color?: string | null
+  settings?: import('./branding').OrgSettings | null
   default_retention_pct: string
   default_vat_pct: string
 }

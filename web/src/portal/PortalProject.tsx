@@ -7,6 +7,7 @@ import { useProjectPeople } from '../lib/profiles'
 import { supabase } from '../lib/supabase'
 import type { Project } from '../lib/types'
 import { DecisionsWidget, PaymentsWidget, ProgressWidget, WeekWidget } from './OwnerWidgets'
+import { ownerBlocks, useProjectBranding } from '../lib/branding'
 
 /**
  * Inicio del propietario en cuatro bloques:
@@ -21,6 +22,7 @@ export default function PortalProject() {
   const { issues, reload } = useIssues(id, true)
   const people = useProjectPeople(id)
   const { tasks } = useTasks(id)
+  const brand = useProjectBranding(id)
 
   useEffect(() => {
     if (!id) return
@@ -47,11 +49,18 @@ export default function PortalProject() {
         )}
       </div>
 
+      {brand?.welcome && <p className="mt-4 max-w-3xl whitespace-pre-line rounded-2xl bg-white px-5 py-4 text-gable-800 shadow-sm ring-1 ring-sand-200">{brand.welcome}</p>}
+
       <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <ProgressWidget project={project} milestones={milestones ?? []} progress={progress} tasks={tasks} />
-        <DecisionsWidget projectId={project.id} projectName={project.name} topics={issues ?? []} people={people} onChanged={() => void reload()} />
-        <PaymentsWidget projectId={project.id} />
-        <WeekWidget projectId={project.id} milestones={milestones ?? []} people={people} />
+        {ownerBlocks(brand).filter((b) => b.visible).map((b, i, all) => {
+          if (b.key === 'progreso') return <ProgressWidget key={b.key} title={b.title} project={project} milestones={milestones ?? []} progress={progress} tasks={tasks} />
+          if (b.key === 'decisiones') {
+            const partner = all[i % 2 === 0 ? i + 1 : i - 1]
+            return <DecisionsWidget key={b.key} title={b.title} matchRow={!!partner} projectId={project.id} projectName={project.name} topics={issues ?? []} people={people} onChanged={() => void reload()} />
+          }
+          if (b.key === 'pagos') return <PaymentsWidget key={b.key} title={b.title} projectId={project.id} />
+          return <WeekWidget key={b.key} title={b.title} projectId={project.id} people={people} />
+        })}
       </div>
     </div>
   )

@@ -27,6 +27,7 @@ import PlanWizard from './pro/PlanWizard'
 import ProjectSummary from './pro/ProjectSummary'
 import ProjectTeam from './pro/ProjectTeam'
 import ProLayout from './pro/ProLayout'
+import Customize from './pro/Customize'
 
 const DEMO = import.meta.env.VITE_DEMO === '1'
 // En la demo publicada como página no hay URL navegable: router en memoria y panel de demo.
@@ -68,6 +69,7 @@ export default function App() {
               <Route path="plan" element={<PlanWizard />} />
             </Route>
             <Route path="organizacion" element={<Organization />} />
+            <Route path="organizacion/personalizar" element={<Customize />} />
             <Route path="perfil" element={<ProfilePage />} />
           </Route>
 

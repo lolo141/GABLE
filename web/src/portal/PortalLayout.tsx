@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useMatch } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { Logo } from '../components/ui'
 import { useProjectPeople } from '../lib/profiles'
+import { useProjectBranding } from '../lib/branding'
 import { ChatBubble } from './ChatBubble'
 
 const icons = {
@@ -25,6 +26,7 @@ export default function PortalLayout() {
   // Un profesional que abre el portal lo ve "como cliente": solo lo compartido.
   const preview = usePortalPreview(id)
   const people = useProjectPeople(id)
+  const brand = useProjectBranding(id, true)
   const jefe = Object.values(people).find((p) => p.role === 'jefe_obra') ?? Object.values(people).find((p) => p.role === 'director')
   // Arriba, en este orden: el proyecto, el chat con el jefe de obra y los planos.
   const items = id ? [
@@ -42,7 +44,7 @@ export default function PortalLayout() {
       )}
       <header className="mx-auto max-w-6xl px-5 pt-5">
         <div className="flex items-center justify-between gap-4">
-          <Link to="/portal"><Logo /></Link>
+          <Link to="/portal">{brand?.logo ? <span className="flex items-center gap-2.5"><img src={brand.logo} alt="" className="h-9 max-w-[8rem] object-contain" /><span className="font-display text-lg font-semibold leading-tight text-gable-900">{brand.org_name}</span></span> : <Logo />}</Link>
           {!preview && <button onClick={() => void signOut()} className="text-sm text-gable-700 underline">{t('common.signOut')}</button>}
         </div>
         {items.length > 0 && (

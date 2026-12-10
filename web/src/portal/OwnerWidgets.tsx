@@ -71,7 +71,7 @@ function SubHead({ children, extra, first }: { children: ReactNode; extra?: Reac
 }
 
 // ---------------------------------------------------------------- Progreso
-export function ProgressWidget({ project, milestones, progress, tasks = {} }: { project: Project; milestones: Milestone[]; progress: number | null; tasks?: Record<string, MilestoneTask[]> }) {
+export function ProgressWidget({ project, milestones, progress, tasks = {}, title = 'Progreso de la obra' }: { project: Project; milestones: Milestone[]; progress: number | null; tasks?: Record<string, MilestoneTask[]>; title?: string }) {
   const today = todayTs()
   const [openMs, setOpenMs] = useState<string | null>(null)
   const shown = useCountUp(progress ?? 0)
@@ -83,7 +83,7 @@ export function ProgressWidget({ project, milestones, progress, tasks = {} }: { 
   const pct = progress ?? 0
   const timePct = total && day ? (day / total) * 100 : null
   return (
-    <Widget title="Progreso de la obra" delay={0} tone="progreso">
+    <Widget title={title} delay={0} tone="progreso">
       <div className="flex items-end justify-between gap-3">
         <p className="font-display text-5xl font-semibold leading-none tabular">{progress === null ? '—' : formatPct(Math.round(shown))}</p>
         <p className="text-right text-sm text-gable-700">
@@ -143,8 +143,8 @@ export function ProgressWidget({ project, milestones, progress, tasks = {} }: { 
 
 // ---------------------------------------------------------------- Decisiones y conversaciones
 /** Bloque compacto: misma altura que «Progreso», lista con scroll dentro y cada tema se despliega en su sitio. */
-export function DecisionsWidget({ projectId, projectName, topics, people, onChanged }: {
-  projectId: string; projectName: string; topics: Issue[]; people: Record<string, Person>; onChanged: () => void
+export function DecisionsWidget({ projectId, projectName, topics, people, onChanged, title = 'Decisiones y conversaciones', matchRow = true }: {
+  projectId: string; projectName: string; topics: Issue[]; people: Record<string, Person>; onChanged: () => void; title?: string; matchRow?: boolean
 }) {
   const me = useAuth().session?.user.id
   const info = useLastComments(projectId, [topics])
@@ -192,7 +192,7 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
   }
 
   return (
-    <Widget delay={80} tone="decisiones" title="Decisiones y conversaciones" className="max-h-[32rem] lg:h-0 lg:max-h-none lg:min-h-full" bodyClassName="flex flex-col"
+    <Widget delay={80} tone="decisiones" title={title} className={`max-h-[32rem] ${matchRow ? 'lg:h-0 lg:max-h-none lg:min-h-[max(100%,26rem)]' : 'lg:max-h-[40rem]'}`} bodyClassName="flex flex-col"
       action={<span className={`whitespace-nowrap text-sm font-medium ${pendingAll ? 'text-clay-600' : 'text-emerald-700'}`}>{pendingAll ? `${pendingAll} pendiente${pendingAll > 1 ? 's' : ''}` : 'Todo al día ✓'}</span>}>
       {topics.length > 0 && (
         <div className="-mt-1 flex gap-5 overflow-x-auto border-b border-sand-100" role="group" aria-label="Filtrar por estado">
@@ -255,7 +255,7 @@ function TopicDialog({ projectId, projectName, issue, people, onClose, onChanged
 }
 
 // ---------------------------------------------------------------- Pagos
-export function PaymentsWidget({ projectId }: { projectId: string }) {
+export function PaymentsWidget({ projectId, title = 'Pagos y facturas' }: { projectId: string; title?: string }) {
   const { payments, summary } = usePayments(projectId, true)
   const [all, setAll] = useState(false)
   const [lightbox, setLightbox] = useState<string | null>(null)
@@ -264,7 +264,7 @@ export function PaymentsWidget({ projectId }: { projectId: string }) {
   const people = useProjectPeople(projectId)
   const [showBudget, setShowBudget] = useState(false)
   const [showPaidInvoices, setShowPaidInvoices] = useState(false)
-  if (!payments) return <Widget title="Pagos y facturas" tone="pagos"><p className="text-gable-700">Cargando…</p></Widget>
+  if (!payments) return <Widget title={title} tone="pagos"><p className="text-gable-700">Cargando…</p></Widget>
   const contract = Number(summary?.contract_total ?? 0)
   const paidPct = contract ? Math.min(100, (Number(summary?.paid ?? 0) / contract) * 100) : 0
   const firstPending = payments.findIndex((p) => !p.paid_at)
@@ -277,7 +277,7 @@ export function PaymentsWidget({ projectId }: { projectId: string }) {
     else window.open(url, '_blank', 'noopener')
   }
   return (
-    <Widget delay={160} tone="pagos" title="Pagos y facturas" action={inv && inv.pending_count > 0
+    <Widget delay={160} tone="pagos" title={title} action={inv && inv.pending_count > 0
       ? <span className="whitespace-nowrap rounded-full bg-clay-500 px-2.5 py-0.5 text-sm font-semibold text-white">{inv.pending_count} por abonar</span>
       : <span className="text-sm text-gable-700">IVA incluido</span>}>
       {invoices && invoices.length > 0 && (
@@ -369,11 +369,11 @@ function weekBounds(offset: number) {
 }
 const shortDay = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' })
 
-export function WeekWidget({ projectId, people }: { projectId: string; milestones?: Milestone[]; people: Record<string, Person> }) {
+export function WeekWidget({ projectId, people, title = 'Esta semana' }: { projectId: string; milestones?: Milestone[]; people: Record<string, Person>; title?: string }) {
   const [offset, setOffset] = useState(0)
   const { from, to } = weekBounds(offset)
   const { update } = useWeekly(projectId, mondayISO(offset))
-  const label = offset === 0 ? 'Esta semana' : offset === -1 ? 'Semana pasada' : `Semana del ${shortDay.format(from)}`
+  const label = offset === 0 ? title : offset === -1 ? 'Semana pasada' : `Semana del ${shortDay.format(from)}`
   const author = update?.created_by ? people[update.created_by] : null
   const jefe = Object.values(people).find((p) => p.role === 'jefe_obra')
   const points = update ? summaryPoints(update.summary) : []

@@ -30,8 +30,8 @@ const db: Record<string, Row[]> = {
     { id: PABLO, full_name: 'Pablo Santos', email: 'pablo.santos@demo.gable.app', phone_e164: '+34600000005' },
   ],
   organizations: [
-    { id: ESTUDIO, name: 'Estudio Lumbre Arquitectura', tax_id: 'B00000001', brand_color: '#1F4E5F', default_retention_pct: '5.00', default_vat_pct: '10.00' },
-    { id: RIBERA, name: 'Construcciones Ribera S.L.', tax_id: 'B00000002', brand_color: '#B5562B', default_retention_pct: '5.00', default_vat_pct: '10.00' },
+    { id: ESTUDIO, name: 'Estudio Lumbre Arquitectura', tax_id: 'B00000001', brand_color: null, accent_color: null, settings: {}, default_retention_pct: '5.00', default_vat_pct: '10.00' },
+    { id: RIBERA, name: 'Construcciones Ribera S.L.', tax_id: 'B00000002', brand_color: null, accent_color: null, settings: {}, default_retention_pct: '5.00', default_vat_pct: '10.00' },
   ],
   organization_members: [
     { org_id: ESTUDIO, user_id: ANA, role: 'owner', job_title: 'Arquitecta, directora de obra' },
@@ -728,7 +728,7 @@ async function rpc(name: string, args: Row = {}) {
   if (!me) return { data: null, error: { message: 'No autenticado' } }
   if (name === 'create_organization') {
     const id = uuid()
-    db.organizations.push({ id, name: args.p_name, tax_id: args.p_tax_id ?? null, brand_color: null, default_retention_pct: '5.00', default_vat_pct: '10.00' })
+    db.organizations.push({ id, name: args.p_name, tax_id: args.p_tax_id ?? null, brand_color: null, accent_color: null, settings: {}, default_retention_pct: '5.00', default_vat_pct: '10.00' })
     db.organization_members.push({ org_id: id, user_id: me, role: 'owner', job_title: null })
     return { data: id, error: null }
   }
@@ -744,6 +744,13 @@ async function rpc(name: string, args: Row = {}) {
     })
     db.project_members.push({ project_id: id, user_id: me, role: args.p_my_role, org_id: args.p_org })
     return { data: id, error: null }
+  }
+  if (name === 'project_branding') {
+    const pr = db.projects.find((p) => p.id === args.p_project)
+    const o = pr && db.organizations.find((x) => x.id === pr.org_id)
+    if (!pr || !o || !(roleIn(pr.id) || isOrgMember(o.id))) return { data: null, error: null }
+    const st = (o.settings as Row) ?? {}
+    return { data: { org_name: o.name, brand_color: o.brand_color ?? null, accent_color: o.accent_color ?? null, logo: st.logo ?? null, owner_blocks: st.owner_blocks ?? null, block_titles: st.block_titles ?? null, welcome: st.welcome ?? null }, error: null }
   }
   if (name === 'setup_project') {
     const pr = db.projects.find((p) => p.id === args.p_project)

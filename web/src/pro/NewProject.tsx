@@ -7,10 +7,11 @@ import { formatDate, formatEUR, parseEURInput } from '../lib/format'
 import { inviteToProject } from '../lib/invite'
 import { uploadMedia } from '../lib/media'
 import { toE164 } from '../lib/phone'
-import { createPlan, dueDateFor, PAYMENT_METHODS, PAYMENT_PRESETS, type PaymentPreset } from '../lib/projectSetup'
+import { createPlan, dueDateFor, PAYMENT_METHODS, PAYMENT_PRESETS } from '../lib/projectSetup'
+import { orgTemplates } from '../lib/branding'
 import { supabase } from '../lib/supabase'
 import type { ProjectRole, ProjectType } from '../lib/types'
-import { planPhases, WORK_PACKAGES } from '../lib/workTemplates'
+import { planPhases } from '../lib/workTemplates'
 
 const DEMO = import.meta.env.VITE_DEMO === '1'
 const todayISO = () => new Date().toLocaleDateString('sv-SE')
@@ -34,14 +35,17 @@ export default function NewProject() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  const firstOrg = orgs[0]?.organizations
+  const WORK_PACKAGES = useMemo(() => orgTemplates(firstOrg?.settings), [firstOrg?.settings])
+  const presets = firstOrg?.settings?.payment_presets?.length ? firstOrg.settings.payment_presets : Object.values(PAYMENT_PRESETS)
 
   const [f, setF] = useState({
     org: orgs[0]?.org_id ?? '', role: 'jefe_obra' as ProjectRole, type: 'reforma' as ProjectType, scope: 'integral' as Scope,
-    name: '', address: '', city: '', amount: '', vat: '10', start: nextMonday(), weeks: '', end: '',
-    method: 'transferencia', ownerName: '', ownerEmail: '', ownerPhone: '',
+    name: '', address: '', city: '', amount: '', vat: String(Number(firstOrg?.default_vat_pct ?? 10)), start: nextMonday(), weeks: '', end: '',
+    method: firstOrg?.settings?.default_payment_method ?? 'transferencia', ownerName: '', ownerEmail: '', ownerPhone: '',
   })
   const [works, setWorks] = useState<string[]>(() => WORK_PACKAGES.filter((w) => w.preselect?.includes('reforma')).map((w) => w.key))
-  const [payments, setPayments] = useState<{ pct: string; concept: string }[]>(() => PAYMENT_PRESETS.hitos.rows.map((r) => ({ pct: String(r.pct), concept: r.concept })))
+  const [payments, setPayments] = useState<{ pct: string; concept: string }[]>(() => presets[0].rows.map((r) => ({ pct: String(r.pct), concept: r.concept })))
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value })
   const fromContract = (k: string) => !!contract?.found.includes(k)
 
@@ -49,7 +53,7 @@ export default function NewProject() {
   const plan = useMemo(() => planPhases(works.filter((k) => available.some((w) => w.key === k)).map((key) => {
     const w = WORK_PACKAGES.find((x) => x.key === key)!
     return { key, weeks: w.weeks, tasks: [...w.tasks] }
-  }), f.start || todayISO()), [works, f.start, available])
+  }), f.start || todayISO(), WORK_PACKAGES), [works, f.start, available, WORK_PACKAGES])
   const planEnd = plan.length ? plan.reduce((a, x) => (x.end > a ? x.end : a), plan[0].end) : null
   const weeksEnd = f.weeks && f.start ? (() => { const d = new Date(f.start); d.setDate(d.getDate() + Number(f.weeks) * 7 - 1); return d.toLocaleDateString('sv-SE') })() : null
   const end = f.end || weeksEnd || planEnd
@@ -270,9 +274,9 @@ export default function NewProject() {
             <p className="text-sm font-medium">Calendario de pagos<Badge k="payments" /></p>
             {!fromContract('payments') && (
               <div className="mt-2 flex flex-wrap gap-2">
-                {(Object.keys(PAYMENT_PRESETS) as PaymentPreset[]).map((k) => (
-                  <button key={k} type="button" onClick={() => setPayments(PAYMENT_PRESETS[k].rows.map((r) => ({ pct: String(r.pct), concept: r.concept })))}
-                    className="rounded-full bg-sand-100 px-3 py-1.5 text-sm font-medium hover:bg-sand-200">{PAYMENT_PRESETS[k].label}</button>
+                {presets.map((p, k) => (
+                  <button key={k} type="button" onClick={() => setPayments(p.rows.map((r) => ({ pct: String(r.pct), concept: r.concept })))}
+                    className="rounded-full bg-sand-100 px-3 py-1.5 text-sm font-medium hover:bg-sand-200">{p.label}</button>
                 ))}
               </div>
             )}

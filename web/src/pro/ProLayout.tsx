@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { useEffect } from 'react'
 import { Avatar, Logo } from '../components/ui'
+import { applyBrand } from '../lib/branding'
 
 const icons = {
   projects: 'M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6',
@@ -15,7 +17,10 @@ function Icon({ d }: { d: string }) {
 
 export default function ProLayout() {
   const { t } = useTranslation()
-  const { profile, signOut } = useAuth()
+  const { profile, signOut, orgs } = useAuth()
+  const org = orgs[0]?.organizations
+  // La app del equipo toma la marca de su empresa.
+  useEffect(() => { applyBrand(org?.brand_color, org?.accent_color) }, [org?.brand_color, org?.accent_color])
   const items = [
     { to: '/app', end: true, label: t('pro.nav.projects'), icon: icons.projects },
     { to: '/app/obras/nueva', end: false, label: t('pro.nav.newProject'), icon: icons.newProject },
@@ -28,7 +33,7 @@ export default function ProLayout() {
   return (
     <div className="min-h-dvh bg-sand-100 lg:pl-60">
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col bg-gable-900 p-4 lg:flex">
-        <div className="px-2 py-3"><Logo light /></div>
+        <div className="px-2 py-3">{org?.settings?.logo ? <span className="flex items-center gap-2.5"><span className="rounded-lg bg-white p-1"><img src={org.settings.logo} alt="" className="h-7 max-w-[6rem] object-contain" /></span><span className="truncate font-display text-lg font-semibold text-white">{org.name}</span></span> : <Logo light />}</div>
         <nav className="mt-6 flex-1 space-y-1">
           {items.map((i) => <NavLink key={i.to} to={i.to} end={i.end} className={linkCls}><Icon d={i.icon} />{i.label}</NavLink>)}
         </nav>

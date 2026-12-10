@@ -3,7 +3,9 @@ import { useNavigate, useOutletContext } from 'react-router-dom'
 import { Alert, Button, Card } from '../components/ui'
 import { formatDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
-import { planPhases, WORK_PACKAGES } from '../lib/workTemplates'
+import { planPhases } from '../lib/workTemplates'
+import { orgTemplates } from '../lib/branding'
+import { useAuth } from '../auth/AuthProvider'
 import type { useProject } from './useProject'
 
 type Ctx = ReturnType<typeof useProject>
@@ -17,6 +19,8 @@ export default function PlanWizard() {
   const { project, canEdit, reload } = useOutletContext<Ctx>()
   const p = project!
   const navigate = useNavigate()
+  const { orgs } = useAuth()
+  const WORK_PACKAGES = orgTemplates((orgs.find((o) => o.org_id === p.org_id) ?? orgs[0])?.organizations.settings)
   const available = WORK_PACKAGES.filter((w) => w.types.includes(p.type))
   const [sel, setSel] = useState<Record<string, { weeks: number; tasks: string[] }>>(() =>
     Object.fromEntries(available.filter((w) => w.preselect?.includes(p.type)).map((w) => [w.key, { weeks: w.weeks, tasks: [...w.tasks] }])))
@@ -26,7 +30,8 @@ export default function PlanWizard() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const plan = useMemo(() => planPhases(Object.entries(sel).map(([key, v]) => ({ key, ...v })), start), [sel, start])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const plan = useMemo(() => planPhases(Object.entries(sel).map(([key, v]) => ({ key, ...v })), start, WORK_PACKAGES), [sel, start])
   const end = plan.length ? plan.reduce((a, x) => (x.end > a ? x.end : a), plan[0].end) : null
   const toggle = (key: string) => {
     const w = WORK_PACKAGES.find((x) => x.key === key)!

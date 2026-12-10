@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { Alert, Avatar, Badge, Button, Card, Field, Input } from '../components/ui'
 import { formatPct } from '../lib/format'
@@ -42,6 +43,13 @@ export default function Organization() {
             <h2 className="text-lg font-semibold">{o.organizations.name}</h2>
             <Badge>{t(`enums.org_role.${o.role}`)}</Badge>
           </div>
+          {(o.role === 'owner' || o.role === 'admin') && (
+            <Link to="/app/organizacion/personalizar" className="mt-3 flex items-center gap-3 rounded-2xl bg-gable-50 p-3 ring-1 ring-gable-100 hover:bg-gable-100">
+              <span className="text-2xl" aria-hidden>🎨</span>
+              <span className="min-w-0 flex-1"><span className="block font-semibold">Personalizar Gable</span><span className="block text-sm text-gable-700">Logo y colores, portal del propietario, trabajos y fases, pagos y valores por defecto</span></span>
+              <span aria-hidden>→</span>
+            </Link>
+          )}
           <p className="mt-1 text-sm text-gable-700">
             {[o.organizations.tax_id && `CIF ${o.organizations.tax_id}`,
               `${t('pro.project.retention')} ${formatPct(o.organizations.default_retention_pct)}`,
