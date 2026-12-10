@@ -7,6 +7,7 @@ import { mediaUrl, uploadMedia } from '../lib/media'
 import { supabase } from '../lib/supabase'
 import type { DocumentCategory, DocumentVersion, ProjectDocument } from '../lib/types'
 import { useDocuments } from './data'
+import { PlanViewer, useDocCommentCounts } from './PlanViewer'
 
 export const CATEGORY_LABEL: Record<DocumentCategory, string> = {
   plano: 'Planos', plan_obra: 'Plan de obra', licencia: 'Licencias y permisos', contrato: 'Contrato', memoria: 'Memoria y calidades', otro: 'Otros',
@@ -20,6 +21,8 @@ export function DocumentsPanel({ projectId, canEdit, clientOnly = false }: { pro
   const [uploading, setUploading] = useState<{ doc: ProjectDocument | null } | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [lightbox, setLightbox] = useState<string | null>(null)
+  const [viewing, setViewing] = useState<string | null>(null)
+  const { counts } = useDocCommentCounts(projectId)
 
   async function view(v: DocumentVersion) {
     const url = await mediaUrl(v.storage_path)
@@ -39,7 +42,7 @@ export function DocumentsPanel({ projectId, canEdit, clientOnly = false }: { pro
     <div>
       {canEdit && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-gable-700">Sube planos, el plan de obra por fases, licencias… Cada nueva subida guarda una versión.</p>
+          <p className="text-sm text-gable-700">Sube planos, el plan de obra por fases, licencias… Cada nueva subida guarda una versión y cada plano tiene su conversación.</p>
           <Button onClick={() => setUploading({ doc: null })}>+ Subir documento</Button>
         </div>
       )}
@@ -60,7 +63,7 @@ export function DocumentsPanel({ projectId, canEdit, clientOnly = false }: { pro
                   <li key={d.id} className="p-3 sm:p-4">
                     <div className="flex items-center gap-3">
                       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-gable-50 text-xl">{cat === 'plano' ? '📐' : cat === 'plan_obra' ? '🗓️' : '📄'}</span>
-                      <button className="min-w-0 flex-1 text-left" onClick={() => current && void view(current)} disabled={!current}>
+                      <button className="min-w-0 flex-1 text-left" onClick={() => setViewing(d.id)} disabled={!current}>
                         <p className="truncate font-semibold">{d.title}</p>
                         <p className="truncate text-sm text-gable-700">
                           {current ? <>v{current.version_no} · {formatDate(current.created_at.slice(0, 10), 'short')}{current.size_bytes ? ` · ${size(current.size_bytes)}` : ''}</> : 'Sin fichero'}
@@ -68,7 +71,7 @@ export function DocumentsPanel({ projectId, canEdit, clientOnly = false }: { pro
                         </p>
                       </button>
                       {canEdit && !clientOnly && (d.client_visible ? <Badge tone="green">Visible cliente</Badge> : <Badge tone="gray">Interno</Badge>)}
-                      {current && <Button variant="secondary" onClick={() => void view(current)}>Ver</Button>}
+                      {current && <Button variant="secondary" onClick={() => setViewing(d.id)}>{counts[d.id] ? `💬 ${counts[d.id]}` : '💬'} <span className="max-sm:hidden">Ver y comentar</span></Button>}
                     </div>
                     {canEdit && !clientOnly && (
                       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 pl-15 text-sm">
@@ -97,6 +100,7 @@ export function DocumentsPanel({ projectId, canEdit, clientOnly = false }: { pro
       </div>
       {uploading && <UploadDialog projectId={projectId} doc={uploading.doc} onClose={() => setUploading(null)} onDone={async () => { setUploading(null); await reload() }} />}
       <Lightbox url={lightbox} onClose={() => setLightbox(null)} />
+      {viewing && docs.find((d) => d.id === viewing) && <PlanViewer doc={docs.find((d) => d.id === viewing)!} onClose={() => setViewing(null)} />}
     </div>
   )
 }

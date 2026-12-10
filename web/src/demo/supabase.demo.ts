@@ -264,7 +264,13 @@ function commsSeed(): Record<string, Row[]> {
   )
   ;(issue_comments as Row[]).push({ id: uuid(), issue_id: issues[2].id, project_id: P1, author_id: ANA, body: 'Presupuesto del fontanero para el tramo nuevo, ya aprobado por la comunidad.', photo_path: null,
     file_path: 'seed/licence.svg', file_name: 'Presupuesto bajante.pdf', file_mime: 'image/svg+xml', file_size: 96000, created_at: ago(3, 10) })
-  return { milestones, issues, issue_comments, chat_messages, documents, document_versions, client_payments, milestone_tasks, zones }
+  const dc = (d: Row, author_id: string, body: string, at: string) => ({ id: uuid(), document_id: d.id, project_id: d.project_id, version_no: 2, author_id, body, photo_path: null, file_path: null, file_name: null, file_mime: null, file_size: null, created_at: at, deleted_at: null })
+  const document_comments = [
+    dc(documents[0], JORGE, 'Subo la versión 2: el tabique del baño se desplaza 20 cm para que quepa el plato de 160.', ago(0, 9, 5)),
+    dc(documents[0], LUCIA, '¿Entonces el pasillo queda más estrecho? Me preocupa que no pase bien el sofá.', ago(0, 11, 40)),
+    dc(documents[0], JORGE, 'Queda en 1,05 m, el sofá pasa sin problema. Si quieres lo vemos el jueves en obra.', ago(0, 12, 10)),
+  ]
+  return { milestones, issues, issue_comments, chat_messages, documents, document_versions, client_payments, milestone_tasks, zones, document_comments }
 }
 
 /** Emula los disparadores de milestone_tasks: recalcula la fase y avisa en el chat. */
@@ -497,10 +503,12 @@ const visible: Record<string, (r: Row) => boolean> = {
   budget_items: (r) => isStaff(r.project_id),
   milestone_tasks: (r) => isStaff(r.project_id) || db.milestones.some((m) => m.id === r.milestone_id && m.client_visible && !m.deleted_at && roleIn(m.project_id)),
   client_payments: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible && !r.deleted_at),
+  document_comments: (r) => !r.deleted_at && canSeeDoc(r.document_id),
   weekly_updates: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.published_at),
   weekly_stories: (r) => !r.deleted_at && (isStaff(r.project_id) || roleIn(r.project_id)),
   document_versions: (r) => isStaff(r.project_id) || db.documents.some((d) => d.id === r.document_id && d.current_version_id === r.id && roleIn(d.project_id) && d.client_visible),
 }
+function canSeeDoc(id: unknown) { const d = db.documents.find((x) => x.id === id); return !!d && !d.deleted_at && (isStaff(d.project_id) || (roleIn(d.project_id) && !!d.client_visible)) }
 function canSeeIssue(id: unknown) { const i = db.issues.find((x) => x.id === id); return !!i && (isStaff(i.project_id) || (roleIn(i.project_id) && !!i.client_visible)) }
 const canEdit = (pid: unknown) => roleIn(pid, ['director', 'jefe_obra'])
 const denied = { data: null, error: { message: 'new row violates row-level security policy' } }
@@ -577,6 +585,11 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
           rows.push(row)
           if (this.table === 'weekly_updates' && row.published_at) weeklyNotice(row)
           notify(this.table)
+        } else if (this.table === 'document_comments') {
+          const d = db.documents.find((x) => x.id === r.document_id)
+          if (!d || !canSeeDoc(d.id)) return denied
+          rows.push({ id: uuid(), created_at: now(), deleted_at: null, version_no: null, body: null, photo_path: null, file_path: null, file_name: null, file_mime: null, file_size: null, ...r, project_id: d.project_id, author_id: uid() })
+          notify('document_comments')
         } else if (this.table === 'zones') {
           if (!canEdit(r.project_id)) return denied
           rows.push({ id: uuid(), sort: 0, deleted_at: null, created_at: now(), ...r }); notify('zones')
@@ -744,6 +757,11 @@ async function rpc(name: string, args: Row = {}) {
     })
     db.project_members.push({ project_id: id, user_id: me, role: args.p_my_role, org_id: args.p_org })
     return { data: id, error: null }
+  }
+  if (name === 'document_comment_counts') {
+    const by: Record<string, number> = {}
+    for (const c of db.document_comments ?? []) if (c.project_id === args.p_project && !c.deleted_at && canSeeDoc(c.document_id)) by[c.document_id as string] = (by[c.document_id as string] ?? 0) + 1
+    return { data: Object.entries(by).map(([document_id, comments]) => ({ document_id, comments, last_at: null })), error: null }
   }
   if (name === 'project_branding') {
     const pr = db.projects.find((p) => p.id === args.p_project)
