@@ -555,7 +555,7 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
       const list = Array.isArray(this.payload) ? this.payload : [this.payload]
       for (const r of list) {
         if (this.table === 'project_invitations') {
-          if (!roleIn(r.project_id, ['director'])) return { data: null, error: { message: 'Solo la dirección facultativa puede invitar.' } }
+          if (!canEdit(r.project_id)) return { data: null, error: { message: 'Solo la jefa o jefe de obra (o la dirección) puede invitar.' } }
           rows.push({ id: uuid(), created_at: now(), accepted_at: null, ...r })
         } else if (this.table === 'milestone_tasks') {
           const ms = db.milestones.find((m) => m.id === r.milestone_id)
@@ -595,7 +595,7 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
           rows.push({ id: uuid(), sort: 0, deleted_at: null, created_at: now(), ...r }); notify('zones')
         } else if (this.table === 'client_payments') {
           const invoice = r.kind === 'factura'
-          if (!roleIn(r.project_id, ['director']) && !(invoice && isStaff(r.project_id) && r.created_by === uid() && !r.paid_at)) return denied
+          if (!canEdit(r.project_id) && !(invoice && isStaff(r.project_id) && r.created_by === uid() && !r.paid_at)) return denied
           const row = withTotal({ id: uuid(), kind: 'plazo', created_at: now(), updated_at: now(), deleted_at: null, client_visible: true, paid_at: null, invoice_number: null, invoice_path: null,
             paid_reported_at: null, paid_reported_by: null, paid_reported_note: null, paid_proof_path: null, supplier: null, vat_pct: '10.00', ...r, amount: Number(r.amount).toFixed(2) })
           rows.push(row); invoiceNotice(row, null); notify('client_payments')
@@ -625,7 +625,7 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
     const match = rows.filter((r) => can(r) && this.filters.every((f) => f(r)))
     if (this.op === 'update') {
       if (['milestones', 'issues', 'documents'].includes(this.table) && match.some((r) => !canEdit(r.project_id))) return denied
-      if (this.table === 'client_payments' && match.some((r) => !roleIn(r.project_id, ['director']) && !(r.kind === 'factura' && canEdit(r.project_id)))) return denied
+      if (this.table === 'client_payments' && match.some((r) => !canEdit(r.project_id))) return denied
       if (this.table === 'client_payments') {
         for (const r of match) {
           const before = { ...r }

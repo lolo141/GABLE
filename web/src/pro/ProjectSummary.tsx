@@ -23,7 +23,7 @@ export default function ProjectSummary() {
 
 function DirectorSummary() {
   const { t } = useTranslation()
-  const { project, reload, isDirector, canEdit } = useOutletContext<Ctx>()
+  const { project, reload, canEdit } = useOutletContext<Ctx>()
   const p = project!
   const { milestones, reload: reloadMs } = useMilestones(p.id)
   const progress = useProgress(p.id, [milestones])
@@ -114,7 +114,7 @@ function DirectorSummary() {
                 <div key={k}><dt className="text-xs uppercase tracking-wide text-gable-700/70">{k}</dt><dd className="tabular mt-0.5 font-medium">{v}</dd></div>
               ))}
             </dl>
-            {isDirector && <Button variant="secondary" className="mt-6" onClick={() => setEditing(true)}>{t('pro.project.edit')}</Button>}
+            {canEdit && <Button variant="secondary" className="mt-6" onClick={() => setEditing(true)}>{t('pro.project.edit')}</Button>}
           </>
         )}
       </Card>

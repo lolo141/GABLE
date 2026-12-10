@@ -16,7 +16,8 @@ const ROLES: ProjectRole[] = ['director', 'jefe_obra', 'colaborador', 'cliente']
 
 export default function ProjectTeam() {
   const { t } = useTranslation()
-  const { project, isDirector, canEdit } = useOutletContext<Ctx>()
+  const { project, canEdit } = useOutletContext<Ctx>()
+  const isDirector = canEdit // gestiona la obra: jefa o jefe de obra (y la dirección)
   const { session } = useAuth()
   const p = project!
   const [members, setMembers] = useState<ProjectMember[] | null>(null)

@@ -55,7 +55,8 @@ export function ProjectDashboard({ projectId: id, staff = false, hideHeader = fa
 
   if (project === undefined) return <Spinner />
   if (project === null) return <p className="text-lg">{t('portal.noProjects')}</p>
-  const team = Object.values(people).filter((p) => p.role === 'director' || p.role === 'jefe_obra')
+  // Quien gestiona la obra (la crea, invita y la lleva día a día) es la jefa o jefe de obra.
+  const manager = Object.values(people).find((p) => p.role === 'jefe_obra') ?? Object.values(people).find((p) => p.role === 'director')
 
   return (
     <div>
@@ -65,10 +66,10 @@ export function ProjectDashboard({ projectId: id, staff = false, hideHeader = fa
           <h1 className="mt-1 text-xl font-semibold leading-tight tracking-tight sm:text-2xl">{project.name}</h1>
           {project.current_phase && <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-sand-200 bg-white px-2.5 py-0.5 text-xs text-gable-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />Ahora: <strong className="font-medium text-gable-900">{project.current_phase}</strong></p>}
         </div>
-        {team.length > 0 && (
-          <div className="flex items-center gap-2">
-            <div className="flex -space-x-2">{team.map((p) => <span key={p.id} className="rounded-full ring-2 ring-sand-50"><Avatar name={p.name} size={30} /></span>)}</div>
-            <p className="text-xs leading-tight text-gable-700">{team.map((p) => p.name.split(' ')[0]).join(' y ')}<br />tu equipo</p>
+        {manager && (
+          <div className="flex items-center gap-2.5 rounded-xl border border-sand-200 bg-white px-3 py-2">
+            <Avatar name={manager.name} size={32} />
+            <p className="text-xs leading-tight text-gable-700">Obra gestionada por<br /><strong className="text-sm font-semibold text-gable-900">{manager.name}</strong> · {manager.role === 'jefe_obra' ? 'Jefe de obra' : 'Dirección'}</p>
           </div>
         )}
       </div>}

@@ -41,7 +41,7 @@ export default function ProjectLayout() {
           <NavLink to={`/app/obras/${p.id}/planos`} className={tab}>Planos y documentos</NavLink>
           <NavLink to={`/app/obras/${p.id}/facturas`} className={tab}>Facturas</NavLink>
           <NavLink to={`/app/obras/${p.id}/presupuesto`} className={tab}>Presupuesto</NavLink>
-          {ctx.role !== 'jefe_obra' && <NavLink to={`/app/obras/${p.id}/pagos`} className={tab}>Pagos</NavLink>}
+          <NavLink to={`/app/obras/${p.id}/pagos`} className={tab}>Pagos</NavLink>
           <NavLink to={`/app/obras/${p.id}/equipo`} className={tab}>{t('pro.project.tabs.team')}</NavLink>
           <NavLink to={`/portal/${p.id}`} className={tab}>{t('pro.project.tabs.clientView')} ↗</NavLink>
         </nav>

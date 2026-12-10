@@ -36,8 +36,9 @@ reset role;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1"}', true);
 set local role authenticated;
 select is((select count(*)::int from public.client_payments), 4, 'el jefe de obra ve los pagos');
-select throws_ok($$insert into public.client_payments (project_id, concept, amount) values ('20000000-0000-0000-0000-000000000001', 'x', 1)$$,
-  '42501', null, 'el jefe de obra no registra pagos');
+select lives_ok($$insert into public.client_payments (project_id, concept, amount) values ('20000000-0000-0000-0000-000000000001', 'x', 1)$$,
+  'el jefe de obra gestiona la obra: registra pagos');
+delete from public.client_payments where concept = 'x';
 
 -- Cliente 1
 reset role;

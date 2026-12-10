@@ -73,10 +73,12 @@ set local role authenticated;
 
 select results_eq($$ select name from public.projects $$, $$ values ('Obra 1') $$,
   'El jefe de obra de otra organización ve solo la obra a la que le invitaron');
-select throws_ok($$
+select lives_ok($$
   insert into public.project_members (project_id, user_id, role)
   values ((select v from ids where k = 'p1'), '00000000-0000-0000-0000-0000000000e1', 'colaborador')
-$$, '42501', null, 'El jefe de obra no puede añadir miembros (solo la dirección)');
+$$, 'El jefe de obra gestiona la obra: puede añadir miembros');
+-- Lo deshace para que el resto de pruebas partan del mismo equipo.
+delete from public.project_members where project_id = (select v from ids where k = 'p1') and user_id = '00000000-0000-0000-0000-0000000000e1';
 select is((select count(*) from public.organizations)::int, 1,
   'El jefe de obra no ve la organización del estudio por colaborar en una obra');
 reset role;

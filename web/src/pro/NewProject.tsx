@@ -145,7 +145,7 @@ export default function NewProject() {
             mime_type: up.mime, size_bytes: up.size, notes: 'Subido al crear la obra', uploaded_by: session!.user.id })
         }
       }
-      if (f.ownerEmail && f.role === 'director') {
+      if (f.ownerEmail) {
         setBusy('Enviando el enlace al propietario…')
         const err = await inviteToProject({ projectId, email: f.ownerEmail, role: 'cliente', fullName: f.ownerName, phone, invitedBy: session!.user.id })
         if (err) console.warn('Invitación al propietario:', err)
@@ -316,7 +316,7 @@ export default function NewProject() {
             <Field label={<>Email<Badge k="ownerEmail" /></>}><Input type="email" value={f.ownerEmail} onChange={set('ownerEmail')} /></Field>
             <Field label={<>Teléfono<Badge k="ownerPhone" /></>}><Input type="tel" value={f.ownerPhone} onChange={set('ownerPhone')} placeholder="600 000 000" /></Field>
           </div>
-          {f.role !== 'director' && <Alert>Como jefe de obra, al crearla tendrás el enlace de la obra para mandárselo desde «Invitar a la obra».</Alert>}
+          <Alert>Al crear la obra le llega su enlace por email. También tendrás el enlace de la obra en «Invitar a la obra» para mandárselo como prefieras.</Alert>
         </Card>
       )}
 
