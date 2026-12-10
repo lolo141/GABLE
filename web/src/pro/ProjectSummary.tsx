@@ -8,12 +8,19 @@ import { Alert, Badge, Button, Card, Field, Input, Select } from '../components/
 import { formatDate, formatEUR, formatPct } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import type { ProjectStatus } from '../lib/types'
+import { SiteView } from './SiteView'
 import type { useProject } from './useProject'
 
 type Ctx = ReturnType<typeof useProject>
 const STATUSES: ProjectStatus[] = ['planificada', 'en_curso', 'pausada', 'finalizada', 'archivada']
 
 export default function ProjectSummary() {
+  const { role, project } = useOutletContext<Ctx>()
+  // El jefe de obra entra a su vista «a pie de obra»; la dirección, al resumen completo.
+  return role === 'jefe_obra' ? <SiteView project={project!} /> : <DirectorSummary />
+}
+
+function DirectorSummary() {
   const { t } = useTranslation()
   const { project, reload, isDirector, canEdit } = useOutletContext<Ctx>()
   const p = project!

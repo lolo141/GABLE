@@ -26,6 +26,7 @@ const DEMO = import.meta.env.VITE_DEMO === '1'
 // En la demo publicada como página no hay URL navegable: router en memoria y panel de demo.
 const Router = DEMO ? MemoryRouter : BrowserRouter
 const DemoBar = DEMO ? lazy(() => import('./demo/DemoBar')) : null
+const DemoStart = DEMO ? lazy(() => import('./demo/DemoStart')) : null
 
 export default function App() {
   if (!supabaseConfigured) {
@@ -33,9 +34,10 @@ export default function App() {
   }
   return (
     <AuthProvider>
-      <Router>
+      <Router {...(DEMO ? { initialEntries: ['/demo'] } : {})}>
         <Routes>
           <Route path="/" element={<HomeRedirect />} />
+          {DemoStart && <Route path="/demo" element={<Suspense fallback={null}><DemoStart /></Suspense>} />}
           <Route path="/login" element={<Login />} />
           <Route path="/registro" element={<Register />} />
           <Route path="/acceso" element={<ClientAccess />} />

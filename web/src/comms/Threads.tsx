@@ -96,7 +96,7 @@ export function ThreadList({ projectId, basePath, staff, clientOnly = false }: {
   )
 }
 
-function NewThread({ projectId, kind, onClose, onCreated }: { projectId: string; kind: IssueKind; onClose: () => void; onCreated: (id: string) => void }) {
+export function NewThread({ projectId, kind, onClose, onCreated }: { projectId: string; kind: IssueKind; onClose: () => void; onCreated: (id: string) => void }) {
   const me = useAuth().session?.user.id
   const { milestones } = useMilestones(projectId)
   const decision = kind === 'decision'

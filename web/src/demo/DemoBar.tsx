@@ -4,16 +4,16 @@ import { demoMail, openDemoLink, signInAs } from './supabase.demo'
 
 // Panel flotante solo de la demo: cambiar de usuario y ver el buzón de emails simulado.
 const people = [
-  { id: 'a0000000-0000-4000-8000-000000000001', name: 'Ana Ruiz', role: 'Arquitecta · dirección facultativa', to: '/app' },
-  { id: 'a0000000-0000-4000-8000-000000000002', name: 'Jorge Martín', role: 'Jefe de obra · otra empresa', to: '/app' },
-  { id: 'a0000000-0000-4000-8000-000000000004', name: 'Lucía Fernández', role: 'Cliente · reforma Ponzano', to: '/portal' },
-  { id: 'a0000000-0000-4000-8000-000000000005', name: 'Pablo Santos', role: 'Cliente · unifamiliar', to: '/portal' },
+  { id: 'a0000000-0000-4000-8000-000000000001', name: 'Ana Ruiz', role: 'Arquitecta · dirección de obra', to: '/app' },
+  { id: 'a0000000-0000-4000-8000-000000000002', name: 'Jorge Martín', role: 'Visión jefe de obra', to: '/app/obras/c0000000-0000-4000-8000-000000000001' },
+  { id: 'a0000000-0000-4000-8000-000000000004', name: 'Lucía Fernández', role: 'Visión propietario · Ponzano', to: '/portal/c0000000-0000-4000-8000-000000000001' },
+  { id: 'a0000000-0000-4000-8000-000000000005', name: 'Pablo Santos', role: 'Propietario · unifamiliar', to: '/portal' },
 ]
 
 export default function DemoBar() {
   const navigate = useNavigate()
   const mails = useSyncExternalStore(demoMail.subscribe, demoMail.list)
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
   const [seen, setSeen] = useState(0)
   const unread = mails.length - seen
   const { pathname } = useLocation()
@@ -23,6 +23,7 @@ export default function DemoBar() {
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (unread > 0) setOpen(true) }, [unread])
 
+  if (pathname === '/demo') return null
   const go = (id: string, to: string) => { signInAs(id); setTimeout(() => navigate(to), 50) }
 
   return (
@@ -34,7 +35,7 @@ export default function DemoBar() {
             <button className="min-h-8 px-2 text-gable-700 underline" onClick={() => { setOpen(false); setSeen(mails.length) }}>Ocultar</button>
           </div>
           <p className="mt-1 text-xs text-gable-700">Datos de prueba en tu navegador; se reinician al recargar.</p>
-          <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-gable-700/70">Entrar como</p>
+          <p className="mt-3 flex justify-between text-xs font-semibold uppercase tracking-wide text-gable-700/70">Entrar como<button className="normal-case underline" onClick={() => navigate('/demo')}>Elegir visión</button></p>
           <div className="mt-1 grid grid-cols-2 gap-2">
             {people.map((p) => (
               <button key={p.id} onClick={() => go(p.id, p.to)} className="rounded-lg bg-sand-50 p-2 text-left ring-1 ring-sand-200 hover:bg-gable-50">

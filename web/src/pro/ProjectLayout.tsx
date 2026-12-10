@@ -24,7 +24,7 @@ export default function ProjectLayout() {
         </div>
         <p className="mt-1 text-sm text-gable-700">{[p.code, p.address, p.city, ctx.role && t(`enums.project_role.${ctx.role}`)].filter(Boolean).join(' · ')}</p>
         <nav className="mt-6 flex gap-6 overflow-x-auto border-b border-sand-200">
-          <NavLink end to={`/app/obras/${p.id}`} className={tab}>{t('pro.project.tabs.summary')}</NavLink>
+          <NavLink end to={`/app/obras/${p.id}`} className={tab}>{ctx.role === 'jefe_obra' ? 'Hoy en obra' : t('pro.project.tabs.summary')}</NavLink>
           <NavLink to={`/app/obras/${p.id}/chat`} className={(a) => `${tab(a)} lg:hidden`}>Chat</NavLink>
           <NavLink to={`/app/obras/${p.id}/hilos`} className={tab}>Hilos</NavLink>
           <NavLink to={`/app/obras/${p.id}/planos`} className={tab}>Planos y documentos</NavLink>
