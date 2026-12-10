@@ -34,15 +34,39 @@ function useCountUp(target: number, ms = 900) {
 const todayTs = () => parse(new Date().toLocaleDateString('sv-SE'))
 const DAY = 86400000
 
-export function Widget({ title, action, children, className = '', bodyClassName = '', delay = 0 }: { title: string; action?: ReactNode; children: ReactNode; className?: string; bodyClassName?: string; delay?: number }) {
+export type WidgetTone = 'progreso' | 'decisiones' | 'pagos' | 'semana'
+/** Cada bloque tiene su color para distinguirlo de un vistazo: franja arriba, cabecera teñida e icono. */
+const TONE: Record<WidgetTone, { bar: string; head: string; icon: string; emoji: string }> = {
+  progreso: { bar: 'bg-emerald-500', head: 'bg-emerald-50/80', icon: 'bg-emerald-100 text-emerald-800', emoji: '📈' },
+  decisiones: { bar: 'bg-clay-500', head: 'bg-clay-100/40', icon: 'bg-clay-100 text-clay-600', emoji: '💬' },
+  pagos: { bar: 'bg-sky-500', head: 'bg-sky-50/80', icon: 'bg-sky-100 text-sky-800', emoji: '💶' },
+  semana: { bar: 'bg-amber-400', head: 'bg-amber-50/80', icon: 'bg-amber-100 text-amber-800', emoji: '📷' },
+}
+
+export function Widget({ title, action, children, className = '', bodyClassName = '', delay = 0, tone }: { title: string; action?: ReactNode; children: ReactNode; className?: string; bodyClassName?: string; delay?: number; tone?: WidgetTone }) {
+  const t = tone ? TONE[tone] : null
   return (
-    <section style={{ animationDelay: `${delay}ms` }} className={`animate-rise flex min-w-0 flex-col rounded-3xl bg-white p-5 shadow-sm ring-1 ring-sand-200 transition hover:shadow-md sm:p-6 ${className}`}>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-display text-xl font-semibold">{title}</h2>
+    <section style={{ animationDelay: `${delay}ms` }} className={`animate-rise flex min-w-0 flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-sand-200 transition hover:shadow-md ${className}`}>
+      {t && <div className={`h-1.5 shrink-0 ${t.bar}`} aria-hidden />}
+      <div className={`flex shrink-0 items-center justify-between gap-3 border-b border-sand-100 px-5 py-3.5 sm:px-6 ${t?.head ?? ''}`}>
+        <h2 className="flex min-w-0 items-center gap-2.5 font-display text-xl font-semibold">
+          {t && <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-base ${t.icon}`} aria-hidden>{t.emoji}</span>}
+          <span className="min-w-0 leading-tight">{title}</span>
+        </h2>
         {action}
       </div>
-      <div className={`mt-4 min-h-0 flex-1 ${bodyClassName}`}>{children}</div>
+      <div className={`min-h-0 flex-1 px-5 pb-5 pt-4 sm:px-6 ${bodyClassName}`}>{children}</div>
     </section>
+  )
+}
+
+/** Separador con título dentro de un bloque. */
+function SubHead({ children, extra, first }: { children: ReactNode; extra?: ReactNode; first?: boolean }) {
+  return (
+    <div className={`flex items-baseline gap-2 ${first ? '' : 'mt-5 border-t border-sand-200 pt-4'}`}>
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-gable-700">{children}</h3>
+      {extra && <span className="ml-auto">{extra}</span>}
+    </div>
   )
 }
 
@@ -59,7 +83,7 @@ export function ProgressWidget({ project, milestones, progress, tasks = {} }: { 
   const pct = progress ?? 0
   const timePct = total && day ? (day / total) * 100 : null
   return (
-    <Widget title="Progreso de la obra" delay={0}>
+    <Widget title="Progreso de la obra" delay={0} tone="progreso">
       <div className="flex items-end justify-between gap-3">
         <p className="font-display text-5xl font-semibold leading-none tabular">{progress === null ? '—' : formatPct(Math.round(shown))}</p>
         <p className="text-right text-sm text-gable-700">
@@ -67,14 +91,15 @@ export function ProgressWidget({ project, milestones, progress, tasks = {} }: { 
         </p>
       </div>
       <div className="relative mt-4 h-4 rounded-full bg-sand-200">
-        <div className="animate-grow h-4 rounded-full bg-clay-500" style={{ width: `${pct}%` }} />
+        <div className="animate-grow h-4 rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
         {timePct !== null && <div className="absolute -inset-y-1 w-0.5 rounded bg-gable-900" style={{ left: `${timePct}%` }} title="Hoy" />}
       </div>
       {day !== null && total && (
         <p className="mt-2 text-sm text-gable-700">Obra hecha {formatPct(Math.round(pct))} · tiempo transcurrido: día {day} de {total}</p>
       )}
 
-      <ol className="mt-5 space-y-3.5">
+      <SubHead>Fases de la obra</SubHead>
+      <ol className="mt-3 space-y-3.5">
         {ms.map((m, i) => {
           const st = phaseState(m, today)
           const p = Number(m.progress_pct)
@@ -90,7 +115,7 @@ export function ProgressWidget({ project, milestones, progress, tasks = {} }: { 
                   <p className={`truncate font-medium ${st === 'pendiente' ? 'text-gable-700' : ''}`}>{m.name}</p>
                   <p className="tabular shrink-0 text-sm font-semibold">{formatPct(p)}</p>
                 </div>
-                <div className="mt-1 h-1.5 rounded-full bg-sand-200"><div className={`animate-grow h-1.5 rounded-full ${st === 'retraso' ? 'bg-clay-500' : 'bg-gable-700'}`} style={{ width: `${p}%` }} /></div>
+                <div className="mt-1 h-1.5 rounded-full bg-sand-200"><div className={`animate-grow h-1.5 rounded-full ${st === 'retraso' ? 'bg-clay-500' : 'bg-emerald-600'}`} style={{ width: `${p}%` }} /></div>
                 <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-gable-700">
                   <span>{formatDate(m.start_date, 'short')} – {formatDate(m.end_date, 'short')} ·</span>
                   <span className={st === 'retraso' ? 'font-medium text-clay-600' : ''}>{stateLabel[st]}</span>
@@ -167,7 +192,7 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
   }
 
   return (
-    <Widget delay={80} title="Decisiones y conversaciones" className="max-h-[32rem] lg:h-0 lg:max-h-none lg:min-h-full" bodyClassName="flex flex-col"
+    <Widget delay={80} tone="decisiones" title="Decisiones y conversaciones" className="max-h-[32rem] lg:h-0 lg:max-h-none lg:min-h-full" bodyClassName="flex flex-col"
       action={<span className={`whitespace-nowrap text-sm font-medium ${pendingAll ? 'text-clay-600' : 'text-emerald-700'}`}>{pendingAll ? `${pendingAll} pendiente${pendingAll > 1 ? 's' : ''}` : 'Todo al día ✓'}</span>}>
       {topics.length > 0 && (
         <div className="-mt-1 flex gap-5 overflow-x-auto border-b border-sand-100" role="group" aria-label="Filtrar por estado">
@@ -239,7 +264,7 @@ export function PaymentsWidget({ projectId }: { projectId: string }) {
   const people = useProjectPeople(projectId)
   const [showBudget, setShowBudget] = useState(false)
   const [showPaidInvoices, setShowPaidInvoices] = useState(false)
-  if (!payments) return <Widget title="Pagos y facturas"><p className="text-gable-700">Cargando…</p></Widget>
+  if (!payments) return <Widget title="Pagos y facturas" tone="pagos"><p className="text-gable-700">Cargando…</p></Widget>
   const contract = Number(summary?.contract_total ?? 0)
   const paidPct = contract ? Math.min(100, (Number(summary?.paid ?? 0) / contract) * 100) : 0
   const firstPending = payments.findIndex((p) => !p.paid_at)
@@ -252,15 +277,13 @@ export function PaymentsWidget({ projectId }: { projectId: string }) {
     else window.open(url, '_blank', 'noopener')
   }
   return (
-    <Widget delay={160} title="Pagos y facturas" action={inv && inv.pending_count > 0
+    <Widget delay={160} tone="pagos" title="Pagos y facturas" action={inv && inv.pending_count > 0
       ? <span className="whitespace-nowrap rounded-full bg-clay-500 px-2.5 py-0.5 text-sm font-semibold text-white">{inv.pending_count} por abonar</span>
       : <span className="text-sm text-gable-700">IVA incluido</span>}>
       {invoices && invoices.length > 0 && (
-        <div className="mb-4 rounded-3xl bg-sand-50/70 p-3 ring-1 ring-sand-200/70">
-          <div className="mb-2 flex items-baseline gap-2">
-            <h3 className="font-semibold">🧾 Facturas de obra</h3>
-            {inv && Number(inv.pending_total) > 0 && <span className="ml-auto text-sm font-semibold text-clay-600">Por abonar: {formatEUR(inv.pending_total)}</span>}
-          </div>
+        <div className="mb-1">
+          <SubHead first extra={inv && Number(inv.pending_total) > 0 ? <span className="text-sm font-semibold text-clay-600">Por abonar: {formatEUR(inv.pending_total)}</span> : undefined}>🧾 Facturas de obra</SubHead>
+          <div className="mt-2" />
           <InvoiceList invoices={showPaidInvoices ? invoices : invoices.filter((i) => !i.paid_at)} people={people} owner compact onChanged={() => void reloadInvoices()} />
           {invoices.some((i) => i.paid_at) && (
             <button className="mt-2 text-sm text-gable-700 underline" onClick={() => setShowPaidInvoices(!showPaidInvoices)}>
@@ -271,15 +294,16 @@ export function PaymentsWidget({ projectId }: { projectId: string }) {
       )}
       {payments.length === 0 ? <p className="text-gable-700">Cuando el equipo publique el calendario de pagos, lo verás aquí con sus facturas.</p> : (
         <>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-2xl bg-gable-50 p-3"><p className="text-xs text-gable-700">Pagado</p><p className="tabular mt-0.5 text-[13px] font-semibold sm:text-base">{formatEUR(summary?.paid)}</p></div>
+          <SubHead first={!(invoices && invoices.length > 0)}>📅 Plazos del contrato</SubHead>
+          <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-2xl bg-sky-50 p-3"><p className="text-xs text-gable-700">Pagado</p><p className="tabular mt-0.5 text-[13px] font-semibold sm:text-base">{formatEUR(summary?.paid)}</p></div>
             <div className="rounded-2xl bg-sand-100 p-3"><p className="text-xs text-gable-700">Pendiente</p><p className="tabular mt-0.5 text-[13px] font-semibold sm:text-base">{formatEUR(summary?.pending)}</p></div>
             <div className={`rounded-2xl p-3 ${Number(summary?.overdue) > 0 ? 'bg-clay-100' : 'bg-sand-100'}`}>
               <p className="text-xs text-gable-700">{Number(summary?.overdue) > 0 ? 'Vencido' : 'Próximo pago'}</p>
               <p className="tabular mt-0.5 text-[13px] font-semibold sm:text-base">{Number(summary?.overdue) > 0 ? formatEUR(summary?.overdue) : formatDate(summary?.next_due_date, 'short')}</p>
             </div>
           </div>
-          <div className="mt-3 h-2.5 rounded-full bg-sand-200"><div className="animate-grow h-2.5 rounded-full bg-gable-700" style={{ width: `${paidPct}%` }} /></div>
+          <div className="mt-3 h-2.5 rounded-full bg-sand-200"><div className="animate-grow h-2.5 rounded-full bg-sky-500" style={{ width: `${paidPct}%` }} /></div>
           <p className="mt-1 text-xs text-gable-700">Has pagado el {formatPct(Math.round(paidPct))} de {formatEUR(summary?.contract_total)}</p>
 
           <ul className="mt-4 space-y-2">
@@ -309,7 +333,7 @@ export function PaymentsWidget({ projectId }: { projectId: string }) {
         </>
       )}
       {budget && budget.length > 0 && (
-        <div className="mt-4 border-t border-sand-200 pt-3">
+        <div className="mt-5 border-t border-sand-200 pt-4">
           <button className="flex w-full items-center gap-2 text-left text-sm font-medium text-gable-800" onClick={() => setShowBudget(!showBudget)} aria-expanded={showBudget}>
             <span aria-hidden>📊</span><span className="flex-1">Presupuesto por capítulos</span>
             <span className={`transition ${showBudget ? 'rotate-90' : ''}`} aria-hidden>▸</span>
@@ -362,12 +386,12 @@ export function WeekWidget({ projectId, milestones, people }: { projectId: strin
   const label = offset === 0 ? 'Esta semana' : offset === -1 ? 'Semana pasada' : `Semana del ${shortDay.format(from)}`
 
   return (
-    <Widget delay={240} title={label} action={
+    <Widget delay={240} tone="semana" title={label} action={
       <span className="flex items-center gap-1">
-        <button aria-label="Semana anterior" className="h-9 w-9 rounded-full ring-1 ring-sand-200" onClick={() => setOffset(offset - 1)}>‹</button>
-        <button aria-label="Semana siguiente" disabled={offset >= 0} className="h-9 w-9 rounded-full ring-1 ring-sand-200 disabled:opacity-30" onClick={() => setOffset(offset + 1)}>›</button>
+        <button aria-label="Semana anterior" className="h-9 w-9 rounded-full bg-white ring-1 ring-sand-200" onClick={() => setOffset(offset - 1)}>‹</button>
+        <button aria-label="Semana siguiente" disabled={offset >= 0} className="h-9 w-9 rounded-full bg-white ring-1 ring-sand-200 disabled:opacity-30" onClick={() => setOffset(offset + 1)}>›</button>
       </span>}>
-      <p className="-mt-2 text-sm text-gable-700">{shortDay.format(from)} – {shortDay.format(new Date(to.getTime() - DAY))}</p>
+      <p className="-mt-1 text-sm text-gable-700">{shortDay.format(from)} – {shortDay.format(new Date(to.getTime() - DAY))}</p>
       <ul className="mt-3 max-h-[28rem] space-y-2.5 overflow-y-auto pr-1">
         {[...feed].reverse().map((m, k) => {
           const who = m.author_id ? people[m.author_id] : null
