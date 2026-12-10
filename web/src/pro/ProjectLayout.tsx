@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useMatch, useParams } from 'react-router-dom'
 import { ChatPanel } from '../comms/ChatPanel'
 import { StatusBadge } from '../components/StatusBadge'
 import { Card, Spinner } from '../components/ui'
+import { ShareLinkCard } from './ShareLink'
 import { useProject } from './useProject'
 
 export default function ProjectLayout() {
@@ -10,6 +12,7 @@ export default function ProjectLayout() {
   const { id } = useParams()
   const ctx = useProject(id)
   const onChat = !!useMatch('/app/obras/:id/chat')
+  const [sharing, setSharing] = useState(false)
   if (ctx.project === undefined) return <Spinner />
   if (ctx.project === null) return <Card>Obra no encontrada o sin acceso.</Card>
   const p = ctx.project
@@ -21,6 +24,11 @@ export default function ProjectLayout() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-display text-3xl font-semibold">{p.name}</h1>
           <StatusBadge status={p.status} />
+          {ctx.canEdit && (
+            <button onClick={() => setSharing(true)} className="ml-auto inline-flex min-h-10 items-center gap-2 rounded-full bg-gable-800 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-gable-900">
+              🔗 Invitar a la obra
+            </button>
+          )}
         </div>
         <p className="mt-1 text-sm text-gable-700">{[p.code, p.address, p.city, ctx.role && t(`enums.project_role.${ctx.role}`)].filter(Boolean).join(' · ')}</p>
         <nav className="mt-6 flex gap-6 overflow-x-auto border-b border-sand-200">
@@ -33,6 +41,14 @@ export default function ProjectLayout() {
           <NavLink to={`/portal/${p.id}`} className={tab}>{t('pro.project.tabs.clientView')} ↗</NavLink>
         </nav>
         <div className="mt-6"><Outlet context={ctx} /></div>
+        {sharing && (
+          <div role="dialog" aria-modal="true" aria-label="Invitar a la obra" className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={() => setSharing(false)}>
+            <div className="animate-rise w-full max-w-md rounded-t-3xl bg-white p-5 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+              <ShareLinkCard projectId={p.id} projectName={p.name} compact />
+              <button className="mt-4 w-full text-sm text-gable-700 underline" onClick={() => setSharing(false)}>Cerrar</button>
+            </div>
+          </div>
+        )}
       </div>
       {!onChat && (
         <aside className="hidden lg:block">

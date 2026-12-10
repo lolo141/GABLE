@@ -5,6 +5,7 @@ import { HomeRedirect, RequireProfessional, RequireSession } from './auth/guards
 import { Alert } from './components/ui'
 import { supabaseConfigured } from './lib/supabase'
 import AuthCallback from './pages/AuthCallback'
+import JoinProject from './pages/JoinProject'
 import ClientAccess from './pages/ClientAccess'
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/registro" element={<Register />} />
           <Route path="/acceso" element={<ClientAccess />} />
+          <Route path="/unirse/:code" element={<JoinProject />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
 
           {/* Vista profesional */}

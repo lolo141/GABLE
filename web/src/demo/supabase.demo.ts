@@ -330,11 +330,11 @@ const auth = {
     setSession(makeSession(p.id as string), 'SIGNED_IN')
     return { data: { session }, error: null }
   },
-  async signInWithOtp({ email, options }: { email: string; options?: { shouldCreateUser?: boolean; emailRedirectTo?: string } }) {
+  async signInWithOtp({ email, options }: { email: string; options?: { shouldCreateUser?: boolean; emailRedirectTo?: string; data?: Row } }) {
     const addr = email.trim().toLowerCase()
     let p = db.profiles.find((x) => (x.email as string).toLowerCase() === addr)
     if (!p && options?.shouldCreateUser) {
-      p = { id: uuid(), full_name: '', email: addr, phone_e164: null }
+      p = { id: uuid(), full_name: ((options as { data?: Row } | undefined)?.data?.full_name as string) ?? '', email: addr, phone_e164: null }
       db.profiles.push(p)
     }
     if (p) {
@@ -381,6 +381,7 @@ const visible: Record<string, (r: Row) => boolean> = {
   chat_messages: (r) => roleIn(r.project_id) || isStaff(r.project_id),
   documents: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible),
   zones: (r) => roleIn(r.project_id) || isStaff(r.project_id),
+  project_join_links: (r) => isStaff(r.project_id),
   milestone_tasks: (r) => isStaff(r.project_id) || db.milestones.some((m) => m.id === r.milestone_id && m.client_visible && !m.deleted_at && roleIn(m.project_id)),
   client_payments: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible && !r.deleted_at),
   document_versions: (r) => isStaff(r.project_id) || db.documents.some((d) => d.id === r.document_id && d.current_version_id === r.id && roleIn(d.project_id) && d.client_visible),
@@ -439,6 +440,11 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
           const row: Row = { id: uuid(), sort: 0, weight: '1.00', done_at: null, done_by: null, created_at: now(), ...r, project_id: ms.project_id }
           if (row.done_at) row.done_by = uid()
           rows.push(row); recalcMilestone(row.milestone_id, row.done_at ? row : undefined); notify('milestone_tasks')
+        } else if (this.table === 'project_join_links') {
+          const role = r.role ?? 'cliente'
+          if (!canEdit(r.project_id) || !['cliente', 'colaborador'].includes(role as string)) return denied
+          if (rows.some((x) => x.project_id === r.project_id && x.role === role && !x.revoked_at)) return { data: null, error: { message: 'duplicate key value' } }
+          rows.push({ id: uuid(), code: uuid().replace(/-/g, '').slice(0, 16), created_at: now(), revoked_at: null, created_by: uid(), ...r, role })
         } else if (this.table === 'zones') {
           if (!canEdit(r.project_id)) return denied
           rows.push({ id: uuid(), sort: 0, deleted_at: null, created_at: now(), ...r }); notify('zones')
@@ -472,6 +478,7 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
     if (this.op === 'update') {
       if (['milestones', 'issues', 'documents'].includes(this.table) && match.some((r) => !canEdit(r.project_id))) return denied
       if (this.table === 'client_payments' && match.some((r) => !roleIn(r.project_id, ['director']))) return denied
+      if (this.table === 'project_join_links' && match.some((r) => !canEdit(r.project_id))) return denied
       if (this.table === 'milestone_tasks') {
         if (match.some((r) => !canEdit(r.project_id))) return denied
         for (const r of match) {
@@ -505,6 +512,32 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
 
 async function rpc(name: string, args: Row = {}) {
   const me = uid()
+  if (name === 'join_link_info' || name === 'join_link_request' || name === 'join_with_link') {
+    const l = db.project_join_links?.find((x) => x.code === args.p_code && !x.revoked_at)
+    if (!l) return name === 'join_link_info' ? { data: null, error: null } : { data: null, error: { message: 'Este enlace ya no es válido. Pide uno nuevo a tu equipo.' } }
+    const pr = db.projects.find((x) => x.id === l.project_id)!
+    if (name === 'join_link_info') {
+      const first = (id: unknown) => String(db.profiles.find((x) => x.id === id)?.full_name ?? '').split(' ')[0]
+      return { data: {
+        project_id: pr.id, project_name: pr.name, city: pr.city, role: l.role, invited_by: first(l.created_by) || 'El equipo',
+        members: db.project_members.filter((m) => m.project_id === pr.id).map((m) => first(m.user_id)).filter(Boolean),
+      }, error: null }
+    }
+    if (name === 'join_link_request') {
+      const email = String(args.p_email ?? '').trim().toLowerCase(); const nm = String(args.p_name ?? '').trim()
+      if (!nm) return { data: null, error: { message: 'Escribe tu nombre.' } }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { data: null, error: { message: 'El email no es válido.' } }
+      const inv = db.project_invitations.find((i) => i.project_id === pr.id && !i.accepted_at && String(i.email).toLowerCase() === email)
+      if (inv) inv.full_name = nm
+      else db.project_invitations.push({ id: uuid(), project_id: pr.id, email, full_name: nm, role: l.role, org_id: l.role === 'colaborador' ? pr.org_id : null, invited_by: l.created_by, created_at: now(), accepted_at: null })
+      return { data: pr.id, error: null }
+    }
+    if (!me) return { data: null, error: { message: 'Necesitas entrar primero.' } }
+    if (!db.project_members.some((m) => m.project_id === pr.id && m.user_id === me)) {
+      db.project_members.push({ project_id: pr.id, user_id: me, role: l.role, org_id: l.role === 'colaborador' ? pr.org_id : null })
+    }
+    return { data: pr.id, error: null }
+  }
   if (!me) return { data: null, error: { message: 'No autenticado' } }
   if (name === 'create_organization') {
     const id = uuid()

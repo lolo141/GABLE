@@ -8,6 +8,7 @@ import { inviteToProject, sendAccessLink } from '../lib/invite'
 import { toE164 } from '../lib/phone'
 import { supabase } from '../lib/supabase'
 import type { Invitation, ProjectMember, ProjectRole } from '../lib/types'
+import { ShareLinkCard } from './ShareLink'
 import type { useProject } from './useProject'
 
 type Ctx = ReturnType<typeof useProject>
@@ -15,7 +16,7 @@ const ROLES: ProjectRole[] = ['director', 'jefe_obra', 'colaborador', 'cliente']
 
 export default function ProjectTeam() {
   const { t } = useTranslation()
-  const { project, isDirector } = useOutletContext<Ctx>()
+  const { project, isDirector, canEdit } = useOutletContext<Ctx>()
   const { session } = useAuth()
   const p = project!
   const [members, setMembers] = useState<ProjectMember[] | null>(null)
@@ -102,10 +103,12 @@ export default function ProjectTeam() {
           </Card>
         )}
       </div>
-      <div className="lg:col-span-2">
+      <div className="space-y-6 lg:col-span-2">
+        {canEdit && <ShareLinkCard projectId={p.id} projectName={p.name} />}
         {isDirector ? (
           <Card>
             <h2 className="font-semibold">{t('pro.team.inviteTitle')}</h2>
+            <p className="mt-1 text-sm text-gable-700">O invita a alguien concreto y le llega su enlace por email.</p>
             <form onSubmit={invite} className="mt-4 space-y-4">
               <Field label={t('pro.team.role')}>
                 <Select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as ProjectRole })}>
@@ -119,7 +122,7 @@ export default function ProjectTeam() {
               <Button type="submit" className="w-full" disabled={busy}>{t('pro.team.invite')}</Button>
             </form>
           </Card>
-        ) : <Alert>{t('pro.team.onlyDirector')}</Alert>}
+        ) : !canEdit && <Alert>{t('pro.team.onlyDirector')}</Alert>}
       </div>
     </div>
   )
