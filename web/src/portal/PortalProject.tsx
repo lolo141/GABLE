@@ -48,7 +48,7 @@ export default function PortalProject() {
 
       <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ProgressWidget project={project} milestones={milestones ?? []} progress={progress} />
-        <DecisionsWidget projectId={project.id} decisions={(issues ?? []).filter((i) => i.kind === 'decision')} people={people} onChanged={() => void reload()} />
+        <DecisionsWidget projectId={project.id} projectName={project.name} topics={issues ?? []} people={people} onChanged={() => void reload()} />
         <PaymentsWidget projectId={project.id} />
         <WeekWidget projectId={project.id} milestones={milestones ?? []} people={people} />
       </div>

@@ -1,17 +1,15 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { Composer } from '../comms/Composer'
-import { formatTime, paymentState, ROLE_SHORT, usePayments } from '../comms/data'
-import { Linkified } from '../comms/Linkified'
+import { paymentState, ROLE_SHORT, usePayments } from '../comms/data'
+import { TopicBubble, TopicConversation, useLastComments } from '../comms/Topic'
 import { Lightbox, MediaImage } from '../components/MediaImage'
 import { parse, phaseState, stateLabel } from '../components/PhaseTimeline'
 import { formatDate, formatEUR, formatPct } from '../lib/format'
-import { mediaUrl, uploadMedia } from '../lib/media'
+import { mediaUrl } from '../lib/media'
 import type { Person } from '../lib/profiles'
-import { useProjectChanges } from '../lib/realtime'
 import { supabase } from '../lib/supabase'
-import type { ChatMessage, Issue, IssueComment, Milestone, Project } from '../lib/types'
+import type { ChatMessage, Issue, Milestone, Project } from '../lib/types'
 
 const todayTs = () => parse(new Date().toLocaleDateString('sv-SE'))
 const DAY = 86400000
@@ -82,118 +80,54 @@ export function ProgressWidget({ project, milestones, progress }: { project: Pro
   )
 }
 
-// ---------------------------------------------------------------- Decisiones
-export function DecisionsWidget({ projectId, decisions, people, onChanged }: {
-  projectId: string; decisions: Issue[]; people: Record<string, Person>; onChanged: () => void
+// ---------------------------------------------------------------- Decisiones y conversaciones
+export function DecisionsWidget({ projectId, projectName, topics, people, onChanged }: {
+  projectId: string; projectName: string; topics: Issue[]; people: Record<string, Person>; onChanged: () => void
 }) {
+  const me = useAuth().session?.user.id
+  const info = useLastComments(projectId, [topics])
   const [openId, setOpenId] = useState<string | null>(null)
   const [showDone, setShowDone] = useState(false)
-  const pending = decisions.filter((d) => d.status === 'abierta' || d.status === 'en_curso')
-    .sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999'))
-  const done = decisions.filter((d) => !pending.includes(d))
+  const isOpen = (d: Issue) => d.status === 'abierta' || d.status === 'en_curso'
+  const byDue = (a: Issue, b: Issue) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999')
+  const decisions = topics.filter((d) => d.kind === 'decision' && isOpen(d)).sort(byDue)
+  const notices = topics.filter((d) => d.kind === 'incidencia' && isOpen(d))
+  const done = topics.filter((d) => !isOpen(d))
   const team = Object.values(people).filter((p) => p.role === 'director' || p.role === 'jefe_obra')
+
+  const item = (d: Issue) => (
+    <li key={d.id}>
+      <button className="block w-full" onClick={() => setOpenId(openId === d.id ? null : d.id)} aria-expanded={openId === d.id}>
+        <TopicBubble issue={d} people={people} info={info[d.id]} me={me} active={openId === d.id} />
+      </button>
+      {openId === d.id && (
+        <div className="mt-2 sm:ml-11">
+          <TopicConversation projectId={projectId} projectName={projectName} issue={d} people={people} maxHeight="max-h-96" onChanged={onChanged} />
+        </div>
+      )}
+    </li>
+  )
+
   return (
-    <Widget title="Tus decisiones" action={<span className="text-sm font-medium text-clay-600">{pending.length ? `${pending.length} pendiente${pending.length > 1 ? 's' : ''}` : 'Todo al día ✓'}</span>}>
-      {team.length > 0 && <p className="-mt-2 mb-3 text-sm text-gable-700">Las hablas con {team.map((p) => `${p.name.split(' ')[0]} (${ROLE_SHORT[p.role].toLowerCase()})`).join(' y ')}.</p>}
-      <ul className="space-y-2">
-        {pending.map((d) => (
-          <DecisionTask key={d.id} projectId={projectId} issue={d} people={people} open={openId === d.id}
-            onToggle={() => setOpenId(openId === d.id ? null : d.id)} onChanged={onChanged} />
-        ))}
-        {pending.length === 0 && <li className="rounded-xl bg-gable-50 p-4 text-gable-800">No tienes nada pendiente. Cuando el equipo necesite que elijas algo, aparecerá aquí.</li>}
+    <Widget title="Decisiones y conversaciones" action={<span className="whitespace-nowrap text-sm font-medium text-clay-600">{decisions.length ? `${decisions.length} por decidir` : 'Todo al día ✓'}</span>}>
+      {team.length > 0 && <p className="-mt-2 mb-4 text-sm text-gable-700">Cada tema tiene su chat con {team.map((p) => `${p.name.split(' ')[0]} (${ROLE_SHORT[p.role].toLowerCase()})`).join(' y ')}. Toca una burbuja para responder.</p>}
+      <ul className="space-y-3">
+        {decisions.map(item)}
+        {decisions.length === 0 && <li className="rounded-2xl bg-gable-50 p-4 text-gable-800">No tienes nada por decidir. Cuando el equipo necesite que elijas algo, aparecerá aquí.</li>}
       </ul>
+      {notices.length > 0 && (
+        <>
+          <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-gable-700/70">Avisos de obra</h3>
+          <ul className="mt-2 space-y-3">{notices.map(item)}</ul>
+        </>
+      )}
       {done.length > 0 && (
         <div className="mt-4 border-t border-sand-200 pt-3">
-          <button className="text-sm text-gable-700 underline" onClick={() => setShowDone(!showDone)}>{showDone ? 'Ocultar' : 'Ver'} decisiones tomadas ({done.length})</button>
-          {showDone && (
-            <ul className="mt-2 space-y-1.5">
-              {done.map((d) => (
-                <li key={d.id}>
-                  <Link to={`temas/${d.id}`} className="flex items-center gap-3 text-gable-700">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gable-700 text-xs text-white">✓</span>
-                    <span className="line-through decoration-gable-700/40">{d.title}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <button className="text-sm text-gable-700 underline" onClick={() => setShowDone(!showDone)}>{showDone ? 'Ocultar' : 'Ver'} temas cerrados ({done.length})</button>
+          {showDone && <ul className="mt-3 space-y-3">{done.map(item)}</ul>}
         </div>
       )}
     </Widget>
-  )
-}
-
-function DecisionTask({ projectId, issue, people, open, onToggle, onChanged }: {
-  projectId: string; issue: Issue; people: Record<string, Person>; open: boolean; onToggle: () => void; onChanged: () => void
-}) {
-  const me = useAuth().session?.user.id
-  const [comments, setComments] = useState<IssueComment[]>([])
-  const [lightbox, setLightbox] = useState<string | null>(null)
-  const load = useCallback(async () => {
-    const { data } = await supabase.from('issue_comments').select('*').eq('issue_id', issue.id).order('created_at')
-    setComments((data as IssueComment[]) ?? [])
-  }, [issue.id])
-  useEffect(() => { void load() }, [load])
-  useProjectChanges('issue_comments', open ? projectId : undefined, () => void load())
-
-  async function send(text: string, file: File | null) {
-    const photo_path = file ? (await uploadMedia(projectId, `issues/${issue.id}`, file)).path : null
-    const { error } = await supabase.from('issue_comments').insert({ issue_id: issue.id, project_id: projectId, author_id: me, body: text || null, photo_path })
-    if (error) return false
-    await load(); onChanged()
-    return true
-  }
-  const last = comments[comments.length - 1]
-  const iAnsweredLast = last?.author_id === me
-  const iGaveOk = comments.some((c) => c.author_id === me && c.body?.startsWith('✅'))
-
-  return (
-    <li className={`rounded-xl ring-1 transition ${open ? 'ring-gable-700' : 'ring-sand-200'}`}>
-      <button className="flex w-full items-center gap-3 p-3 text-left" onClick={onToggle} aria-expanded={open}>
-        <span className={`h-6 w-6 shrink-0 rounded-full border-2 ${iGaveOk ? 'border-gable-700 bg-gable-100' : 'border-clay-500'}`} aria-hidden />
-        {issue.photo_path && <MediaImage path={issue.photo_path} className="h-11 w-11 shrink-0 rounded-lg" />}
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold leading-snug">{issue.title}</span>
-          <span className="block text-xs text-gable-700">
-            {iGaveOk ? 'Has dado tu OK · falta que el equipo lo confirme' : iAnsweredLast ? 'Esperando respuesta del equipo' : 'Te toca responder'}
-            {issue.due_date && ` · antes del ${formatDate(issue.due_date, 'short')}`}
-            {` · 💬 ${comments.length}`}
-          </span>
-        </span>
-        <span className="text-gable-700">{open ? '▴' : '▾'}</span>
-      </button>
-      {open && (
-        <div className="border-t border-sand-200">
-          {issue.description && <p className="px-4 pt-3 text-[15px] text-gable-800"><Linkified text={issue.description} /></p>}
-          {issue.photo_path && <MediaImage path={issue.photo_path} className="mx-4 mt-3 max-h-56 rounded-lg" onClick={setLightbox} />}
-          <div className="chat-bg mt-3 max-h-72 space-y-1.5 overflow-y-auto px-3 py-3">
-            {comments.map((c) => {
-              const mine = c.author_id === me
-              const a = people[c.author_id]
-              return (
-                <div key={c.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] rounded-xl px-2.5 py-1.5 text-sm shadow-sm ${mine ? 'rounded-tr-sm bg-[#DCF1E4]' : 'rounded-tl-sm bg-white'}`}>
-                    {!mine && a && <p className="text-[11px] font-semibold text-gable-700">{a.name.split(' ')[0]} · {ROLE_SHORT[a.role]}</p>}
-                    {c.photo_path && <MediaImage path={c.photo_path} className="mb-1 max-h-48 w-full min-w-40 rounded-lg" onClick={setLightbox} />}
-                    {c.body && <Linkified text={c.body} className="block" />}
-                    <span className="float-right ml-2 mt-0.5 text-[10px] text-gable-700/60">{formatTime(c.created_at)}</span>
-                  </div>
-                </div>
-              )
-            })}
-            {comments.length === 0 && <p className="text-center text-sm text-gable-700">Escribe tu opinión o sube una foto.</p>}
-          </div>
-          {!iGaveOk && (
-            <div className="flex gap-2 px-3 pt-2">
-              <button className="min-h-10 rounded-lg bg-gable-800 px-3 text-sm font-medium text-white" onClick={() => void send('✅ Doy mi OK. Adelante con esta opción.', null)}>✅ Doy mi OK</button>
-              <Link to={`temas/${issue.id}`} className="flex min-h-10 items-center px-2 text-sm text-gable-700 underline">Abrir en grande</Link>
-            </div>
-          )}
-          <Composer onSend={send} placeholder="Escribe al equipo sobre este tema" />
-        </div>
-      )}
-      <Lightbox url={lightbox} onClose={() => setLightbox(null)} />
-    </li>
   )
 }
 
