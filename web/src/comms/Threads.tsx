@@ -8,8 +8,9 @@ import { useProjectPeople } from '../lib/profiles'
 import { supabase } from '../lib/supabase'
 import type { Issue, IssueKind, IssuePriority, IssueStatus } from '../lib/types'
 import { TopicBubble, TopicConversation, useLastComments } from './Topic'
+import { defaultState, matchState, StatePill, StateTabs, topicState, type StateFilter } from './status'
 import { groupByZone, useZones, WHOLE_HOUSE, zoneIcon, ZoneHeader, ZonePicker } from './zones'
-import { KIND_LABEL, PRIORITY_LABEL, ROLE_SHORT, statusLabel, statusTone, useIssues, useMilestones } from './data'
+import { KIND_LABEL, PRIORITY_LABEL, ROLE_SHORT, statusLabel, useIssues, useMilestones } from './data'
 
 type Filter = 'todos' | IssueKind
 
@@ -19,7 +20,7 @@ export function ThreadList({ projectId, basePath, staff, clientOnly = false }: {
 }) {
   const { issues, reload } = useIssues(projectId, clientOnly)
   const [filter, setFilter] = useState<Filter>('todos')
-  const [showClosed, setShowClosed] = useState(false)
+  const [state, setState] = useState<StateFilter | null>(null)
   const [creating, setCreating] = useState<IssueKind | null>(null)
   const info = useLastComments(projectId, [issues])
   const people = useProjectPeople(projectId)
@@ -28,9 +29,10 @@ export function ThreadList({ projectId, basePath, staff, clientOnly = false }: {
   const { zones } = useZones(projectId)
 
   if (!issues) return <Spinner />
-  const done = (i: Issue) => i.status === 'resuelta' || i.status === 'cerrada'
-  const list = issues.filter((i) => (filter === 'todos' || i.kind === filter) && (showClosed || !done(i)))
-  const closedCount = issues.filter((i) => (filter === 'todos' || i.kind === filter) && done(i)).length
+  const ofKind = issues.filter((i) => filter === 'todos' || i.kind === filter)
+  const st = state ?? defaultState(ofKind)
+  const rank = (i: Issue) => ({ pendiente: 0, en_marcha: 1, cerrado: 2 })[topicState(i.status)]
+  const list = ofKind.filter(matchState(st)).sort((a, b) => rank(a) - rank(b))
   const chip = (f: Filter, label: string) => (
     <button key={f} onClick={() => setFilter(f)}
       className={`min-h-9 rounded-full px-3.5 text-sm font-medium ${filter === f ? 'bg-gable-800 text-white' : 'bg-white text-gable-800 ring-1 ring-sand-200'}`}>{label}</button>
@@ -48,6 +50,7 @@ export function ThreadList({ projectId, basePath, staff, clientOnly = false }: {
         )}
       </div>
 
+      <div className="mt-4"><StateTabs items={ofKind} value={st} onChange={setState} owner={clientOnly} /></div>
       <div className="mt-4 space-y-6">
         {groupByZone(list, zones).map((g) => (
           <section key={g.key} className="animate-rise">
@@ -56,7 +59,7 @@ export function ThreadList({ projectId, basePath, staff, clientOnly = false }: {
               {g.items.map((i) => (
                 <li key={i.id}>
                   <Link to={`${basePath}/${i.id}`} className="block">
-                    <TopicBubble issue={i} people={people} info={info[i.id]} me={me} showInternal={staff && !clientOnly} />
+                    <TopicBubble issue={i} people={people} info={info[i.id]} me={me} showInternal={staff && !clientOnly} owner={clientOnly} />
                   </Link>
                 </li>
               ))}
@@ -65,15 +68,10 @@ export function ThreadList({ projectId, basePath, staff, clientOnly = false }: {
         ))}
         {list.length === 0 && (
           <p className="rounded-xl bg-white p-6 text-center text-gable-700 ring-1 ring-sand-200">
-            {clientOnly ? 'No hay nada pendiente contigo. Cuando el equipo te consulte algo (azulejos, colores, incidencias) aparecerá aquí.' : 'No hay hilos abiertos.'}
+            {st === 'pendiente' ? (clientOnly ? 'No hay nada pendiente contigo. Cuando el equipo te consulte algo (azulejos, colores, incidencias) aparecerá aquí.' : 'No hay nada pendiente.') : st === 'en_marcha' ? 'No hay nada en marcha.' : st === 'cerrado' ? 'Todavía no se ha cerrado nada.' : 'No hay hilos.'}
           </p>
         )}
       </div>
-      {closedCount > 0 && (
-        <button className="mt-4 text-sm text-gable-700 underline" onClick={() => setShowClosed(!showClosed)}>
-          {showClosed ? 'Ocultar cerrados' : `Ver ${closedCount} acordado${closedCount > 1 ? 's' : ''} o cerrado${closedCount > 1 ? 's' : ''}`}
-        </button>
-      )}
       {creating && (
         <NewThread projectId={projectId} kind={creating} onClose={() => setCreating(null)}
           onCreated={async (id) => { setCreating(null); await reload(); navigate(`${basePath}/${id}`) }} />
@@ -190,7 +188,7 @@ export function ThreadView({ projectId, issueId, backTo, canEdit, staff }: {
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <span className="text-xs font-semibold uppercase tracking-wide text-gable-700/70">{KIND_LABEL[issue.kind]} #{issue.number}</span>
           {(() => { const z = zones?.find((x) => x.id === issue.zone_id); return <Badge tone="neutral">{zoneIcon(z?.name)} {z?.name ?? WHOLE_HOUSE}</Badge> })()}
-          <Badge tone={statusTone(issue.status)}>{statusLabel(issue.kind, issue.status)}</Badge>
+          <StatePill kind={issue.kind} status={issue.status} owner={!staff} />
           {staff && (issue.client_visible ? <Badge tone="green">Con el propietario</Badge> : <Badge tone="gray">Interno</Badge>)}
           {!decision && <Badge tone={issue.priority === 'alta' || issue.priority === 'urgente' ? 'clay' : 'neutral'}>Prioridad {PRIORITY_LABEL[issue.priority].toLowerCase()}</Badge>}
         </div>

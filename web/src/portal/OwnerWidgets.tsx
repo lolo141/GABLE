@@ -1,4 +1,5 @@
 import { useClientBudget } from '../pro/budget/data'
+import { defaultState, matchState, StateTabs, topicState, type StateFilter } from '../comms/status'
 import { groupByZone, useZones, ZoneHeader } from '../comms/zones'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -119,22 +120,21 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
   const me = useAuth().session?.user.id
   const info = useLastComments(projectId, [topics])
   const [openId, setOpenId] = useState<string | null>(null)
-  const [showDone, setShowDone] = useState(false)
-  const isOpen = (d: Issue) => d.status === 'abierta' || d.status === 'en_curso'
-  const byDue = (a: Issue, b: Issue) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999')
-  const decisions = topics.filter((d) => d.kind === 'decision' && isOpen(d)).sort(byDue)
-  const notices = topics.filter((d) => d.kind === 'incidencia' && isOpen(d))
-  const done = topics.filter((d) => !isOpen(d))
+  const pendingAll = topics.filter((d) => topicState(d.status) === 'pendiente').length
   const team = Object.values(people).filter((p) => p.role === 'director' || p.role === 'jefe_obra')
   const { zones } = useZones(projectId)
   const [zoneFilter, setZoneFilter] = useState<string | null>(null)
-  const groups = groupByZone([...decisions, ...notices], zones)
+  const [state, setState] = useState<StateFilter | null>(null)
+  const st = state ?? defaultState(topics)
+  const rank = (d: Issue) => ({ pendiente: 0, en_marcha: 1, cerrado: 2 })[topicState(d.status)] * 10 + (d.kind === 'decision' ? 0 : 1)
+  const visible = topics.filter(matchState(st)).sort((x, y) => rank(x) - rank(y) || (x.due_date ?? '9999').localeCompare(y.due_date ?? '9999'))
+  const groups = groupByZone(visible, zones)
   const shown = zoneFilter ? groups.filter((g) => g.key === zoneFilter) : groups
 
   const item = (d: Issue) => (
     <li key={d.id}>
       <button className="block w-full" onClick={() => setOpenId(openId === d.id ? null : d.id)} aria-expanded={openId === d.id}>
-        <TopicBubble issue={d} people={people} info={info[d.id]} me={me} active={openId === d.id} />
+        <TopicBubble issue={d} people={people} info={info[d.id]} me={me} active={openId === d.id} owner />
       </button>
       {openId === d.id && (
         <div className="mt-2 sm:ml-11">
@@ -151,38 +151,31 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
   )
 
   return (
-    <Widget delay={80} title="Decisiones y conversaciones" action={<span className="whitespace-nowrap text-sm font-medium text-clay-600">{decisions.length ? `${decisions.length} por decidir` : 'Todo al día ✓'}</span>}>
-      {team.length > 0 && <p className="-mt-2 mb-3 text-sm text-gable-700">Ordenado por estancias. Cada tema tiene su chat con {team.map((p) => `${p.name.split(' ')[0]} (${ROLE_SHORT[p.role].toLowerCase()})`).join(' y ')}.</p>}
+    <Widget delay={80} title="Decisiones y conversaciones" action={<span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold ${pendingAll ? 'bg-clay-500 text-white' : 'bg-emerald-100 text-emerald-800'}`}>{pendingAll ? `${pendingAll} pendiente${pendingAll > 1 ? 's' : ''}` : 'Todo al día ✓'}</span>}>
+      {team.length > 0 && <p className="-mt-2 mb-3 text-sm text-gable-700">Por estancias. Cada tema tiene su chat con {team.map((p) => `${p.name.split(' ')[0]} (${ROLE_SHORT[p.role].toLowerCase()})`).join(' y ')}.</p>}
+      {topics.length > 0 && <div className="mb-3"><StateTabs items={topics} value={st} onChange={(v) => { setState(v); setZoneFilter(null) }} owner /></div>}
       {groups.length > 1 && (
         <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Filtrar por estancia">
           {chip(null, 'Todas')}
           {groups.map((g) => chip(g.key, `${g.icon} ${g.name}`, g.items.length))}
         </div>
       )}
-      {groups.length === 0 && <p className="rounded-2xl bg-gable-50 p-4 text-gable-800">No tienes nada por decidir. Cuando el equipo necesite que elijas algo, aparecerá aquí.</p>}
+      {visible.length === 0 && (
+        <p className="rounded-2xl bg-gable-50 p-4 text-gable-800">
+          {st === 'pendiente' ? 'No tienes nada pendiente. Cuando el equipo necesite que elijas algo, aparecerá aquí.' : st === 'en_marcha' ? 'No hay ninguna conversación en marcha.' : st === 'cerrado' ? 'Todavía no se ha cerrado ningún tema.' : 'Aún no hay temas.'}
+        </p>
+      )}
       <div className="space-y-5">
         {shown.map((g) => {
-          const pending = g.items.filter((d) => d.kind === 'decision').length
+          const pending = g.items.filter((d) => d.status === 'abierta').length
           return (
             <section key={g.key} className="animate-rise rounded-3xl bg-sand-50/70 p-3 ring-1 ring-sand-200/70">
-              <ZoneHeader group={g} extra={pending > 0 ? <span className="ml-auto text-xs font-medium text-clay-600">{pending} por decidir</span> : <span className="ml-auto text-xs text-gable-700">avisos</span>} />
+              <ZoneHeader group={g} extra={pending > 0 ? <span className="ml-auto text-xs font-semibold text-clay-600">{pending} pendiente{pending > 1 ? 's' : ''}</span> : undefined} />
               <ul className="mt-3 space-y-3">{g.items.map(item)}</ul>
             </section>
           )
         })}
       </div>
-      {done.length > 0 && (
-        <div className="mt-4 border-t border-sand-200 pt-3">
-          <button className="text-sm text-gable-700 underline" onClick={() => setShowDone(!showDone)}>{showDone ? 'Ocultar' : 'Ver'} temas cerrados ({done.length})</button>
-          {showDone && (
-            <div className="mt-3 space-y-4">
-              {groupByZone(done, zones).map((g) => (
-                <section key={g.key}><ZoneHeader group={g} /><ul className="mt-2 space-y-3">{g.items.map(item)}</ul></section>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
     </Widget>
   )
 }

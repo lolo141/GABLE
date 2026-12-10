@@ -99,6 +99,7 @@ export interface Issue {
   due_date: string | null
   milestone_id: string | null
   zone_id?: string | null
+  resolved_at?: string | null
   photo_path: string | null
   client_visible: boolean
   created_by: string | null

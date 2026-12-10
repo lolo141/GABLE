@@ -1,3 +1,4 @@
+import { StatePill, STATE_STYLE, topicState } from './status'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { Lightbox, MediaImage } from '../components/MediaImage'
@@ -11,7 +12,7 @@ import type { Issue, IssueComment, ProjectDocument } from '../lib/types'
 import { DocumentCard, FileCard } from './Attachment'
 import { whatsappLink } from '../lib/whatsapp'
 import { Composer } from './Composer'
-import { dayLabel, formatTime, KIND_LABEL, relativeShort, ROLE_SHORT, statusLabel, useDocuments } from './data'
+import { dayLabel, formatTime, KIND_LABEL, relativeShort, ROLE_SHORT , useDocuments } from './data'
 import { Linkified } from './Linkified'
 
 export interface LastComment { count: number; last: Pick<IssueComment, 'author_id' | 'body' | 'photo_path' | 'created_at'> | null }
@@ -58,8 +59,8 @@ export function WhatsAppButton({ to, text, className = '' }: { to: Person | null
 }
 
 /** Burbuja de un tema (decisión o aviso): quién lo abrió, el título y la última respuesta. */
-export function TopicBubble({ issue, people, info, me, active, showInternal }: {
-  issue: Issue; people: Record<string, Person>; info?: LastComment; me?: string; active?: boolean; showInternal?: boolean
+export function TopicBubble({ issue, people, info, me, active, showInternal, owner }: {
+  issue: Issue; people: Record<string, Person>; info?: LastComment; me?: string; active?: boolean; showInternal?: boolean; owner?: boolean
 }) {
   const creator = issue.created_by ? people[issue.created_by] : null
   const last = info?.last
@@ -68,16 +69,15 @@ export function TopicBubble({ issue, people, info, me, active, showInternal }: {
   const decision = issue.kind === 'decision'
   const waitingMe = !done && last && last.author_id !== me
   return (
-    <div className="animate-rise flex items-start gap-2.5">
+    <div className={`animate-rise flex items-start gap-2.5 ${done && !active ? 'opacity-70 hover:opacity-100' : ''}`}>
       <Avatar name={creator?.name ?? '?'} size={36} />
-      <div className={`relative min-w-0 flex-1 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-left shadow-sm ring-1 transition
-        ${active ? 'bg-gable-50 ring-gable-700' : decision ? 'bg-white ring-sand-200 hover:ring-gable-700/40' : 'bg-clay-100/50 ring-clay-100 hover:ring-clay-500/40'}`}>
-        <span aria-hidden className={`absolute -left-1.5 top-0 h-3 w-3 [clip-path:polygon(100%_0,0_0,100%_100%)] ${active ? 'bg-gable-700' : decision ? 'bg-sand-200' : 'bg-clay-100'}`} />
-        <p className="flex flex-wrap items-center gap-x-1.5 text-[11px] font-semibold uppercase tracking-wide">
+      <div className={`relative min-w-0 flex-1 overflow-hidden rounded-2xl rounded-tl-sm py-2.5 pl-4 pr-3.5 text-left shadow-sm ring-1 transition
+        before:absolute before:inset-y-0 before:left-0 before:w-1.5 ${STATE_STYLE[topicState(issue.status)].stripe}
+        ${active ? 'bg-gable-50 ring-gable-700' : done ? 'bg-sand-50 ring-sand-200' : decision ? 'bg-white ring-sand-200 hover:ring-gable-700/40' : 'bg-clay-100/50 ring-clay-100 hover:ring-clay-500/40'}`}>
+        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] font-semibold uppercase tracking-wide">
           <span className={decision ? 'text-gable-700' : 'text-clay-600'}>{decision ? '🎨' : '⚠️'} {KIND_LABEL[issue.kind]}</span>
-          <span className="text-gable-700/50">·</span>
-          <span className={done ? 'text-emerald-700' : 'text-gable-700/70'}>{statusLabel(issue.kind, issue.status)}</span>
           {showInternal && !issue.client_visible && <span className="rounded bg-sand-200 px-1 text-gable-700">Interno</span>}
+          <span className="ml-auto normal-case tracking-normal"><StatePill kind={issue.kind} status={issue.status} owner={owner} /></span>
         </p>
         <div className="mt-0.5 flex gap-3">
           <div className="min-w-0 flex-1">
@@ -94,6 +94,7 @@ export function TopicBubble({ issue, people, info, me, active, showInternal }: {
           <span>💬 {info?.count ?? 0}</span>
           <span>{relativeShort(last?.created_at ?? issue.updated_at)}</span>
           {issue.due_date && !done && <span className="font-medium text-clay-600">antes del {formatDate(issue.due_date, 'short')}</span>}
+          {done && issue.resolved_at && <span className="font-medium text-emerald-700">✓ {issue.kind === 'decision' ? 'Decidido' : 'Resuelto'} el {formatDate(issue.resolved_at, 'short')}</span>}
           {waitingMe && <span className="ml-auto rounded-full bg-clay-500 px-2 py-0.5 font-semibold text-white">Nuevo</span>}
         </p>
       </div>

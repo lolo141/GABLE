@@ -104,7 +104,7 @@ function commsSeed(): Record<string, Row[]> {
     issue(P1, 1, { zone_id: Z(P1, 4), kind: 'decision', title: 'Azulejo del baño principal', client_visible: true, status: 'en_curso', created_by: ANA, due_date: '2026-12-16',
       photo_path: 'seed/tiles.svg', milestone_id: milestones[3].id, created_at: ago(2, 10, 5), updated_at: ago(0, 9, 40),
       description: 'Lucía, te dejo las tres opciones que vimos en el showroom. Necesitamos la elección antes del 16 de diciembre para que el pedido llegue cuando entra el alicatador.' }),
-    issue(P1, 2, { zone_id: Z(P1, 2), kind: 'decision', title: 'Color de pintura del salón', client_visible: true, status: 'resuelta', created_by: ANA, photo_path: 'seed/paint.svg',
+    issue(P1, 2, { zone_id: Z(P1, 2), kind: 'decision', title: 'Color de pintura del salón', client_visible: true, status: 'resuelta', resolved_at: ago(6, 18), created_by: ANA, photo_path: 'seed/paint.svg',
       created_at: ago(9, 12), updated_at: ago(6, 18), description: 'Hemos dado tres pruebas de color en la pared del salón. Míralas con luz de tarde si puedes.' }),
     issue(P1, 3, { zone_id: Z(P1, 3), kind: 'incidencia', title: 'Bajante comunitaria fisurada en la cocina', client_visible: true, status: 'en_curso', priority: 'alta', created_by: JORGE,
       photo_path: 'seed/pipe.svg', created_at: ago(4, 11, 20), updated_at: ago(1, 17),
@@ -121,6 +121,10 @@ function commsSeed(): Record<string, Row[]> {
       description: 'El proveedor retrasa una semana las armaduras del forjado de cubierta. Estudiando alternativa.' }),
     issue(P1, 7, { zone_id: Z(P1, 3), kind: 'decision', title: 'Encimera de la cocina: porcelánico o cuarzo', client_visible: true, status: 'abierta', created_by: ANA, due_date: '2027-01-12',
       created_at: ago(0, 9, 40), updated_at: ago(0, 9, 40), description: 'Lucía, el porcelánico aguanta mejor el calor; el cuarzo tiene más acabados. La diferencia es de unos 450 €.' }),
+    issue(P1, 9, { zone_id: Z(P1, 5), kind: 'incidencia', title: 'Humedad en el techo del baño de cortesía', client_visible: true, status: 'resuelta', created_by: JORGE,
+      created_at: ago(12, 10), updated_at: ago(9, 17), resolved_at: ago(9, 17), description: 'Venía de una junta del vecino de arriba. Reparada por su seguro y techo saneado.' }),
+    issue(P1, 10, { zone_id: Z(P1, 3), kind: 'decision', title: 'Campana extractora: integrada o de techo', client_visible: true, status: 'resuelta', created_by: ANA,
+      created_at: ago(20, 11), updated_at: ago(15, 12), resolved_at: ago(15, 12), description: 'Lucía eligió la campana de techo para dejar la isla despejada.' }),
     issue(P1, 8, { zone_id: Z(P1, 6), kind: 'decision', title: 'Armario empotrado: puertas correderas o abatibles', client_visible: true, status: 'abierta', created_by: ANA, due_date: '2027-01-20',
       created_at: ago(1, 17), updated_at: ago(1, 17), description: 'Con correderas ganas paso junto a la cama; las abatibles dejan ver todo el interior de una vez.' }),
   ]
@@ -559,8 +563,13 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
         return { data: null, error: null }
       }
       for (const r of match) {
+        const wasClosed = ['resuelta', 'cerrada'].includes(r.status as string)
         Object.assign(r, this.payload)
         if ('updated_at' in r) r.updated_at = now()
+        if (this.table === 'issues' && 'status' in this.payload) {
+          const closed = ['resuelta', 'cerrada'].includes(r.status as string)
+          if (closed && !wasClosed) r.resolved_at = now(); else if (!closed) r.resolved_at = null
+        }
         if (this.table === 'client_payments') { r.amount = Number(r.amount).toFixed(2); r.vat_pct = Number(r.vat_pct).toFixed(2); withTotal(r) }
         if (this.table === 'milestones') { r.progress_pct = Number(r.progress_pct).toFixed(2); r.weight = Number(r.weight).toFixed(2) }
       }
