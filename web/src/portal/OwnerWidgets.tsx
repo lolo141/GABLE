@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom'
 import { useClientBudget } from '../pro/budget/data'
 import { InvoiceList, useInvoices } from '../comms/Invoices'
 import { useProjectPeople } from '../lib/profiles'
-import { defaultState, matchState, STATE_STYLE, stateLabel as topicLabel, topicState, type StateFilter } from '../comms/status'
+import { STATE_STYLE, stateLabel as topicLabel, topicState, type StateFilter } from '../comms/status'
 import { groupByZone, useZones } from '../comms/zones'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -149,16 +149,17 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
   const me = useAuth().session?.user.id
   const info = useLastComments(projectId, [topics])
   const [openId, setOpenId] = useState<string | null>(null)
-  const pendingAll = topics.filter((d) => topicState(d.status) === 'pendiente').length
+  // Para el propietario solo hay dos estados: pendiente (todo lo abierto) y cerrado.
+  const isOpen = (d: Issue) => topicState(d.status) !== 'cerrado'
+  const pendingAll = topics.filter(isOpen).length
   const { zones } = useZones(projectId)
   const [state, setState] = useState<StateFilter | null>(null)
-  const st = state ?? defaultState(topics)
-  const rank = (d: Issue) => ({ pendiente: 0, en_marcha: 1, cerrado: 2 })[topicState(d.status)] * 10 + (d.kind === 'decision' ? 0 : 1)
-  const visible = topics.filter(matchState(st)).sort((x, y) => rank(x) - rank(y) || (x.due_date ?? '9999').localeCompare(y.due_date ?? '9999'))
+  const st: StateFilter = state ?? (pendingAll || !topics.length ? 'pendiente' : 'cerrado')
+  const rank = (d: Issue) => (isOpen(d) ? 0 : 20) + (topicState(d.status) === 'pendiente' ? 0 : 5) + (d.kind === 'decision' ? 0 : 1)
+  const visible = topics.filter((d) => (st === 'cerrado' ? !isOpen(d) : isOpen(d))).sort((x, y) => rank(x) - rank(y) || (x.due_date ?? '9999').localeCompare(y.due_date ?? '9999'))
   const groups = groupByZone(visible, zones)
   const openTopic = topics.find((t) => t.id === openId) ?? null
-  const n = { pendiente: 0, en_marcha: 0, cerrado: 0 }
-  for (const t of topics) n[topicState(t.status)]++
+  const n = { pendiente: pendingAll, cerrado: topics.length - pendingAll }
 
   const tab = (v: StateFilter, label: string, count: number) => (
     <button key={v} onClick={() => { setState(v); setOpenId(null) }} aria-pressed={st === v}
@@ -169,7 +170,7 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
 
   const row = (d: Issue) => {
     const open = openId === d.id
-    const ts = topicState(d.status)
+    const ts = topicState(d.status) === 'cerrado' ? 'cerrado' as const : 'pendiente' as const
     const last = info[d.id]?.last
     const who = last ? (last.author_id === me ? 'Tú' : people[last.author_id]?.name.split(' ')[0]) : null
     const fresh = ts !== 'cerrado' && last && last.author_id !== me
@@ -180,7 +181,7 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
           <span className="min-w-0 flex-1">
             <span className={`block truncate font-medium ${ts === 'cerrado' ? 'text-gable-700' : 'text-gable-900'}`}>{d.title}</span>
             <span className="block truncate text-sm text-gable-700">
-              {ts === 'pendiente' && d.kind === 'decision' ? <span className="font-medium text-clay-600">Te toca decidir · </span> : null}
+              {topicState(d.status) === 'pendiente' && d.kind === 'decision' ? <span className="font-medium text-clay-600">Te toca decidir · </span> : null}
               {last ? <>{who}: {last.body ?? (last.photo_path ? '📷 Foto' : '📎 Adjunto')}</> : ts === 'pendiente' && d.kind === 'decision' ? (d.due_date ? `antes del ${formatDate(d.due_date, 'short')}` : 'Sin mensajes aún') : topicLabel(d.kind, ts, true)}
             </span>
           </span>
@@ -197,15 +198,13 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
       {topics.length > 0 && (
         <div className="-mt-1 flex gap-5 overflow-x-auto border-b border-sand-100" role="group" aria-label="Filtrar por estado">
           {tab('pendiente', 'Pendientes', n.pendiente)}
-          {tab('en_marcha', 'En marcha', n.en_marcha)}
           {tab('cerrado', 'Cerrados', n.cerrado)}
-          {tab('todos', 'Todos', topics.length)}
         </div>
       )}
       <div className="-mr-2 mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2" data-testid="decisions-scroll">
         {visible.length === 0 && (
           <p className="py-6 text-center text-sm text-gable-700">
-            {st === 'pendiente' ? 'Nada pendiente. Cuando el equipo necesite que elijas algo, aparecerá aquí.' : st === 'en_marcha' ? 'Ninguna conversación en marcha.' : st === 'cerrado' ? 'Aún no se ha cerrado ningún tema.' : 'Aún no hay temas.'}
+            {st === 'cerrado' ? 'Aún no se ha cerrado ningún tema.' : 'Nada pendiente. Cuando el equipo necesite que elijas algo, aparecerá aquí.'}
           </p>
         )}
         {groups.map((g) => (
@@ -224,7 +223,7 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
 function TopicDialog({ projectId, projectName, issue, people, onClose, onChanged }: {
   projectId: string; projectName: string; issue: Issue; people: Record<string, Person>; onClose: () => void; onChanged: () => void
 }) {
-  const ts = topicState(issue.status)
+  const ts = topicState(issue.status) === 'cerrado' ? 'cerrado' as const : 'pendiente' as const
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     const prev = document.body.style.overflow
