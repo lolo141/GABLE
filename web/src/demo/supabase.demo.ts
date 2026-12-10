@@ -101,6 +101,10 @@ function commsSeed(): Record<string, Row[]> {
       description: 'Al abrir el tabique de la cocina ha aparecido la bajante de fundición fisurada. Es de la comunidad: hay que avisar al administrador antes de cambiar el tramo.' }),
     issue(P1, 4, { kind: 'incidencia', title: 'Replanteo de enchufes en dormitorio 2', status: 'abierta', created_by: JORGE, created_at: ago(1, 8, 30), updated_at: ago(1, 8, 30),
       description: 'El mueble a medida tapa dos enchufes del plano. Propongo subirlos a 1,10 m. Interno hasta cerrar con el carpintero.' }),
+    issue(P1, 5, { kind: 'decision', title: 'Grifería del baño: negro mate o cromo', client_visible: true, status: 'abierta', created_by: ANA, due_date: '2026-12-22',
+      created_at: ago(0, 11), updated_at: ago(0, 11), description: 'Las dos son de la misma serie y mismo precio. El negro mate marca menos la cal; el cromo combina con los tiradores que elegiste.' }),
+    issue(P1, 6, { kind: 'decision', title: 'Rodapié: lacado blanco o de roble', client_visible: true, status: 'abierta', created_by: JORGE, due_date: '2027-01-08',
+      created_at: ago(0, 11, 30), updated_at: ago(0, 11, 30), description: 'El carpintero necesita saberlo antes de pedir la madera. Hay muestras en la obra.' }),
     issue(P2, 1, { kind: 'decision', title: 'Teja de cubierta: cerámica mixta o plana', client_visible: true, status: 'abierta', created_by: ANA, photo_path: 'seed/roof.svg',
       due_date: '2027-01-10', created_at: ago(1, 13), updated_at: ago(1, 13), description: 'Pablo, para pedir la teja necesitamos decidir el modelo. La B encarece la cubierta unos 3.200 € (sin IVA).' }),
     issue(P2, 2, { kind: 'incidencia', title: 'Retraso en el suministro de acero', status: 'en_curso', priority: 'alta', created_by: JORGE, created_at: ago(5, 9), updated_at: ago(2, 9),
@@ -118,12 +122,14 @@ function commsSeed(): Record<string, Row[]> {
     c(issues[2], LUCIA, '¿Esto va a retrasar la cocina?', ago(3, 21, 5)),
     c(issues[2], JORGE, 'No debería. El administrador ya ha dado el visto bueno; el fontanero cambia el tramo el martes y seguimos con el tabique el miércoles.', ago(1, 17)),
     c(issues[3], ANA, 'De acuerdo con subirlos. Lo reflejo en la nueva versión del plano.', ago(0, 8, 50)),
-    c(issues[4], PABLO, '¿Podemos ver una muestra física de la B?', ago(0, 10, 30)),
+    c(issues[6], PABLO, '¿Podemos ver una muestra física de la B?', ago(0, 10, 30)),
   ]
   const chat = (project_id: string, author_id: string, at: string, r: Row) =>
     ({ id: uuid(), project_id, author_id, kind: 'texto', body: null, photo_path: null, link_url: null, milestone_id: null, issue_id: null, channel: 'app', created_at: at, deleted_at: null, ...r })
   const chat_messages = [
-    chat(P1, JORGE, ago(4, 13, 2), { kind: 'foto', photo_path: 'seed/conduits.svg', body: 'Así quedan las rozas de electricidad del salón. Mañana pasamos el cableado.' }),
+    chat(P1, JORGE, ago(1, 16, 40), { kind: 'foto', photo_path: 'seed/newpipe.svg', body: 'Bajante cambiada y probada. Mañana cerramos el tabique de la cocina.' }),
+    chat(P1, JORGE, ago(0, 12, 5), { kind: 'foto', photo_path: 'seed/drywall.svg', body: 'Dormitorio 2: media pared ya con placa. El enchufe junto al sofá ya está metido.' }),
+    chat(P1, JORGE, ago(2, 13, 2), { kind: 'foto', photo_path: 'seed/conduits.svg', body: 'Así quedan las rozas de electricidad del salón. Mañana pasamos el cableado.' }),
     chat(P1, LUCIA, ago(4, 19, 40), { body: '¡Qué bien! ¿Se podría añadir un enchufe junto al sofá, en la pared de la ventana?' }),
     chat(P1, ANA, ago(4, 20, 3), { body: 'Sí, lo apunto en el plano. Jorge, ¿lo podéis meter antes de cerrar el tabique?' }),
     chat(P1, JORGE, ago(4, 20, 6), { body: 'Sin problema, mañana a primera hora 👍' }),
@@ -135,7 +141,7 @@ function commsSeed(): Record<string, Row[]> {
     chat(P1, LUCIA, ago(0, 8, 32), { body: 'Genial. El viernes por la tarde me paso por la obra, ¿os viene bien?' }),
     chat(P2, JORGE, ago(3, 12), { kind: 'foto', photo_path: 'seed/structure.svg', body: 'Encofrado del forjado de planta primera listo. Hormigonamos el jueves si no llueve.' }),
     chat(P2, PABLO, ago(3, 18, 30), { body: '¡Impresionante! ¿Puedo ir a verlo el sábado?' }),
-    chat(P2, ANA, ago(1, 13, 5), { kind: 'incidencia', issue_id: issues[4].id, body: 'Pablo, necesitamos que elijas la teja.' }),
+    chat(P2, ANA, ago(1, 13, 5), { kind: 'incidencia', issue_id: issues[6].id, body: 'Pablo, necesitamos que elijas la teja.' }),
   ]
   const doc = (project_id: string, n: number, category: string, title: string, client_visible: boolean, at: string) =>
     ({ id: `f0000000-0000-4000-8000-0000000${project_id.slice(-1)}${String(n).padStart(4, '0')}`, project_id, category, title, client_visible, current_version_id: null as string | null, created_by: ANA, created_at: at, updated_at: at, deleted_at: null })
@@ -159,13 +165,43 @@ function commsSeed(): Record<string, Row[]> {
     ver(documents[5], 1, 'seed/plan-v1.svg', 'planta-baja.pdf', ago(150, 10)),
   ]
   for (const d of documents) d.current_version_id = (document_versions.filter((v) => v.document_id === d.id).sort((a, b) => b.version_no - a.version_no)[0]?.id) ?? null
-  return { milestones, issues, issue_comments, chat_messages, documents, document_versions, zones: [] }
+  const pay = (project_id: string, sort: number, concept: string, amount: number, due_date: string, paid_at: string | null = null, invoice_number: string | null = null) =>
+    withTotal({ id: uuid(), project_id, sort, concept, amount: amount.toFixed(2), vat_pct: '10.00', due_date, paid_at, invoice_number,
+      invoice_path: invoice_number ? `seed/invoice-${invoice_number}.svg` : null, milestone_id: null, client_visible: true, deleted_at: null })
+  const client_payments = [
+    pay(P1, 0, 'Firma del contrato (20 %)', 16490, '2026-10-01', '2026-10-01', 'F-2026-031'),
+    pay(P1, 1, 'Fin de demoliciones (15 %)', 12367.5, '2026-10-26', '2026-10-28', 'F-2026-047'),
+    pay(P1, 2, 'Fin de instalaciones (20 %)', 16490, '2026-12-15'),
+    pay(P1, 3, 'Fin de alicatados (20 %)', 16490, '2027-01-20'),
+    pay(P1, 4, 'Carpintería y cocina (15 %)', 12367.5, '2027-02-10'),
+    pay(P1, 5, 'Entrega de llaves (10 %)', 8245, '2027-03-05'),
+    pay(P2, 0, 'Firma del contrato (10 %)', 39870, '2026-05-25', '2026-05-25', 'F-2026-018'),
+    pay(P2, 1, 'Fin de cimentación (15 %)', 59805, '2026-08-20', '2026-08-22', 'F-2026-039'),
+    pay(P2, 2, 'Fin de estructura (20 %)', 79740, '2027-02-05'),
+    pay(P2, 3, 'Cubierta terminada (15 %)', 59805, '2027-03-20'),
+    pay(P2, 4, 'Cerramientos (15 %)', 59805, '2027-06-05'),
+    pay(P2, 5, 'Acabados (15 %)', 59805, '2027-09-15'),
+    pay(P2, 6, 'Entrega de llaves (10 %)', 39870, '2027-10-05'),
+  ]
+  return { milestones, issues, issue_comments, chat_messages, documents, document_versions, client_payments, zones: [] }
+}
+
+/** Total con IVA, como la columna generada de Postgres (en céntimos para no arrastrar decimales). */
+function withTotal(r: Row): Row {
+  const cents = Math.round(Number(r.amount) * 100), vat = Number(r.vat_pct)
+  r.total = (Math.round(cents * (100 + vat) / 100) / 100).toFixed(2)
+  return r
 }
 
 /** Ficheros "subidos": las rutas del seed apuntan a ilustraciones; las subidas nuevas, a URLs locales. */
 const files = new Map<string, string>([
   ['seed/tiles.svg', art.tilesOptions], ['seed/render.svg', art.bathRender], ['seed/paint.svg', art.paintSwatches], ['seed/pipe.svg', art.brokenPipe],
   ['seed/conduits.svg', art.conduits], ['seed/plan-v1.svg', art.planV1], ['seed/plan-v2.svg', art.planV2], ['seed/plan-elec.svg', art.planElectric],
+  ['seed/invoice-F-2026-031.svg', art.invoice('F-2026-031', 'Firma del contrato (20 %)', '18.139,00 €')],
+  ['seed/invoice-F-2026-047.svg', art.invoice('F-2026-047', 'Fin de demoliciones (15 %)', '13.604,25 €')],
+  ['seed/invoice-F-2026-018.svg', art.invoice('F-2026-018', 'Firma del contrato (10 %)', '43.857,00 €')],
+  ['seed/invoice-F-2026-039.svg', art.invoice('F-2026-039', 'Fin de cimentación (15 %)', '65.785,50 €')],
+  ['seed/drywall.svg', art.drywall], ['seed/newpipe.svg', art.newPipe],
   ['seed/gantt.svg', art.ganttPlan], ['seed/licence.svg', art.licence], ['seed/roof.svg', art.roofTiles], ['seed/structure.svg', art.structure],
 ])
 const storage = {
@@ -287,6 +323,7 @@ const visible: Record<string, (r: Row) => boolean> = {
   issue_comments: (r) => canSeeIssue(r.issue_id),
   chat_messages: (r) => roleIn(r.project_id) || isStaff(r.project_id),
   documents: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible),
+  client_payments: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible && !r.deleted_at),
   document_versions: (r) => isStaff(r.project_id) || db.documents.some((d) => d.id === r.document_id && d.current_version_id === r.id && roleIn(d.project_id) && d.client_visible),
 }
 function canSeeIssue(id: unknown) { const i = db.issues.find((x) => x.id === id); return !!i && (isStaff(i.project_id) || (roleIn(i.project_id) && !!i.client_visible)) }
@@ -337,6 +374,9 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
         if (this.table === 'project_invitations') {
           if (!roleIn(r.project_id, ['director'])) return { data: null, error: { message: 'Solo la dirección facultativa puede invitar.' } }
           rows.push({ id: uuid(), created_at: now(), accepted_at: null, ...r })
+        } else if (this.table === 'client_payments') {
+          if (!roleIn(r.project_id, ['director'])) return denied
+          rows.push(withTotal({ id: uuid(), created_at: now(), updated_at: now(), deleted_at: null, client_visible: true, paid_at: null, invoice_number: null, invoice_path: null, vat_pct: '10.00', ...r, amount: Number(r.amount).toFixed(2) }))
         } else if (['milestones', 'issues', 'issue_comments', 'chat_messages', 'documents', 'document_versions'].includes(this.table)) {
           const pid = r.project_id
           const ok = this.table === 'chat_messages' ? roleIn(pid) && r.author_id === uid()
@@ -363,9 +403,11 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
     const match = rows.filter((r) => can(r) && this.filters.every((f) => f(r)))
     if (this.op === 'update') {
       if (['milestones', 'issues', 'documents'].includes(this.table) && match.some((r) => !canEdit(r.project_id))) return denied
+      if (this.table === 'client_payments' && match.some((r) => !roleIn(r.project_id, ['director']))) return denied
       for (const r of match) {
         Object.assign(r, this.payload)
         if ('updated_at' in r) r.updated_at = now()
+        if (this.table === 'client_payments') { r.amount = Number(r.amount).toFixed(2); r.vat_pct = Number(r.vat_pct).toFixed(2); withTotal(r) }
         if (this.table === 'milestones') { r.progress_pct = Number(r.progress_pct).toFixed(2); r.weight = Number(r.weight).toFixed(2) }
       }
       notify(this.table)
@@ -418,6 +460,23 @@ async function rpc(name: string, args: Row = {}) {
       n++
     }
     return { data: n, error: null }
+  }
+  if (name === 'payment_summary') {
+    const pid = args.p_project
+    if (!roleIn(pid) && !isStaff(pid)) return { data: [], error: null }
+    const v = db.client_payments.filter((c) => c.project_id === pid && !c.deleted_at && (isStaff(pid) || c.client_visible))
+    const cents = (rows: Row[]) => rows.reduce((a, c) => a + Math.round(Number(c.total) * 100), 0)
+    const today = new Date().toLocaleDateString('sv-SE')
+    const unpaid = v.filter((c) => !c.paid_at)
+    const next = unpaid.filter((c) => c.due_date).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))[0]
+    const p = db.projects.find((x) => x.id === pid)!
+    const eur = (c: number) => (c / 100).toFixed(2)
+    return { data: [{
+      contract_total: eur(Math.round(Math.round(Number(p.contract_amount) * 100) * (100 + Number(p.vat_pct)) / 100)),
+      paid: eur(cents(v.filter((c) => c.paid_at))), pending: eur(cents(unpaid)),
+      overdue: eur(cents(unpaid.filter((c) => c.due_date && (c.due_date as string) < today))),
+      next_due_date: next?.due_date ?? null, next_due_total: next?.total ?? null,
+    }], error: null }
   }
   if (name === 'project_progress') {
     const pid = args.p_project

@@ -36,7 +36,7 @@ export default function PortalLayout() {
           <Link to={id ? `/app/obras/${id}` : '/app'} className="underline">{t('common.back')}</Link>
         </div>
       )}
-      <header className="mx-auto flex max-w-3xl items-center justify-between px-5 py-5">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
         <Link to="/portal"><Logo /></Link>
         <nav className="hidden gap-1 sm:flex">
           {items.map((i) => (
@@ -46,7 +46,7 @@ export default function PortalLayout() {
         </nav>
         {!preview && <button onClick={() => void signOut()} className="text-sm text-gable-700 underline">{t('common.signOut')}</button>}
       </header>
-      <main className="mx-auto max-w-3xl px-5"><Outlet /></main>
+      <main className="mx-auto max-w-6xl px-5"><Outlet /></main>
       {id && (
         <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-sand-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden">
           {items.map((i) => (

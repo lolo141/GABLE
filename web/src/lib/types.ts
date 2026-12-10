@@ -152,3 +152,28 @@ export interface ProjectDocument {
   updated_at: string
   document_versions?: DocumentVersion[]
 }
+
+export interface ClientPayment {
+  id: string
+  project_id: string
+  concept: string
+  amount: string
+  vat_pct: string
+  total: string
+  due_date: string | null
+  paid_at: string | null
+  invoice_number: string | null
+  invoice_path: string | null
+  milestone_id: string | null
+  sort: number
+  client_visible: boolean
+}
+
+export interface PaymentSummary {
+  contract_total: string | null
+  paid: string
+  pending: string
+  overdue: string
+  next_due_date: string | null
+  next_due_total: string | null
+}

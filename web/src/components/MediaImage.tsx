@@ -15,7 +15,7 @@ export function MediaImage({ path, alt = '', className = '', onClick }: { path: 
   const url = useMediaUrl(path)
   if (!url) return <div className={`animate-pulse bg-sand-200 ${className}`} />
   const img = <img src={url} alt={alt} loading="lazy" className={`object-cover ${className}`} />
-  return onClick ? <button type="button" className="block" onClick={() => onClick(url)}>{img}</button> : img
+  return onClick ? <button type="button" className="block w-full text-left" onClick={() => onClick(url)}>{img}</button> : img
 }
 
 export function Lightbox({ url, onClose }: { url: string | null; onClose: () => void }) {

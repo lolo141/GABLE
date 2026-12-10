@@ -18,6 +18,7 @@ import Organization from './pro/Organization'
 import ProfilePage from './pro/ProfilePage'
 import { ProjectChat, ProjectDocs, ProjectThreads } from './pro/ProjectComms'
 import ProjectLayout from './pro/ProjectLayout'
+import ProjectPayments from './pro/ProjectPayments'
 import ProjectSummary from './pro/ProjectSummary'
 import ProjectTeam from './pro/ProjectTeam'
 import ProLayout from './pro/ProLayout'
@@ -54,6 +55,7 @@ export default function App() {
               <Route path="hilos" element={<ProjectThreads />} />
               <Route path="hilos/:issueId" element={<ProjectThreads />} />
               <Route path="planos" element={<ProjectDocs />} />
+              <Route path="pagos" element={<ProjectPayments />} />
             </Route>
             <Route path="organizacion" element={<Organization />} />
             <Route path="perfil" element={<ProfilePage />} />

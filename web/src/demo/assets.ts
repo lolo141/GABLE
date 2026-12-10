@@ -106,3 +106,28 @@ export const structure = url(wrap(900, 600, `
 <rect x="80" y="140" width="740" height="30"/><rect x="80" y="300" width="740" height="26"/></g>
 <g stroke="#5A6B5F" stroke-width="4">${Array.from({ length: 12 }, (_, i) => `<line x1="${110 + i * 60}" y1="60" x2="${110 + i * 60}" y2="140"/>`).join('')}</g>
 <text x="40" y="560" font-size="24" fill="#fff">Encofrado del forjado de planta primera</text>`))
+
+export const invoice = (n: string, concept: string, total: string) => url(wrap(700, 900, `
+<rect width="700" height="900" fill="#fff"/>
+<text x="50" y="90" font-size="34" font-weight="700" fill="#1F3A36">FACTURA</text><text x="650" y="90" font-size="22" text-anchor="end" fill="#2B4F49">${n}</text>
+<text x="50" y="140" font-size="18" fill="#2B4F49">Estudio Lumbre Arquitectura · B00000001</text>
+<rect x="50" y="200" width="600" height="2" fill="#E3ECE9"/>
+<text x="50" y="250" font-size="20" fill="#1F3A36">${concept}</text>
+<text x="650" y="250" font-size="20" text-anchor="end" fill="#1F3A36">${total}</text>
+${Array.from({ length: 6 }, (_, i) => `<rect x="50" y="${300 + i * 34}" width="${[420, 360, 400, 300][i % 4]}" height="12" rx="6" fill="#F1F5F4"/>`).join('')}
+<rect x="50" y="600" width="600" height="2" fill="#E3ECE9"/>
+<text x="50" y="650" font-size="24" font-weight="700" fill="#1F3A36">TOTAL (IVA incl.)</text><text x="650" y="650" font-size="24" font-weight="700" text-anchor="end" fill="#1F3A36">${total}</text>
+<circle cx="560" cy="790" r="55" fill="none" stroke="#2B4F49" stroke-width="5"/><text x="560" y="796" font-size="18" text-anchor="middle" fill="#2B4F49">PAGADA</text>`))
+
+export const drywall = url(wrap(900, 600, `
+<rect width="900" height="600" fill="#CFC8BB"/>
+<g stroke="#B9B2A4" stroke-width="3">${Array.from({ length: 7 }, (_, i) => `<rect x="${30 + i * 120}" y="40" width="118" height="440" fill="${i < 4 ? '#ECEAE4' : '#D8D1C2'}"/>`).join('')}</g>
+<g stroke="#9AA3A8" stroke-width="10">${Array.from({ length: 4 }, (_, i) => `<line x1="${520 + i * 120}" y1="40" x2="${520 + i * 120}" y2="480"/>`).join('')}</g>
+<rect y="480" width="900" height="120" fill="#A79C88"/><rect x="600" y="420" width="140" height="80" fill="#F1EFEA" stroke="#B9B2A4" stroke-width="3"/>
+<text x="40" y="560" font-size="24" fill="#fff">Placas de yeso en dormitorio 2 · media pared cerrada</text>`))
+
+export const newPipe = url(wrap(900, 600, `
+<rect width="900" height="600" fill="#D8D2C6"/>
+<rect x="380" y="0" width="90" height="600" fill="#5B5550"/><rect x="380" y="200" width="90" height="230" fill="#E9E7E2"/><rect x="380" y="200" width="22" height="230" fill="#FFFFFF"/>
+<rect x="370" y="190" width="110" height="20" fill="#8E9499"/><rect x="370" y="420" width="110" height="20" fill="#8E9499"/>
+<text x="560" y="300" font-size="28" font-weight="700" fill="#1F3A36">Tramo nuevo de PVC</text><text x="560" y="340" font-size="22" fill="#2B4F49">bajante sustituida y probada</text>`))

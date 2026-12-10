@@ -5,12 +5,12 @@ import type { Milestone } from '../lib/types'
 import { Alert, Button, Field, Input } from './ui'
 
 const DAY = 86400000
-const parse = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).getTime() }
+export const parse = (d: string) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).getTime() }
 const todayISO = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}` }
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
 /** Estado de una fase respecto a hoy: para pintar retrasos. */
-function phaseState(m: Milestone, today: number) {
+export function phaseState(m: Milestone, today: number) {
   const pct = Number(m.progress_pct)
   if (pct >= 100) return 'hecha'
   const s = parse(m.start_date), e = parse(m.end_date)
@@ -19,7 +19,7 @@ function phaseState(m: Milestone, today: number) {
   if (today > e || pct + 15 < expected) return 'retraso'
   return 'en_curso'
 }
-const stateLabel = { hecha: 'Terminada', pendiente: 'Por empezar', retraso: 'Va con retraso', en_curso: 'En marcha' }
+export const stateLabel = { hecha: 'Terminada', pendiente: 'Por empezar', retraso: 'Va con retraso', en_curso: 'En marcha' }
 const barColor = { hecha: 'bg-gable-700', pendiente: 'bg-sand-200', retraso: 'bg-clay-500', en_curso: 'bg-gable-700' }
 
 export function PhaseTimeline({ milestones, projectId, editable, onChange, variant = 'pro' }: {

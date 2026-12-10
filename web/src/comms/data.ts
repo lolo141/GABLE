@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useProjectChanges } from '../lib/realtime'
-import type { DocumentVersion, Issue, IssueKind, IssueStatus, Milestone, ProjectDocument } from '../lib/types'
+import type { ClientPayment, DocumentVersion, Issue, IssueKind, IssueStatus, Milestone, PaymentSummary, ProjectDocument } from '../lib/types'
 
 /** Fases de la obra. En el portal (`clientOnly`) se filtran las visibles aunque quien mire sea del equipo (vista previa). */
 export function useMilestones(projectId: string | undefined, clientOnly = false) {
@@ -93,3 +93,26 @@ export function relativeShort(iso: string) {
 }
 
 export const URL_RE = /https?:\/\/[^\s<>"]+/gi
+
+export function usePayments(projectId: string | undefined, clientOnly = false) {
+  const [payments, setPayments] = useState<ClientPayment[] | null>(null)
+  const [summary, setSummary] = useState<PaymentSummary | null>(null)
+  const reload = useCallback(async () => {
+    if (!projectId) return
+    const [{ data }, { data: s }] = await Promise.all([
+      supabase.from('client_payments').select('*').eq('project_id', projectId).is('deleted_at', null).order('sort'),
+      supabase.rpc('payment_summary', { p_project: projectId }),
+    ])
+    const rows = (data as ClientPayment[]) ?? []
+    setPayments(clientOnly ? rows.filter((p) => p.client_visible) : rows)
+    setSummary(((s as PaymentSummary[] | null) ?? [])[0] ?? null)
+  }, [projectId, clientOnly])
+  useEffect(() => { void reload() }, [reload])
+  return { payments, summary, reload }
+}
+
+export function paymentState(p: ClientPayment): 'pagado' | 'vencido' | 'pendiente' {
+  if (p.paid_at) return 'pagado'
+  const today = new Date().toLocaleDateString('sv-SE')
+  return p.due_date && p.due_date < today ? 'vencido' : 'pendiente'
+}
