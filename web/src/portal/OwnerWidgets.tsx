@@ -234,7 +234,7 @@ function TopicDialog({ projectId, projectName, issue, people, onClose, onChanged
   }, [onClose])
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label={issue.title} className="fixed inset-0 z-[55] flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="animate-rise flex max-h-[92dvh] w-full max-w-xl flex-col rounded-t-3xl bg-white shadow-xl sm:rounded-3xl">
+      <div onClick={(e) => e.stopPropagation()} className="animate-rise flex h-[94dvh] w-full max-w-3xl flex-col rounded-t-3xl bg-white shadow-xl sm:h-[90dvh] sm:rounded-3xl">
         <div className="flex items-start gap-3 border-b border-sand-100 px-5 pb-3 pt-4">
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-2 text-xs font-medium text-gable-700">
@@ -246,7 +246,7 @@ function TopicDialog({ projectId, projectName, issue, people, onClose, onChanged
           <button onClick={onClose} aria-label="Cerrar" className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xl text-gable-700 hover:bg-sand-100">×</button>
         </div>
         <div className="min-h-0 flex-1 px-3 pb-3 pt-2 sm:px-4">
-          <TopicConversation projectId={projectId} projectName={projectName} issue={issue} people={people} maxHeight="max-h-[60dvh]" onChanged={onChanged} />
+          <TopicConversation projectId={projectId} projectName={projectName} issue={issue} people={people} maxHeight="h-[calc(94dvh-17rem)] sm:h-[calc(90dvh-16rem)]" onChanged={onChanged} />
         </div>
       </div>
     </div>,
