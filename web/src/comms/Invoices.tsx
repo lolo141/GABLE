@@ -96,17 +96,17 @@ export function InvoiceList({ invoices, people, owner, canConfirm, canRemind, on
                 </div>
                 <span className="tabular shrink-0 text-right font-semibold">{formatEUR(p.total)}</span>
               </div>
-              <div className={`mt-2 flex flex-wrap gap-2 ${compact ? '' : 'pl-12'}`}>
-                {p.invoice_path && <button className="rounded-lg px-2.5 py-1 text-xs font-medium text-gable-800 ring-1 ring-sand-200 hover:bg-white" onClick={() => void openFile(p.invoice_path!, setLightbox)}>Ver factura</button>}
-                {p.paid_proof_path && <button className="rounded-lg px-2.5 py-1 text-xs font-medium text-gable-800 ring-1 ring-sand-200 hover:bg-white" onClick={() => void openFile(p.paid_proof_path!, setLightbox)}>Ver justificante</button>}
+              <div className={`mt-1.5 flex flex-wrap gap-x-4 gap-y-1 ${compact ? '' : 'pl-12'}`}>
+                {p.invoice_path && <button className="text-xs font-medium text-gable-800 underline-offset-2 hover:underline" onClick={() => void openFile(p.invoice_path!, setLightbox)}>Ver factura</button>}
+                {p.paid_proof_path && <button className="text-xs font-medium text-gable-800 underline-offset-2 hover:underline" onClick={() => void openFile(p.paid_proof_path!, setLightbox)}>Ver justificante</button>}
                 {owner && st === 'pendiente' && <button className="rounded-lg bg-gable-800 px-3 py-1 text-xs font-semibold text-white" onClick={() => setPaying(p)}>Ya la he pagado</button>}
                 {canRemind && st === 'pendiente' && (
-                  <button disabled={busy === p.id || reminded.has(p.id)} className="rounded-lg px-3 py-1 text-xs font-semibold text-clay-600 ring-1 ring-clay-500/40 hover:bg-clay-100/40 disabled:opacity-60" onClick={() => void remind(p)}>
+                  <button disabled={busy === p.id || reminded.has(p.id)} className="text-xs font-semibold text-clay-600 underline-offset-2 hover:underline disabled:opacity-60" onClick={() => void remind(p)}>
                     {reminded.has(p.id) ? 'Reclamado ✓' : '🔔 Reclamar pago'}
                   </button>
                 )}
                 {canConfirm && st !== 'pagada' && (
-                  <button disabled={busy === p.id} className={`rounded-lg px-3 py-1 text-xs font-semibold ${st === 'avisado' ? 'bg-emerald-600 text-white' : 'text-gable-800 ring-1 ring-sand-200'}`} onClick={() => void confirm(p)}>
+                  <button disabled={busy === p.id} className={`text-xs font-semibold underline-offset-2 hover:underline ${st === 'avisado' ? 'text-emerald-700' : 'text-gable-800'}`} onClick={() => void confirm(p)}>
                     {st === 'avisado' ? '✓ Confirmar pago' : 'Marcar como pagada'}
                   </button>
                 )}

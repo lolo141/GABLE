@@ -49,7 +49,7 @@ export function Widget({ title, action, children, className = '', bodyClassName 
   const t = tone ? TONE[tone] : null
   return (
     <section style={{ animationDelay: `${delay}ms` }} className={`animate-rise flex max-h-[70dvh] min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-sand-200 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] lg:h-full lg:max-h-none ${className}`}>
-      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3.5 sm:px-5">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-sand-100 px-4 py-3 sm:px-5">
         <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-gable-900">
           {t && <span className={`h-2 w-2 shrink-0 rounded-full ${t.bar}`} aria-hidden />}
           <span className="min-w-0 truncate">{title}</span>
@@ -64,8 +64,8 @@ export function Widget({ title, action, children, className = '', bodyClassName 
 /** Separador con título dentro de un bloque. */
 function SubHead({ children, extra, first }: { children: ReactNode; extra?: ReactNode; first?: boolean }) {
   return (
-    <div className={`flex items-baseline gap-2 ${first ? '' : 'mt-5 border-t border-sand-200 pt-4'}`}>
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-gable-700">{children}</h3>
+    <div className={`flex items-baseline gap-2 ${first ? '' : 'mt-4 border-t border-sand-100 pt-3'}`}>
+      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-gable-700/80">{children}</h3>
       {extra && <span className="ml-auto">{extra}</span>}
     </div>
   )
@@ -124,7 +124,7 @@ export function ProgressWidget({ project, milestones, progress, tasks = {}, titl
           })}
         </ol>
       ) : <p className="mt-3 text-gable-700">El equipo aún no ha publicado el plan de la obra.</p>}
-      {staff && ms.length > 0 && <p className="mt-3 text-xs text-gable-700/70">Toca una fase para marcar sus hitos y avanzar la obra.</p>}
+      {staff && ms.length > 0 && <p className="mt-2 text-[11px] text-gable-700/60">Toca una fase para marcar hitos</p>}
       {phase && (() => { const m = ms.find((x) => x.id === phase); return m ? <PhaseDialog milestone={m} tasks={tasks[m.id] ?? []} onClose={() => setPhase(null)} /> : null })()}
     </Widget>
   )
@@ -222,11 +222,11 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
     const fresh = ts !== 'cerrado' && last && last.author_id !== me
     return (
       <li key={d.id} className="flex items-center border-b border-sand-100 last:border-0">
-        <button className={`flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left transition hover:bg-sand-50 ${open ? 'bg-sand-50' : ''}`} onClick={() => setOpenId(d.id)} aria-haspopup="dialog">
-          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATE_STYLE[ts].dot}`} aria-label={topicLabel(d.kind, ts, true)} />
+        <button className={`flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left transition hover:bg-sand-50 ${open ? 'bg-sand-50' : ''}`} onClick={() => setOpenId(d.id)} aria-haspopup="dialog">
+          <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATE_STYLE[ts].dot}`} aria-label={topicLabel(d.kind, ts, true)} />
           <span className="min-w-0 flex-1">
             <span className={`block truncate font-medium ${ts === 'cerrado' ? 'text-gable-700' : 'text-gable-900'}`}>{d.title}</span>
-            <span className="block truncate text-sm text-gable-700">
+            <span className="block truncate text-xs text-gable-700">
               {topicState(d.status) === 'pendiente' && d.kind === 'decision' ? <span className="font-medium text-clay-600">{staff ? `Esperando a ${owner?.name.split(' ')[0] ?? 'el propietario'}` : 'Te toca decidir'} · </span> : null}
               {last ? <>{who}: {last.body ?? (last.photo_path ? '📷 Foto' : '📎 Adjunto')}</> : ts === 'pendiente' && d.kind === 'decision' ? (d.due_date ? `antes del ${formatDate(d.due_date, 'short')}` : 'Sin mensajes aún') : topicLabel(d.kind, ts, true)}
             </span>
@@ -236,7 +236,7 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
         </button>
         {staff && ts !== 'cerrado' && (
           <button disabled={confirming === d.id} onClick={() => void confirm(d.id)} title="Marcar como confirmado y cerrarlo"
-            className="mr-2 shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-600/30 hover:bg-emerald-50 disabled:opacity-50">✓ Confirmado</button>
+            aria-label="Confirmado" className="mr-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm text-gable-700/50 ring-1 ring-sand-200 transition hover:bg-emerald-600 hover:text-white hover:ring-emerald-600 disabled:opacity-50">✓</button>
         )}
       </li>
     )
@@ -245,7 +245,7 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
   return (
     <Widget delay={80} tone="decisiones" title={title} bodyClassName="flex flex-col !overflow-hidden"
       action={<span className="flex items-center gap-3">
-        <span className={`whitespace-nowrap text-sm font-medium ${pendingAll ? 'text-clay-600' : 'text-emerald-700'}`}>{pendingAll ? `${pendingAll} pendiente${pendingAll > 1 ? 's' : ''}` : 'Todo al día ✓'}</span>
+        {!pendingAll && <span className="whitespace-nowrap text-xs font-medium text-emerald-700">Todo al día ✓</span>}
         {staff && <button onClick={() => setCreating(true)} className="whitespace-nowrap rounded-lg bg-gable-800 px-2.5 py-1 text-xs font-semibold text-white hover:bg-gable-900">+ Nuevo tema</button>}
       </span>}>
       {topics.length > 0 && (
@@ -262,9 +262,9 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
         )}
         {groups.map((g) => (
           <section key={g.key} className="mt-3 overflow-hidden rounded-lg border border-sand-200 first:mt-2">
-            <h3 className="flex items-center gap-2 border-b border-sand-200 bg-sand-50 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-gable-800">
+            <h3 className="flex items-center gap-2 border-b border-sand-100 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-gable-700">
               <span aria-hidden>{g.icon}</span>{g.name}
-              <span className="ml-auto rounded-full bg-white px-1.5 text-[11px] font-medium normal-case tracking-normal text-gable-700 ring-1 ring-sand-200">{g.items.length}</span>
+              <span className="ml-auto text-[11px] font-medium normal-case tracking-normal text-gable-700/60">{g.items.length}</span>
             </h3>
             <ul>{g.items.map(row)}</ul>
           </section>
@@ -336,15 +336,13 @@ export function PaymentsWidget({ projectId, title = 'Pagos y facturas', staff = 
   }
   return (
     <Widget delay={160} tone="pagos" title={title} action={<span className="flex items-center gap-3">
-      {inv && inv.pending_count > 0
-        ? <span className="whitespace-nowrap rounded-full bg-clay-500 px-2.5 py-0.5 text-sm font-semibold text-white">{inv.pending_count} por abonar</span>
-        : <span className="text-sm text-gable-700">IVA incluido</span>}
+      <span className="text-xs text-gable-700/70">IVA incluido</span>
       {staff && <button onClick={() => setUploading(true)} className="whitespace-nowrap rounded-lg bg-gable-800 px-2.5 py-1 text-xs font-semibold text-white hover:bg-gable-900">+ Subir factura</button>}
     </span>}>
       {uploading && createPortal(<UploadInvoiceDialog projectId={projectId} onClose={() => setUploading(false)} onDone={() => { setUploading(false); void reloadInvoices() }} />, document.body)}
       {invoices && invoices.length > 0 && (
         <div className="mb-1">
-          <SubHead first extra={inv && Number(inv.pending_total) > 0 ? <span className="text-sm font-semibold text-clay-600">Por abonar: {formatEUR(inv.pending_total)}</span> : undefined}>🧾 Facturas de obra</SubHead>
+          <SubHead first extra={inv && Number(inv.pending_total) > 0 ? <span className="text-xs font-semibold text-clay-600">Por abonar {formatEUR(inv.pending_total)}</span> : undefined}>Facturas de obra</SubHead>
           <div className="mt-2" />
           <InvoiceList invoices={showPaidInvoices ? invoices : invoices.filter((i) => !i.paid_at)} people={people} owner={!staff} canConfirm={staff} canRemind={staff} compact onChanged={() => void reloadInvoices()} />
           {invoices.some((i) => i.paid_at) && (
@@ -356,24 +354,24 @@ export function PaymentsWidget({ projectId, title = 'Pagos y facturas', staff = 
       )}
       {payments.length === 0 ? <p className="text-gable-700">Cuando el equipo publique el calendario de pagos, lo verás aquí con sus facturas.</p> : (
         <>
-          <SubHead first={!(invoices && invoices.length > 0)}>📅 Plazos del contrato</SubHead>
-          <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-2xl bg-sky-50 p-3"><p className="text-xs text-gable-700">Pagado</p><p className="tabular mt-0.5 text-[13px] font-semibold sm:text-base">{formatEUR(summary?.paid)}</p></div>
-            <div className="rounded-2xl bg-sand-100 p-3"><p className="text-xs text-gable-700">Pendiente</p><p className="tabular mt-0.5 text-[13px] font-semibold sm:text-base">{formatEUR(summary?.pending)}</p></div>
-            <div className={`rounded-2xl p-3 ${Number(summary?.overdue) > 0 ? 'bg-clay-100' : 'bg-sand-100'}`}>
-              <p className="text-xs text-gable-700">{Number(summary?.overdue) > 0 ? 'Vencido' : 'Próximo pago'}</p>
-              <p className="tabular mt-0.5 text-[13px] font-semibold sm:text-base">{Number(summary?.overdue) > 0 ? formatEUR(summary?.overdue) : formatDate(summary?.next_due_date, 'short')}</p>
+          <SubHead first={!(invoices && invoices.length > 0)}>Plazos del contrato</SubHead>
+          <div className="mt-2 grid grid-cols-3 divide-x divide-sand-200">
+            <div className="pr-3"><p className="text-xs text-gable-700">Pagado</p><p className="tabular mt-0.5 font-semibold">{formatEUR(summary?.paid)}</p></div>
+            <div className="px-3"><p className="text-xs text-gable-700">Pendiente</p><p className="tabular mt-0.5 font-semibold">{formatEUR(summary?.pending)}</p></div>
+            <div className="pl-3">
+              <p className={`text-xs ${Number(summary?.overdue) > 0 ? 'text-clay-600' : 'text-gable-700'}`}>{Number(summary?.overdue) > 0 ? 'Vencido' : 'Próximo pago'}</p>
+              <p className="tabular mt-0.5 font-semibold">{Number(summary?.overdue) > 0 ? formatEUR(summary?.overdue) : formatDate(summary?.next_due_date, 'short')}</p>
             </div>
           </div>
-          <div className="mt-3 h-2.5 rounded-full bg-sand-200"><div className="animate-grow h-2.5 rounded-full bg-sky-500" style={{ width: `${paidPct}%` }} /></div>
+          <div className="mt-3 h-1.5 rounded-full bg-sand-200"><div className="animate-grow h-1.5 rounded-full bg-sky-500" style={{ width: `${paidPct}%` }} /></div>
           <p className="mt-1 text-xs text-gable-700">{staff ? 'Ha pagado' : 'Has pagado'} el {formatPct(Math.round(paidPct))} de {formatEUR(summary?.contract_total)}</p>
 
-          <ul className="mt-4 space-y-2">
+          <ul className="mt-3">
             {list.map((p, k) => {
               const st = paymentState(p)
               return (
-                <li key={p.id} style={{ animationDelay: `${k * 50}ms` }} className={`animate-rise flex items-start gap-3 rounded-2xl px-3 py-2.5 ${st === 'pagado' ? 'bg-gable-50' : st === 'vencido' ? 'bg-clay-100' : 'bg-sand-50 ring-1 ring-sand-200'}`}>
-                  <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${st === 'pagado' ? 'bg-gable-700' : st === 'vencido' ? 'bg-clay-500' : 'bg-sand-200 ring-1 ring-gable-700/30'}`} />
+                <li key={p.id} style={{ animationDelay: `${k * 50}ms` }} className={`animate-rise flex items-start gap-3 border-b border-sand-100 py-2.5 last:border-0 ${st === 'pagado' ? 'opacity-70' : ''}`}>
+                  <span className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${st === 'pagado' ? 'bg-gable-700' : st === 'vencido' ? 'bg-clay-500' : 'bg-sand-200 ring-1 ring-gable-700/30'}`} />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium leading-snug">{p.concept}</span>
                     <span className={`block text-xs ${st === 'vencido' ? 'font-medium text-clay-600' : 'text-gable-700'}`}>
@@ -383,7 +381,7 @@ export function PaymentsWidget({ projectId, title = 'Pagos y facturas', staff = 
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <span className="tabular text-sm font-semibold">{formatEUR(p.total)}</span>
-                    {p.invoice_path && <button className="rounded-md px-2 py-0.5 text-xs font-medium text-gable-800 ring-1 ring-sand-200" onClick={() => void openInvoice(p.invoice_path!)}>Ver factura</button>}
+                    {p.invoice_path && <button className="text-xs font-medium text-gable-800 underline-offset-2 hover:underline" onClick={() => void openInvoice(p.invoice_path!)}>Ver factura</button>}
                   </span>
                 </li>
               )
@@ -447,7 +445,7 @@ export function WeekWidget({ projectId, people, title = 'Esta semana' }: { proje
         <button aria-label="Semana siguiente" disabled={offset >= 0} className="h-9 w-9 rounded-full bg-white ring-1 ring-sand-200 disabled:opacity-30" onClick={() => setOffset(offset + 1)}>›</button>
       </span>}>
       <p className="-mt-1 text-sm text-gable-700">{shortDay.format(from)} – {shortDay.format(new Date(to.getTime() - DAY))}</p>
-      <SubHead>📝 Resumen de la semana</SubHead>
+      <SubHead>Resumen de la semana</SubHead>
       {update ? (
         <>
           <ul className="mt-3 space-y-2.5">
