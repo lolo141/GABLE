@@ -1,13 +1,14 @@
+import { createPortal } from 'react-dom'
 import { useClientBudget } from '../pro/budget/data'
 import { InvoiceList, useInvoices } from '../comms/Invoices'
 import { useProjectPeople } from '../lib/profiles'
-import { defaultState, matchState, StateTabs, topicState, type StateFilter } from '../comms/status'
-import { groupByZone, useZones, ZoneHeader } from '../comms/zones'
+import { defaultState, matchState, STATE_STYLE, stateLabel as topicLabel, topicState, type StateFilter } from '../comms/status'
+import { groupByZone, useZones } from '../comms/zones'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
-import { paymentState, ROLE_SHORT, usePayments } from '../comms/data'
-import { TopicBubble, TopicConversation, useLastComments } from '../comms/Topic'
+import { KIND_LABEL, paymentState, usePayments } from '../comms/data'
+import { TopicConversation, useLastComments } from '../comms/Topic'
 import { Lightbox, MediaImage } from '../components/MediaImage'
 import { parse, phaseState, stateLabel } from '../components/PhaseTimeline'
 import { formatDate, formatEUR, formatPct } from '../lib/format'
@@ -33,14 +34,14 @@ function useCountUp(target: number, ms = 900) {
 const todayTs = () => parse(new Date().toLocaleDateString('sv-SE'))
 const DAY = 86400000
 
-export function Widget({ title, action, children, className = '', delay = 0 }: { title: string; action?: ReactNode; children: ReactNode; className?: string; delay?: number }) {
+export function Widget({ title, action, children, className = '', bodyClassName = '', delay = 0 }: { title: string; action?: ReactNode; children: ReactNode; className?: string; bodyClassName?: string; delay?: number }) {
   return (
     <section style={{ animationDelay: `${delay}ms` }} className={`animate-rise flex min-w-0 flex-col rounded-3xl bg-white p-5 shadow-sm ring-1 ring-sand-200 transition hover:shadow-md sm:p-6 ${className}`}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="font-display text-xl font-semibold">{title}</h2>
         {action}
       </div>
-      <div className="mt-4 min-h-0 flex-1">{children}</div>
+      <div className={`mt-4 min-h-0 flex-1 ${bodyClassName}`}>{children}</div>
     </section>
   )
 }
@@ -116,6 +117,7 @@ export function ProgressWidget({ project, milestones, progress, tasks = {} }: { 
 }
 
 // ---------------------------------------------------------------- Decisiones y conversaciones
+/** Bloque compacto: misma altura que «Progreso», lista con scroll dentro y cada tema se despliega en su sitio. */
 export function DecisionsWidget({ projectId, projectName, topics, people, onChanged }: {
   projectId: string; projectName: string; topics: Issue[]; people: Record<string, Person>; onChanged: () => void
 }) {
@@ -123,62 +125,107 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
   const info = useLastComments(projectId, [topics])
   const [openId, setOpenId] = useState<string | null>(null)
   const pendingAll = topics.filter((d) => topicState(d.status) === 'pendiente').length
-  const team = Object.values(people).filter((p) => p.role === 'director' || p.role === 'jefe_obra')
   const { zones } = useZones(projectId)
-  const [zoneFilter, setZoneFilter] = useState<string | null>(null)
   const [state, setState] = useState<StateFilter | null>(null)
   const st = state ?? defaultState(topics)
   const rank = (d: Issue) => ({ pendiente: 0, en_marcha: 1, cerrado: 2 })[topicState(d.status)] * 10 + (d.kind === 'decision' ? 0 : 1)
   const visible = topics.filter(matchState(st)).sort((x, y) => rank(x) - rank(y) || (x.due_date ?? '9999').localeCompare(y.due_date ?? '9999'))
   const groups = groupByZone(visible, zones)
-  const shown = zoneFilter ? groups.filter((g) => g.key === zoneFilter) : groups
+  const openTopic = topics.find((t) => t.id === openId) ?? null
+  const n = { pendiente: 0, en_marcha: 0, cerrado: 0 }
+  for (const t of topics) n[topicState(t.status)]++
 
-  const item = (d: Issue) => (
-    <li key={d.id}>
-      <button className="block w-full" onClick={() => setOpenId(openId === d.id ? null : d.id)} aria-expanded={openId === d.id}>
-        <TopicBubble issue={d} people={people} info={info[d.id]} me={me} active={openId === d.id} owner />
-      </button>
-      {openId === d.id && (
-        <div className="mt-2 sm:ml-11">
-          <TopicConversation projectId={projectId} projectName={projectName} issue={d} people={people} maxHeight="max-h-96" onChanged={onChanged} />
-        </div>
-      )}
-    </li>
-  )
-  const chip = (key: string | null, label: string, n?: number) => (
-    <button key={key ?? 'all'} onClick={() => setZoneFilter(key)} aria-pressed={zoneFilter === key}
-      className={`min-h-9 shrink-0 rounded-full px-3 text-sm font-medium transition ${zoneFilter === key ? 'bg-gable-800 text-white' : 'bg-white text-gable-800 ring-1 ring-sand-200 hover:bg-sand-50'}`}>
-      {label}{n != null && <span className="ml-1 opacity-70">{n}</span>}
+  const tab = (v: StateFilter, label: string, count: number) => (
+    <button key={v} onClick={() => { setState(v); setOpenId(null) }} aria-pressed={st === v}
+      className={`shrink-0 border-b-2 pb-1.5 text-sm transition ${st === v ? 'border-gable-900 font-semibold text-gable-900' : 'border-transparent text-gable-700 hover:text-gable-900'}`}>
+      {label} <span className="tabular opacity-60">{count}</span>
     </button>
   )
 
+  const row = (d: Issue) => {
+    const open = openId === d.id
+    const ts = topicState(d.status)
+    const last = info[d.id]?.last
+    const who = last ? (last.author_id === me ? 'Tú' : people[last.author_id]?.name.split(' ')[0]) : null
+    const fresh = ts !== 'cerrado' && last && last.author_id !== me
+    return (
+      <li key={d.id} className="border-b border-sand-100 last:border-0">
+        <button className={`flex w-full items-center gap-3 rounded-xl py-3 text-left transition hover:bg-sand-50 ${open ? 'bg-sand-50' : ''}`} onClick={() => setOpenId(d.id)} aria-haspopup="dialog">
+          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATE_STYLE[ts].dot}`} aria-label={topicLabel(d.kind, ts, true)} />
+          <span className="min-w-0 flex-1">
+            <span className={`block truncate font-medium ${ts === 'cerrado' ? 'text-gable-700' : 'text-gable-900'}`}>{d.title}</span>
+            <span className="block truncate text-sm text-gable-700">
+              {ts === 'pendiente' && d.kind === 'decision' ? <span className="font-medium text-clay-600">Te toca decidir · </span> : null}
+              {last ? <>{who}: {last.body ?? (last.photo_path ? '📷 Foto' : '📎 Adjunto')}</> : ts === 'pendiente' && d.kind === 'decision' ? (d.due_date ? `antes del ${formatDate(d.due_date, 'short')}` : 'Sin mensajes aún') : topicLabel(d.kind, ts, true)}
+            </span>
+          </span>
+          {fresh && <span className="h-2 w-2 shrink-0 rounded-full bg-clay-500" aria-label="Mensaje nuevo" />}
+          <span className="shrink-0 text-gable-700/60" aria-hidden>›</span>
+        </button>
+      </li>
+    )
+  }
+
   return (
-    <Widget delay={80} title="Decisiones y conversaciones" action={<span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-semibold ${pendingAll ? 'bg-clay-500 text-white' : 'bg-emerald-100 text-emerald-800'}`}>{pendingAll ? `${pendingAll} pendiente${pendingAll > 1 ? 's' : ''}` : 'Todo al día ✓'}</span>}>
-      {team.length > 0 && <p className="-mt-2 mb-3 text-sm text-gable-700">Por estancias. Cada tema tiene su chat con {team.map((p) => `${p.name.split(' ')[0]} (${ROLE_SHORT[p.role].toLowerCase()})`).join(' y ')}.</p>}
-      {topics.length > 0 && <div className="mb-3"><StateTabs items={topics} value={st} onChange={(v) => { setState(v); setZoneFilter(null) }} owner /></div>}
-      {groups.length > 1 && (
-        <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Filtrar por estancia">
-          {chip(null, 'Todas')}
-          {groups.map((g) => chip(g.key, `${g.icon} ${g.name}`, g.items.length))}
+    <Widget delay={80} title="Decisiones y conversaciones" className="max-h-[32rem] lg:h-0 lg:max-h-none lg:min-h-full" bodyClassName="flex flex-col"
+      action={<span className={`whitespace-nowrap text-sm font-medium ${pendingAll ? 'text-clay-600' : 'text-emerald-700'}`}>{pendingAll ? `${pendingAll} pendiente${pendingAll > 1 ? 's' : ''}` : 'Todo al día ✓'}</span>}>
+      {topics.length > 0 && (
+        <div className="-mt-1 flex gap-5 overflow-x-auto border-b border-sand-100" role="group" aria-label="Filtrar por estado">
+          {tab('pendiente', 'Pendientes', n.pendiente)}
+          {tab('en_marcha', 'En marcha', n.en_marcha)}
+          {tab('cerrado', 'Cerrados', n.cerrado)}
+          {tab('todos', 'Todos', topics.length)}
         </div>
       )}
-      {visible.length === 0 && (
-        <p className="rounded-2xl bg-gable-50 p-4 text-gable-800">
-          {st === 'pendiente' ? 'No tienes nada pendiente. Cuando el equipo necesite que elijas algo, aparecerá aquí.' : st === 'en_marcha' ? 'No hay ninguna conversación en marcha.' : st === 'cerrado' ? 'Todavía no se ha cerrado ningún tema.' : 'Aún no hay temas.'}
-        </p>
-      )}
-      <div className="space-y-5">
-        {shown.map((g) => {
-          const pending = g.items.filter((d) => d.status === 'abierta').length
-          return (
-            <section key={g.key} className="animate-rise rounded-3xl bg-sand-50/70 p-3 ring-1 ring-sand-200/70">
-              <ZoneHeader group={g} extra={pending > 0 ? <span className="ml-auto text-xs font-semibold text-clay-600">{pending} pendiente{pending > 1 ? 's' : ''}</span> : undefined} />
-              <ul className="mt-3 space-y-3">{g.items.map(item)}</ul>
-            </section>
-          )
-        })}
+      <div className="-mr-2 mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-2" data-testid="decisions-scroll">
+        {visible.length === 0 && (
+          <p className="py-6 text-center text-sm text-gable-700">
+            {st === 'pendiente' ? 'Nada pendiente. Cuando el equipo necesite que elijas algo, aparecerá aquí.' : st === 'en_marcha' ? 'Ninguna conversación en marcha.' : st === 'cerrado' ? 'Aún no se ha cerrado ningún tema.' : 'Aún no hay temas.'}
+          </p>
+        )}
+        {groups.map((g) => (
+          <section key={g.key} className="pt-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-gable-700/80">{g.icon} {g.name}</h3>
+            <ul>{g.items.map(row)}</ul>
+          </section>
+        ))}
       </div>
+      {openTopic && <TopicDialog projectId={projectId} projectName={projectName} issue={openTopic} people={people} onClose={() => setOpenId(null)} onChanged={onChanged} />}
     </Widget>
+  )
+}
+
+/** Conversación de un tema en una ventana encima: fotos, adjuntos y enlaces. */
+function TopicDialog({ projectId, projectName, issue, people, onClose, onChanged }: {
+  projectId: string; projectName: string; issue: Issue; people: Record<string, Person>; onClose: () => void; onChanged: () => void
+}) {
+  const ts = topicState(issue.status)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev }
+  }, [onClose])
+  return createPortal(
+    <div role="dialog" aria-modal="true" aria-label={issue.title} className="fixed inset-0 z-[55] flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="animate-rise flex max-h-[92dvh] w-full max-w-xl flex-col rounded-t-3xl bg-white shadow-xl sm:rounded-3xl">
+        <div className="flex items-start gap-3 border-b border-sand-100 px-5 pb-3 pt-4">
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-2 text-xs font-medium text-gable-700">
+              <span className={`h-2 w-2 rounded-full ${STATE_STYLE[ts].dot}`} aria-hidden />
+              {KIND_LABEL[issue.kind]} · {topicLabel(issue.kind, ts, true)}
+            </p>
+            <h3 className="mt-0.5 font-display text-lg font-semibold leading-snug">{issue.title}</h3>
+          </div>
+          <button onClick={onClose} aria-label="Cerrar" className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xl text-gable-700 hover:bg-sand-100">×</button>
+        </div>
+        <div className="min-h-0 flex-1 px-3 pb-3 pt-2 sm:px-4">
+          <TopicConversation projectId={projectId} projectName={projectName} issue={issue} people={people} maxHeight="max-h-[60dvh]" onChanged={onChanged} />
+        </div>
+      </div>
+    </div>,
+    document.body,
   )
 }
 
