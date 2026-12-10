@@ -158,7 +158,7 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
     const fresh = ts !== 'cerrado' && last && last.author_id !== me
     return (
       <li key={d.id} className="border-b border-sand-100 last:border-0">
-        <button className={`flex w-full items-center gap-3 rounded-xl py-3 text-left transition hover:bg-sand-50 ${open ? 'bg-sand-50' : ''}`} onClick={() => setOpenId(d.id)} aria-haspopup="dialog">
+        <button className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-sand-50 ${open ? 'bg-sand-50' : ''}`} onClick={() => setOpenId(d.id)} aria-haspopup="dialog">
           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${STATE_STYLE[ts].dot}`} aria-label={topicLabel(d.kind, ts, true)} />
           <span className="min-w-0 flex-1">
             <span className={`block truncate font-medium ${ts === 'cerrado' ? 'text-gable-700' : 'text-gable-900'}`}>{d.title}</span>
@@ -190,8 +190,11 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
           </p>
         )}
         {groups.map((g) => (
-          <section key={g.key} className="pt-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-gable-700/80">{g.icon} {g.name}</h3>
+          <section key={g.key} className="mt-3 overflow-hidden rounded-lg border border-sand-200 first:mt-2">
+            <h3 className="flex items-center gap-2 border-b border-sand-200 bg-sand-50 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-gable-800">
+              <span aria-hidden>{g.icon}</span>{g.name}
+              <span className="ml-auto rounded-full bg-white px-1.5 text-[11px] font-medium normal-case tracking-normal text-gable-700 ring-1 ring-sand-200">{g.items.length}</span>
+            </h3>
             <ul>{g.items.map(row)}</ul>
           </section>
         ))}
