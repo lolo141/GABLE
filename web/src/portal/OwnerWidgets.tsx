@@ -46,16 +46,15 @@ const TONE: Record<WidgetTone, { bar: string; head: string; icon: string; emoji:
 export function Widget({ title, action, children, className = '', bodyClassName = '', delay = 0, tone }: { title: string; action?: ReactNode; children: ReactNode; className?: string; bodyClassName?: string; delay?: number; tone?: WidgetTone }) {
   const t = tone ? TONE[tone] : null
   return (
-    <section style={{ animationDelay: `${delay}ms` }} className={`animate-rise flex max-h-[70dvh] min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-sand-200 lg:h-full lg:max-h-none ${className}`}>
-      {t && <div className={`h-1 shrink-0 ${t.bar}`} aria-hidden />}
-      <div className={`flex shrink-0 items-center justify-between gap-3 border-b border-sand-100 px-4 py-2.5 sm:px-5 ${t?.head ?? ''}`}>
-        <h2 className="flex min-w-0 items-center gap-2 font-display text-base font-semibold sm:text-lg">
-          {t && <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs ${t.icon}`} aria-hidden>{t.emoji}</span>}
-          <span className="min-w-0 leading-tight">{title}</span>
+    <section style={{ animationDelay: `${delay}ms` }} className={`animate-rise flex max-h-[70dvh] min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-sand-200 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] lg:h-full lg:max-h-none ${className}`}>
+      <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3.5 sm:px-5">
+        <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-gable-900">
+          {t && <span className={`h-2 w-2 shrink-0 rounded-full ${t.bar}`} aria-hidden />}
+          <span className="min-w-0 truncate">{title}</span>
         </h2>
-        {action}
+        <div className="text-xs">{action}</div>
       </div>
-      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-3 sm:px-5 ${bodyClassName}`}>{children}</div>
+      <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-3 text-sm sm:px-5 ${bodyClassName}`}>{children}</div>
     </section>
   )
 }
@@ -85,7 +84,7 @@ export function ProgressWidget({ project, milestones, progress, tasks = {}, titl
   return (
     <Widget title={title} delay={0} tone="progreso">
       <div className="flex items-end justify-between gap-3">
-        <p className="font-display text-4xl font-semibold leading-none tabular">{progress === null ? '—' : formatPct(Math.round(shown))}</p>
+        <p className="text-4xl font-semibold leading-none tracking-tight tabular">{progress === null ? '—' : formatPct(Math.round(shown))}</p>
         <p className="text-right text-sm text-gable-700">
           Fin estimado<br /><strong className="text-gable-900">{formatDate(project.planned_end_date)}</strong>
         </p>

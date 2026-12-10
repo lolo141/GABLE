@@ -51,9 +51,9 @@ export default function PortalProject() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-widest text-gable-700/70">{[project.city, t(`enums.project_type.${project.type}`)].filter(Boolean).join(' · ')}</p>
-          <h1 className="mt-1 font-display text-2xl font-semibold leading-tight sm:text-3xl">{project.name}</h1>
-          {project.current_phase && <p className="mt-0.5 text-sm text-gable-700">Ahora: <strong className="text-gable-900">{project.current_phase}</strong></p>}
+          <p className="text-xs text-gable-700/70">{[project.city, t(`enums.project_type.${project.type}`)].filter(Boolean).join(' · ')}</p>
+          <h1 className="mt-1 text-xl font-semibold leading-tight tracking-tight sm:text-2xl">{project.name}</h1>
+          {project.current_phase && <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-sand-200 bg-white px-2.5 py-0.5 text-xs text-gable-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />Ahora: <strong className="font-medium text-gable-900">{project.current_phase}</strong></p>}
         </div>
         {team.length > 0 && (
           <div className="flex items-center gap-2">
@@ -65,7 +65,7 @@ export default function PortalProject() {
 
       {brand?.welcome && <p className="mt-3 max-w-3xl whitespace-pre-line rounded-2xl bg-white px-4 py-2.5 text-sm text-gable-800 shadow-sm ring-1 ring-sand-200">{brand.welcome}</p>}
 
-      <div ref={gridRef} style={gridH ? { height: gridH } : undefined} className="mt-4 grid grid-cols-1 gap-4 lg:auto-rows-[minmax(0,1fr)] lg:grid-cols-2">
+      <div ref={gridRef} style={gridH ? { height: gridH } : undefined} className="mt-5 grid grid-cols-1 gap-4 lg:auto-rows-[minmax(0,1fr)] lg:grid-cols-2">
         {ownerBlocks(brand).filter((b) => b.visible).map((b) => {
           if (b.key === 'progreso') return <ProgressWidget key={b.key} title={b.title} project={project} milestones={milestones ?? []} progress={progress} tasks={tasks} />
           if (b.key === 'decisiones') {
