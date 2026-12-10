@@ -1,0 +1,106 @@
+{
+  "app": { "name": "Gable", "tagline": "Toda tu obra en un solo sitio" },
+  "common": {
+    "save": "Guardar", "cancel": "Cancelar", "loading": "Cargando…", "back": "Volver",
+    "error": "Algo ha fallado. Inténtalo de nuevo.", "signOut": "Cerrar sesión", "email": "Email",
+    "password": "Contraseña", "name": "Nombre", "phone": "Teléfono móvil", "optional": "opcional",
+    "notSet": "Sin definir"
+  },
+  "auth": {
+    "loginTitle": "Entra en Gable",
+    "loginSubtitle": "Para estudios de arquitectura y constructoras",
+    "login": "Entrar",
+    "magicLinkInstead": "Prefiero recibir un enlace por email",
+    "passwordInstead": "Prefiero usar contraseña",
+    "sendLink": "Enviarme el enlace",
+    "linkSent": "Te hemos enviado un enlace a {{email}}. Ábrelo desde este dispositivo para entrar.",
+    "noAccount": "¿Todavía no usas Gable?",
+    "register": "Crear cuenta",
+    "haveAccount": "¿Ya tienes cuenta?",
+    "registerTitle": "Crea la cuenta de tu estudio o constructora",
+    "fullName": "Tu nombre y apellidos",
+    "orgName": "Nombre del estudio o constructora",
+    "orgTaxId": "CIF",
+    "checkEmail": "Revisa tu email para confirmar la cuenta y después entra.",
+    "invalidCredentials": "Email o contraseña incorrectos.",
+    "clientAccessTitle": "Accede a tu obra",
+    "clientAccessSubtitle": "Te enviamos un enlace de acceso. Sin contraseñas.",
+    "clientAccessLink": "¿Eres cliente? Accede a tu obra"
+  },
+  "pro": {
+    "nav": { "projects": "Obras", "newProject": "Nueva obra", "organization": "Organización", "profile": "Mi perfil" },
+    "dashboard": {
+      "title": "Tus obras",
+      "empty": "Todavía no tienes obras. Crea la primera para empezar.",
+      "progress": "Avance",
+      "openIssues": "Incidencias abiertas",
+      "nextCertification": "Próxima certificación",
+      "comingSoon": "Disponible en la fase (c)",
+      "amount": "Importe",
+      "end": "Fin previsto",
+      "filterAll": "Todas"
+    },
+    "newProject": {
+      "title": "Nueva obra",
+      "name": "Nombre de la obra",
+      "namePlaceholder": "Reforma vivienda calle Mayor 12",
+      "type": "Tipo de obra",
+      "organization": "Organización",
+      "myRole": "Tu papel en esta obra",
+      "address": "Dirección",
+      "city": "Municipio",
+      "province": "Provincia",
+      "startDate": "Fecha de inicio",
+      "plannedEnd": "Fin previsto",
+      "contractAmount": "Importe de contrato (€, sin IVA)",
+      "client": "Cliente (opcional)",
+      "clientHelp": "Le enviaremos un enlace para acceder a su portal. No verá nada hasta que tú lo decidas.",
+      "clientName": "Nombre del cliente",
+      "clientEmail": "Email del cliente",
+      "clientPhone": "Móvil del cliente",
+      "create": "Crear obra",
+      "needOrg": "Primero necesitas una organización."
+    },
+    "project": {
+      "tabs": { "summary": "Resumen", "team": "Equipo", "clientView": "Ver como cliente" },
+      "phase": "Fase actual", "nextMilestone": "Próximo hito", "dates": "Plazo", "amount": "Importe de contrato",
+      "retention": "Retención", "vat": "IVA", "status": "Estado", "edit": "Editar datos",
+      "modulesSoon": "Presupuesto, avance, certificaciones, fotos, diario, incidencias y documentos llegarán en las próximas fases."
+    },
+    "team": {
+      "title": "Equipo de la obra",
+      "invite": "Invitar",
+      "inviteTitle": "Invitar a la obra",
+      "role": "Rol",
+      "pending": "Invitaciones pendientes",
+      "invitedOn": "Invitado el {{date}}",
+      "resend": "Reenviar enlace",
+      "remove": "Quitar",
+      "sent": "Invitación enviada a {{email}}.",
+      "onlyDirector": "Solo la dirección facultativa puede invitar o quitar miembros.",
+      "externalOrg": "De otra organización"
+    },
+    "org": { "title": "Tu organización", "members": "Miembros", "defaults": "Valores por defecto", "createTitle": "Crea tu organización", "create": "Crear organización" },
+    "profile": { "title": "Mi perfil", "saved": "Guardado." }
+  },
+  "portal": {
+    "myProjects": "Tus obras",
+    "noProjects": "Todavía no tienes ninguna obra asignada. Si te han invitado, abre el enlace del último email.",
+    "progress": "Avance de la obra",
+    "currentPhase": "Fase actual",
+    "nextMilestone": "Próximo hito",
+    "estimatedEnd": "Fin estimado",
+    "yourTeam": "Tu equipo",
+    "latestNews": "Últimas novedades",
+    "noNews": "Cuando tu equipo comparta fotos y novedades, aparecerán aquí.",
+    "nav": { "home": "Inicio", "news": "Novedades", "photos": "Fotos", "money": "Dinero" },
+    "soon": "Muy pronto",
+    "preview": "Estás viendo el portal como lo ve el cliente."
+  },
+  "enums": {
+    "project_role": { "director": "Dirección facultativa", "jefe_obra": "Jefe de obra", "colaborador": "Colaborador", "cliente": "Cliente", "subcontrata": "Subcontrata" },
+    "project_type": { "reforma": "Reforma", "obra_nueva": "Obra nueva", "rehabilitacion": "Rehabilitación", "otra": "Otra" },
+    "project_status": { "planificada": "Planificada", "en_curso": "En curso", "pausada": "Pausada", "finalizada": "Finalizada", "archivada": "Archivada" },
+    "org_role": { "owner": "Propietario", "admin": "Administrador", "member": "Miembro" }
+  }
+}
