@@ -66,3 +66,89 @@ export interface Invitation {
   created_at: string
   accepted_at: string | null
 }
+
+export type IssueKind = 'incidencia' | 'decision'
+export type IssueStatus = 'abierta' | 'en_curso' | 'resuelta' | 'cerrada'
+export type IssuePriority = 'baja' | 'media' | 'alta' | 'urgente'
+export type ChatKind = 'texto' | 'foto' | 'enlace' | 'hito' | 'incidencia' | 'sistema'
+export type DocumentCategory = 'plano' | 'plan_obra' | 'licencia' | 'contrato' | 'memoria' | 'otro'
+
+export interface Milestone {
+  id: string
+  project_id: string
+  name: string
+  description: string | null
+  start_date: string
+  end_date: string
+  progress_pct: string
+  weight: string
+  sort: number
+  client_visible: boolean
+}
+
+export interface Issue {
+  id: string
+  project_id: string
+  number: number
+  kind: IssueKind
+  title: string
+  description: string | null
+  priority: IssuePriority
+  status: IssueStatus
+  assignee_id: string | null
+  due_date: string | null
+  milestone_id: string | null
+  photo_path: string | null
+  client_visible: boolean
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface IssueComment {
+  id: string
+  issue_id: string
+  project_id: string
+  author_id: string
+  body: string | null
+  photo_path: string | null
+  created_at: string
+}
+
+export interface ChatMessage {
+  id: string
+  project_id: string
+  author_id: string | null
+  kind: ChatKind
+  body: string | null
+  photo_path: string | null
+  link_url: string | null
+  milestone_id: string | null
+  issue_id: string | null
+  channel: 'app' | 'whatsapp'
+  created_at: string
+}
+
+export interface DocumentVersion {
+  id: string
+  document_id: string
+  version_no: number
+  storage_path: string
+  file_name: string
+  mime_type: string | null
+  size_bytes: number | null
+  notes: string | null
+  uploaded_by: string | null
+  created_at: string
+}
+
+export interface ProjectDocument {
+  id: string
+  project_id: string
+  category: DocumentCategory
+  title: string
+  client_visible: boolean
+  current_version_id: string | null
+  updated_at: string
+  document_versions?: DocumentVersion[]
+}

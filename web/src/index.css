@@ -19,3 +19,10 @@
 html { -webkit-tap-highlight-color: transparent; }
 body { @apply bg-sand-100 text-gable-900 antialiased; }
 .tabular { font-variant-numeric: tabular-nums; }
+
+/* Fondo del chat: papel claro con trama suave, como un grupo de mensajería. */
+.chat-bg {
+  background-color: #EFEAE0;
+  background-image: radial-gradient(rgba(31, 58, 54, 0.06) 1px, transparent 1px);
+  background-size: 14px 14px;
+}

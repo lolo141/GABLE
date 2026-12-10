@@ -70,3 +70,42 @@ insert into public.zones (project_id, name, sort)
 select 'c0000000-0000-4000-8000-000000000002'::uuid, z, ord::int
 from unnest(array['Cimentación', 'Planta baja', 'Planta primera', 'Cubierta', 'Fachadas',
                   'Parcela y urbanización']) with ordinality as t(z, ord);
+
+-- ---------------------------------------------------------------------------
+-- Comunicación: fases, hilos (incidencias y decisiones) y chat de ejemplo.
+-- ---------------------------------------------------------------------------
+insert into public.milestones (project_id, sort, name, start_date, end_date, progress_pct, weight) values
+  ('c0000000-0000-4000-8000-000000000001', 0, 'Demoliciones y desescombro', '2026-10-05', '2026-10-23', 100, 8),
+  ('c0000000-0000-4000-8000-000000000001', 1, 'Instalaciones de fontanería y electricidad', '2026-10-19', '2026-12-11', 85, 20),
+  ('c0000000-0000-4000-8000-000000000001', 2, 'Tabiquería y falsos techos', '2026-11-09', '2026-12-18', 60, 15),
+  ('c0000000-0000-4000-8000-000000000001', 3, 'Alicatado de baños y cocina', '2026-12-14', '2027-01-15', 0, 15),
+  ('c0000000-0000-4000-8000-000000000001', 4, 'Carpintería interior y cocina', '2027-01-11', '2027-02-05', 0, 20),
+  ('c0000000-0000-4000-8000-000000000001', 5, 'Pintura, limpieza y entrega', '2027-02-01', '2027-02-26', 0, 10),
+  ('c0000000-0000-4000-8000-000000000002', 0, 'Movimiento de tierras', '2026-06-01', '2026-06-30', 100, 15),
+  ('c0000000-0000-4000-8000-000000000002', 1, 'Cimentación y saneamiento', '2026-07-01', '2026-08-14', 100, 40),
+  ('c0000000-0000-4000-8000-000000000002', 2, 'Estructura', '2026-08-17', '2027-01-29', 55, 70),
+  ('c0000000-0000-4000-8000-000000000002', 3, 'Cubierta', '2027-02-01', '2027-03-15', 0, 30),
+  ('c0000000-0000-4000-8000-000000000002', 4, 'Cerramientos y fachada', '2027-03-01', '2027-05-28', 0, 60),
+  ('c0000000-0000-4000-8000-000000000002', 5, 'Instalaciones', '2027-04-05', '2027-06-30', 0, 60),
+  ('c0000000-0000-4000-8000-000000000002', 6, 'Acabados interiores', '2027-06-01', '2027-09-10', 0, 90),
+  ('c0000000-0000-4000-8000-000000000002', 7, 'Urbanización de parcela', '2027-08-02', '2027-09-30', 0, 20);
+
+insert into public.issues (id, project_id, number, kind, title, description, priority, status, client_visible, due_date, created_by) values
+  ('e0000000-0000-4000-8000-000000010001', 'c0000000-0000-4000-8000-000000000001', 1, 'decision', 'Azulejo del baño principal',
+   'Lucía, te dejo las tres opciones que vimos en el showroom. Necesitamos la elección antes del 16 de diciembre.', 'media', 'en_curso', true, '2026-12-16', 'a0000000-0000-4000-8000-000000000001'),
+  ('e0000000-0000-4000-8000-000000010002', 'c0000000-0000-4000-8000-000000000001', 2, 'incidencia', 'Bajante comunitaria fisurada en la cocina',
+   'Al abrir el tabique de la cocina ha aparecido la bajante fisurada. Es de la comunidad.', 'alta', 'en_curso', true, null, 'a0000000-0000-4000-8000-000000000002'),
+  ('e0000000-0000-4000-8000-000000010003', 'c0000000-0000-4000-8000-000000000001', 3, 'incidencia', 'Replanteo de enchufes en dormitorio 2',
+   'El mueble a medida tapa dos enchufes. Interno hasta cerrar con el carpintero.', 'media', 'abierta', false, null, 'a0000000-0000-4000-8000-000000000002'),
+  ('e0000000-0000-4000-8000-000000020001', 'c0000000-0000-4000-8000-000000000002', 1, 'decision', 'Teja de cubierta: cerámica mixta o plana',
+   'Pablo, para pedir la teja necesitamos decidir el modelo.', 'media', 'abierta', true, '2027-01-10', 'a0000000-0000-4000-8000-000000000001');
+
+insert into public.issue_comments (issue_id, project_id, author_id, body) values
+  ('e0000000-0000-4000-8000-000000010001', 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000004', 'Me gusta la B, pero ¿cómo quedará con el mueble de roble?'),
+  ('e0000000-0000-4000-8000-000000010001', 'c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000002', 'Si confirmáis la B antes del miércoles, el alicatador entra el lunes 14.');
+
+insert into public.chat_messages (project_id, author_id, kind, body, issue_id) values
+  ('c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000002', 'texto', 'Rozas de electricidad del salón terminadas. Mañana pasamos el cableado.', null),
+  ('c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000004', 'texto', '¿Se podría añadir un enchufe junto al sofá?', null),
+  ('c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'incidencia', 'Lucía, te dejo la decisión del azulejo.', 'e0000000-0000-4000-8000-000000010001'),
+  ('c0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000001', 'incidencia', 'Pablo, necesitamos que elijas la teja.', 'e0000000-0000-4000-8000-000000020001');

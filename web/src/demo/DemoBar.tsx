@@ -26,7 +26,7 @@ export default function DemoBar() {
   const go = (id: string, to: string) => { signInAs(id); setTimeout(() => navigate(to), 50) }
 
   return (
-    <div className={`fixed bottom-20 right-3 z-50 text-sm lg:bottom-4 ${open ? "w-[min(340px,calc(100vw-24px))]" : ""}`}>
+    <div className={`fixed z-50 text-sm ${open ? "bottom-20 right-3 w-[min(340px,calc(100vw-24px))] lg:bottom-4" : "right-0 top-1/3"}`}>
       {open ? (
         <div className="rounded-2xl bg-white p-4 shadow-xl ring-1 ring-sand-200">
           <div className="flex items-center justify-between">
@@ -58,7 +58,7 @@ export default function DemoBar() {
           )}
         </div>
       ) : (
-        <button onClick={() => setOpen(true)} className="ml-auto flex items-center gap-2 rounded-full bg-gable-800 px-4 py-2.5 font-medium text-white shadow-lg">
+        <button onClick={() => setOpen(true)} className="flex items-center gap-2 rounded-l-xl bg-gable-800 px-2.5 py-3 font-medium text-white shadow-lg [writing-mode:vertical-rl]">
           Demo{unread > 0 && <span className="rounded-full bg-clay-500 px-1.5 text-xs">{unread}</span>}
         </button>
       )}

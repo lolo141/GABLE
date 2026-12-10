@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useOutletContext } from 'react-router-dom'
-import { Alert, Button, Card, Field, Input, Select } from '../components/ui'
+import { Link, useOutletContext } from 'react-router-dom'
+import { statusLabel, useIssues, useMilestones, useProgress } from '../comms/data'
+import { PhaseTimeline } from '../components/PhaseTimeline'
+import { ProgressRing } from '../components/ProgressRing'
+import { Alert, Badge, Button, Card, Field, Input, Select } from '../components/ui'
 import { formatDate, formatEUR, formatPct } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import type { ProjectStatus } from '../lib/types'
@@ -12,8 +15,12 @@ const STATUSES: ProjectStatus[] = ['planificada', 'en_curso', 'pausada', 'finali
 
 export default function ProjectSummary() {
   const { t } = useTranslation()
-  const { project, reload, isDirector } = useOutletContext<Ctx>()
+  const { project, reload, isDirector, canEdit } = useOutletContext<Ctx>()
   const p = project!
+  const { milestones, reload: reloadMs } = useMilestones(p.id)
+  const progress = useProgress(p.id, [milestones])
+  const { issues } = useIssues(p.id)
+  const pending = (issues ?? []).filter((i) => i.status === 'abierta' || i.status === 'en_curso')
   const [editing, setEditing] = useState(false)
   const [f, setF] = useState({
     status: p.status, current_phase: p.current_phase ?? '', next_milestone: p.next_milestone ?? '',
@@ -41,9 +48,38 @@ export default function ProjectSummary() {
     [t('pro.project.vat'), formatPct(p.vat_pct)],
   ]
 
+  const decisions = pending.filter((i) => i.kind === 'decision')
+  const incidents = pending.filter((i) => i.kind === 'incidencia')
+
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <Card className="lg:col-span-2">
+    <div className="space-y-6">
+      <div className="grid gap-6 xl:grid-cols-[auto_1fr]">
+        <Card className="flex items-center gap-5">
+          <ProgressRing value={progress} size={132} />
+          <div>
+            <p className="text-xs uppercase tracking-wide text-gable-700/70">Avance de la obra</p>
+            <p className="mt-1 max-w-48 text-sm text-gable-700">Media de las fases según su peso. El propietario ve la misma cifra.</p>
+          </div>
+        </Card>
+        <Card>
+          <div className="flex items-center justify-between"><h3 className="font-semibold">Pendiente</h3><Link to="hilos" className="text-sm underline">Ver hilos</Link></div>
+          <ul className="mt-2 space-y-1.5">
+            {[...decisions, ...incidents].slice(0, 5).map((i) => (
+              <li key={i.id}><Link to={`hilos/${i.id}`} className="flex items-center gap-2 text-sm hover:underline">
+                <span>{i.kind === 'decision' ? '🎨' : '⚠️'}</span><span className="min-w-0 flex-1 truncate">{i.title}</span>
+                <Badge tone={i.status === 'abierta' ? 'clay' : 'neutral'}>{statusLabel(i.kind, i.status)}</Badge>
+              </Link></li>
+            ))}
+            {pending.length === 0 && <li className="text-sm text-gable-700">Nada pendiente.</li>}
+          </ul>
+        </Card>
+      </div>
+
+      <Card>
+        {milestones ? <PhaseTimeline milestones={milestones} projectId={p.id} editable={canEdit} onChange={() => void reloadMs()} /> : null}
+      </Card>
+
+      <Card>
         {editing ? (
           <form onSubmit={save} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -73,7 +109,6 @@ export default function ProjectSummary() {
           </>
         )}
       </Card>
-      <Card className="bg-gable-50 text-sm text-gable-800">{t('pro.project.modulesSoon')}</Card>
     </div>
   )
 }

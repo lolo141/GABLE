@@ -11,10 +11,12 @@ import Register from './pages/Register'
 import PortalHome from './portal/PortalHome'
 import PortalLayout from './portal/PortalLayout'
 import PortalProject from './portal/PortalProject'
+import { PortalChat, PortalDocs, PortalTopics } from './portal/PortalComms'
 import Dashboard from './pro/Dashboard'
 import NewProject from './pro/NewProject'
 import Organization from './pro/Organization'
 import ProfilePage from './pro/ProfilePage'
+import { ProjectChat, ProjectDocs, ProjectThreads } from './pro/ProjectComms'
 import ProjectLayout from './pro/ProjectLayout'
 import ProjectSummary from './pro/ProjectSummary'
 import ProjectTeam from './pro/ProjectTeam'
@@ -46,6 +48,10 @@ export default function App() {
             <Route path="obras/:id" element={<ProjectLayout />}>
               <Route index element={<ProjectSummary />} />
               <Route path="equipo" element={<ProjectTeam />} />
+              <Route path="chat" element={<ProjectChat />} />
+              <Route path="hilos" element={<ProjectThreads />} />
+              <Route path="hilos/:issueId" element={<ProjectThreads />} />
+              <Route path="planos" element={<ProjectDocs />} />
             </Route>
             <Route path="organizacion" element={<Organization />} />
             <Route path="perfil" element={<ProfilePage />} />
@@ -55,6 +61,10 @@ export default function App() {
           <Route path="/portal" element={<RequireSession loginPath="/acceso"><PortalLayout /></RequireSession>}>
             <Route index element={<PortalHome />} />
             <Route path=":id" element={<PortalProject />} />
+            <Route path=":id/chat" element={<PortalChat />} />
+            <Route path=":id/temas" element={<PortalTopics />} />
+            <Route path=":id/temas/:issueId" element={<PortalTopics />} />
+            <Route path=":id/planos" element={<PortalDocs />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

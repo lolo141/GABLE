@@ -2,6 +2,7 @@
 // Implementa solo lo que usa la app y reproduce las reglas de RLS de la migración
 // de forma simplificada. Los datos son los del seed y se pierden al recargar.
 import type { Session } from '@supabase/supabase-js'
+import * as art from './assets'
 
 type Row = Record<string, unknown>
 const now = () => new Date().toISOString()
@@ -55,7 +56,138 @@ const db: Record<string, Row[]> = {
     { project_id: P2, user_id: PABLO, role: 'cliente', org_id: null },
   ],
   project_invitations: [],
+  ...commsSeed(),
 }
+
+// ---------------------------------------------------------------------------
+// Datos de comunicación de ejemplo: fases, hilos, chat y planos
+// ---------------------------------------------------------------------------
+/** Fecha y hora relativa a hoy para que el chat de la demo siempre parezca reciente. */
+function ago(days: number, hh: number, mm = 0) {
+  const d = new Date(); d.setDate(d.getDate() - days); d.setHours(hh, mm, 0, 0); return d.toISOString()
+}
+function commsSeed(): Record<string, Row[]> {
+  const ms = (project_id: string, sort: number, name: string, start_date: string, end_date: string, progress_pct: number, weight: number, client_visible = true) =>
+    ({ id: `d0000000-0000-4000-8000-0000000${project_id.slice(-1)}${String(sort).padStart(4, '0')}`, project_id, sort, name, start_date, end_date, progress_pct: progress_pct.toFixed(2), weight: weight.toFixed(2), client_visible, description: null, deleted_at: null })
+  const milestones = [
+    ms(P1, 0, 'Demoliciones y desescombro', '2026-10-05', '2026-10-23', 100, 8),
+    ms(P1, 1, 'Instalaciones de fontanería y electricidad', '2026-10-19', '2026-12-11', 85, 20),
+    ms(P1, 2, 'Tabiquería y falsos techos', '2026-11-09', '2026-12-18', 60, 15),
+    ms(P1, 3, 'Alicatado de baños y cocina', '2026-12-14', '2027-01-15', 0, 15),
+    ms(P1, 4, 'Carpintería interior y cocina', '2027-01-11', '2027-02-05', 0, 20),
+    ms(P1, 5, 'Pintura, limpieza y entrega', '2027-02-01', '2027-02-26', 0, 10),
+    ms(P2, 0, 'Movimiento de tierras', '2026-06-01', '2026-06-30', 100, 15),
+    ms(P2, 1, 'Cimentación y saneamiento', '2026-07-01', '2026-08-14', 100, 40),
+    ms(P2, 2, 'Estructura', '2026-08-17', '2027-01-29', 55, 70),
+    ms(P2, 3, 'Cubierta', '2027-02-01', '2027-03-15', 0, 30),
+    ms(P2, 4, 'Cerramientos y fachada', '2027-03-01', '2027-05-28', 0, 60),
+    ms(P2, 5, 'Instalaciones', '2027-04-05', '2027-06-30', 0, 60),
+    ms(P2, 6, 'Acabados interiores', '2027-06-01', '2027-09-10', 0, 90),
+    ms(P2, 7, 'Urbanización de parcela', '2027-08-02', '2027-09-30', 0, 20),
+  ]
+  const I = (n: number, p: string) => `e0000000-0000-4000-8000-0000000${p.slice(-1)}${String(n).padStart(4, '0')}`
+  const issue = (project_id: string, number: number, r: Row) => ({
+    id: I(number, project_id), project_id, number, priority: 'media', status: 'abierta', assignee_id: null, due_date: null, milestone_id: null,
+    photo_path: null, client_visible: false, description: null, deleted_at: null, created_at: ago(3, 9), updated_at: ago(0, 9), ...r,
+  })
+  const issues = [
+    issue(P1, 1, { kind: 'decision', title: 'Azulejo del baño principal', client_visible: true, status: 'en_curso', created_by: ANA, due_date: '2026-12-16',
+      photo_path: 'seed/tiles.svg', milestone_id: milestones[3].id, created_at: ago(2, 10, 5), updated_at: ago(0, 9, 40),
+      description: 'Lucía, te dejo las tres opciones que vimos en el showroom. Necesitamos la elección antes del 16 de diciembre para que el pedido llegue cuando entra el alicatador.' }),
+    issue(P1, 2, { kind: 'decision', title: 'Color de pintura del salón', client_visible: true, status: 'resuelta', created_by: ANA, photo_path: 'seed/paint.svg',
+      created_at: ago(9, 12), updated_at: ago(6, 18), description: 'Hemos dado tres pruebas de color en la pared del salón. Míralas con luz de tarde si puedes.' }),
+    issue(P1, 3, { kind: 'incidencia', title: 'Bajante comunitaria fisurada en la cocina', client_visible: true, status: 'en_curso', priority: 'alta', created_by: JORGE,
+      photo_path: 'seed/pipe.svg', created_at: ago(4, 11, 20), updated_at: ago(1, 17),
+      description: 'Al abrir el tabique de la cocina ha aparecido la bajante de fundición fisurada. Es de la comunidad: hay que avisar al administrador antes de cambiar el tramo.' }),
+    issue(P1, 4, { kind: 'incidencia', title: 'Replanteo de enchufes en dormitorio 2', status: 'abierta', created_by: JORGE, created_at: ago(1, 8, 30), updated_at: ago(1, 8, 30),
+      description: 'El mueble a medida tapa dos enchufes del plano. Propongo subirlos a 1,10 m. Interno hasta cerrar con el carpintero.' }),
+    issue(P2, 1, { kind: 'decision', title: 'Teja de cubierta: cerámica mixta o plana', client_visible: true, status: 'abierta', created_by: ANA, photo_path: 'seed/roof.svg',
+      due_date: '2027-01-10', created_at: ago(1, 13), updated_at: ago(1, 13), description: 'Pablo, para pedir la teja necesitamos decidir el modelo. La B encarece la cubierta unos 3.200 € (sin IVA).' }),
+    issue(P2, 2, { kind: 'incidencia', title: 'Retraso en el suministro de acero', status: 'en_curso', priority: 'alta', created_by: JORGE, created_at: ago(5, 9), updated_at: ago(2, 9),
+      description: 'El proveedor retrasa una semana las armaduras del forjado de cubierta. Estudiando alternativa.' }),
+  ]
+  const c = (iss: Row, author_id: string, body: string | null, at: string, photo_path: string | null = null) =>
+    ({ id: uuid(), issue_id: iss.id, project_id: iss.project_id, author_id, body, photo_path, created_at: at })
+  const issue_comments = [
+    c(issues[0], LUCIA, 'Me gusta mucho la B, pero no sé cómo quedará con el mueble de roble que elegimos.', ago(1, 20, 15)),
+    c(issues[0], ANA, 'Te he preparado una imagen con el zellige blanco y el mueble de roble. Creo que funciona muy bien: la pieza tiene brillo irregular y calienta mucho con la madera.', ago(0, 9, 10), 'seed/render.svg'),
+    c(issues[0], JORGE, 'Si confirmáis la B antes del miércoles, el alicatador entra el lunes 14 como estaba previsto.', ago(0, 9, 40)),
+    c(issues[1], LUCIA, 'Me quedo con el gris piedra, con la luz de tarde es el que mejor queda.', ago(7, 19, 30)),
+    c(issues[1], ANA, 'Perfecto, gris piedra en salón y pasillo. Lo dejo como acordado.', ago(6, 18)),
+    c(issues[2], ANA, 'Hablo hoy con el administrador de la finca para que autorice el cambio del tramo.', ago(4, 12)),
+    c(issues[2], LUCIA, '¿Esto va a retrasar la cocina?', ago(3, 21, 5)),
+    c(issues[2], JORGE, 'No debería. El administrador ya ha dado el visto bueno; el fontanero cambia el tramo el martes y seguimos con el tabique el miércoles.', ago(1, 17)),
+    c(issues[3], ANA, 'De acuerdo con subirlos. Lo reflejo en la nueva versión del plano.', ago(0, 8, 50)),
+    c(issues[4], PABLO, '¿Podemos ver una muestra física de la B?', ago(0, 10, 30)),
+  ]
+  const chat = (project_id: string, author_id: string, at: string, r: Row) =>
+    ({ id: uuid(), project_id, author_id, kind: 'texto', body: null, photo_path: null, link_url: null, milestone_id: null, issue_id: null, channel: 'app', created_at: at, deleted_at: null, ...r })
+  const chat_messages = [
+    chat(P1, JORGE, ago(4, 13, 2), { kind: 'foto', photo_path: 'seed/conduits.svg', body: 'Así quedan las rozas de electricidad del salón. Mañana pasamos el cableado.' }),
+    chat(P1, LUCIA, ago(4, 19, 40), { body: '¡Qué bien! ¿Se podría añadir un enchufe junto al sofá, en la pared de la ventana?' }),
+    chat(P1, ANA, ago(4, 20, 3), { body: 'Sí, lo apunto en el plano. Jorge, ¿lo podéis meter antes de cerrar el tabique?' }),
+    chat(P1, JORGE, ago(4, 20, 6), { body: 'Sin problema, mañana a primera hora 👍' }),
+    chat(P1, JORGE, ago(4, 11, 25), { kind: 'incidencia', issue_id: issues[2].id, body: 'Os aviso de esto que ha aparecido en la cocina. Lo seguimos en el hilo.' }),
+    chat(P1, ANA, ago(2, 10, 8), { kind: 'incidencia', issue_id: issues[0].id, body: 'Lucía, te dejo la decisión del azulejo. Ahí puedes comentar y subir fotos.' }),
+    chat(P1, ANA, ago(2, 10, 9), { kind: 'enlace', link_url: 'https://www.ejemplo-ceramicas.es/zellige-blanco', body: 'Ficha del zellige blanco con medidas y acabados: https://www.ejemplo-ceramicas.es/zellige-blanco' }),
+    chat(P1, LUCIA, ago(1, 20, 20), { body: 'Gracias, lo comento en el hilo 🙂' }),
+    chat(P1, JORGE, ago(0, 8, 15), { kind: 'hito', milestone_id: milestones[1].id, body: 'Instalaciones casi terminadas: falta la prueba de presión del agua el jueves.' }),
+    chat(P1, LUCIA, ago(0, 8, 32), { body: 'Genial. El viernes por la tarde me paso por la obra, ¿os viene bien?' }),
+    chat(P2, JORGE, ago(3, 12), { kind: 'foto', photo_path: 'seed/structure.svg', body: 'Encofrado del forjado de planta primera listo. Hormigonamos el jueves si no llueve.' }),
+    chat(P2, PABLO, ago(3, 18, 30), { body: '¡Impresionante! ¿Puedo ir a verlo el sábado?' }),
+    chat(P2, ANA, ago(1, 13, 5), { kind: 'incidencia', issue_id: issues[4].id, body: 'Pablo, necesitamos que elijas la teja.' }),
+  ]
+  const doc = (project_id: string, n: number, category: string, title: string, client_visible: boolean, at: string) =>
+    ({ id: `f0000000-0000-4000-8000-0000000${project_id.slice(-1)}${String(n).padStart(4, '0')}`, project_id, category, title, client_visible, current_version_id: null as string | null, created_by: ANA, created_at: at, updated_at: at, deleted_at: null })
+  const documents = [
+    doc(P1, 1, 'plano', 'Planta reformada', true, ago(0, 9)),
+    doc(P1, 2, 'plano', 'Instalación eléctrica', true, ago(12, 10)),
+    doc(P1, 3, 'plan_obra', 'Plan de obra por fases', true, ago(60, 10)),
+    doc(P1, 4, 'licencia', 'Declaración responsable de obras', true, ago(70, 10)),
+    doc(P1, 5, 'otro', 'Mediciones internas de partidas', false, ago(40, 10)),
+    doc(P2, 1, 'plano', 'Planta baja', true, ago(150, 10)),
+  ]
+  const ver = (d: Row, version_no: number, storage_path: string, file_name: string, at: string, notes: string | null = null, size_bytes = 284000) =>
+    ({ id: uuid(), document_id: d.id, project_id: d.project_id, version_no, storage_path, file_name, mime_type: 'image/svg+xml', size_bytes, notes, uploaded_by: ANA, created_at: at })
+  const document_versions = [
+    ver(documents[0], 1, 'seed/plan-v1.svg', 'planta-reformada-v1.pdf', ago(45, 10)),
+    ver(documents[0], 2, 'seed/plan-v2.svg', 'planta-reformada-v2.pdf', ago(0, 9), 'Añade la isla de cocina y el enchufe junto al sofá'),
+    ver(documents[1], 1, 'seed/plan-elec.svg', 'electricidad.pdf', ago(12, 10)),
+    ver(documents[2], 1, 'seed/gantt.svg', 'plan-de-obra.pdf', ago(60, 10)),
+    ver(documents[3], 1, 'seed/licence.svg', 'declaracion-responsable.pdf', ago(70, 10), null, 812000),
+    ver(documents[4], 1, 'seed/licence.svg', 'mediciones.pdf', ago(40, 10)),
+    ver(documents[5], 1, 'seed/plan-v1.svg', 'planta-baja.pdf', ago(150, 10)),
+  ]
+  for (const d of documents) d.current_version_id = (document_versions.filter((v) => v.document_id === d.id).sort((a, b) => b.version_no - a.version_no)[0]?.id) ?? null
+  return { milestones, issues, issue_comments, chat_messages, documents, document_versions, zones: [] }
+}
+
+/** Ficheros "subidos": las rutas del seed apuntan a ilustraciones; las subidas nuevas, a URLs locales. */
+const files = new Map<string, string>([
+  ['seed/tiles.svg', art.tilesOptions], ['seed/render.svg', art.bathRender], ['seed/paint.svg', art.paintSwatches], ['seed/pipe.svg', art.brokenPipe],
+  ['seed/conduits.svg', art.conduits], ['seed/plan-v1.svg', art.planV1], ['seed/plan-v2.svg', art.planV2], ['seed/plan-elec.svg', art.planElectric],
+  ['seed/gantt.svg', art.ganttPlan], ['seed/licence.svg', art.licence], ['seed/roof.svg', art.roofTiles], ['seed/structure.svg', art.structure],
+])
+const storage = {
+  from: () => ({
+    async upload(path: string, body: Blob) { files.set(path, URL.createObjectURL(body)); return { data: { path }, error: null } },
+    async createSignedUrl(path: string) { const u = files.get(path); return u ? { data: { signedUrl: u }, error: null } : { data: null, error: { message: 'No encontrado' } } },
+  }),
+}
+
+/** "Tiempo real" local: avisa a las pantallas abiertas cuando cambia una tabla. */
+const changeListeners = new Set<{ table: string; cb: () => void }>()
+function notify(table: string) { for (const l of changeListeners) if (l.table === table) setTimeout(l.cb, 0) }
+function channel() {
+  const subs: { table: string; cb: () => void }[] = []
+  const ch = {
+    on(_ev: string, filter: { table: string }, cb: () => void) { subs.push({ table: filter.table, cb }); return ch },
+    subscribe() { for (const s of subs) changeListeners.add(s); return ch },
+    _subs: subs,
+  }
+  return ch
+}
+async function removeChannel(ch: { _subs: { table: string; cb: () => void }[] }) { for (const s of ch._subs) changeListeners.delete(s); return 'ok' }
 
 // ---------------------------------------------------------------------------
 // Auth simulada + buzón de emails
@@ -150,7 +282,16 @@ const visible: Record<string, (r: Row) => boolean> = {
   organizations: (r) => isOrgMember(r.id),
   organization_members: (r) => isOrgMember(r.org_id),
   profiles: () => true,
+  milestones: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible),
+  issues: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible),
+  issue_comments: (r) => canSeeIssue(r.issue_id),
+  chat_messages: (r) => roleIn(r.project_id) || isStaff(r.project_id),
+  documents: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible),
+  document_versions: (r) => isStaff(r.project_id) || db.documents.some((d) => d.id === r.document_id && d.current_version_id === r.id && roleIn(d.project_id) && d.client_visible),
 }
+function canSeeIssue(id: unknown) { const i = db.issues.find((x) => x.id === id); return !!i && (isStaff(i.project_id) || (roleIn(i.project_id) && !!i.client_visible)) }
+const canEdit = (pid: unknown) => roleIn(pid, ['director', 'jefe_obra'])
+const denied = { data: null, error: { message: 'new row violates row-level security policy' } }
 
 function embed(table: string, row: Row, sel: string): Row {
   const out = { ...row }
@@ -196,12 +337,40 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
         if (this.table === 'project_invitations') {
           if (!roleIn(r.project_id, ['director'])) return { data: null, error: { message: 'Solo la dirección facultativa puede invitar.' } }
           rows.push({ id: uuid(), created_at: now(), accepted_at: null, ...r })
+        } else if (['milestones', 'issues', 'issue_comments', 'chat_messages', 'documents', 'document_versions'].includes(this.table)) {
+          const pid = r.project_id
+          const ok = this.table === 'chat_messages' ? roleIn(pid) && r.author_id === uid()
+            : this.table === 'issues' ? isStaff(pid)
+            : this.table === 'issue_comments' ? canSeeIssue(r.issue_id) && r.author_id === uid()
+            : canEdit(pid)
+          if (!ok) return denied
+          const row: Row = { id: uuid(), created_at: now(), updated_at: now(), deleted_at: null, ...r }
+          if (this.table === 'issues') {
+            row.number = Math.max(0, ...rows.filter((x) => x.project_id === pid).map((x) => x.number as number)) + 1
+            row.status ??= 'abierta'; row.priority ??= 'media'; row.kind ??= 'incidencia'
+          }
+          if (this.table === 'milestones') { row.progress_pct = Number(row.progress_pct ?? 0).toFixed(2); row.weight = Number(row.weight ?? 1).toFixed(2) }
+          rows.push(row)
+          if (this.table === 'document_versions') {
+            const d = db.documents.find((x) => x.id === r.document_id); if (d) { d.current_version_id = row.id; d.updated_at = now() }
+          }
+          if (this.table === 'issue_comments') { const i = db.issues.find((x) => x.id === r.issue_id); if (i) i.updated_at = now() }
+          notify(this.table)
         } else rows.push({ ...r })
       }
       return { data: null, error: null }
     }
     const match = rows.filter((r) => can(r) && this.filters.every((f) => f(r)))
-    if (this.op === 'update') { for (const r of match) Object.assign(r, this.payload); return { data: null, error: null } }
+    if (this.op === 'update') {
+      if (['milestones', 'issues', 'documents'].includes(this.table) && match.some((r) => !canEdit(r.project_id))) return denied
+      for (const r of match) {
+        Object.assign(r, this.payload)
+        if ('updated_at' in r) r.updated_at = now()
+        if (this.table === 'milestones') { r.progress_pct = Number(r.progress_pct).toFixed(2); r.weight = Number(r.weight).toFixed(2) }
+      }
+      notify(this.table)
+      return { data: null, error: null }
+    }
     if (this.op === 'delete') { db[this.table] = rows.filter((r) => !match.includes(r)); return { data: null, error: null } }
     let data = match.map((r) => embed(this.table, r, this.sel))
     if (this.orderBy) {
@@ -250,8 +419,16 @@ async function rpc(name: string, args: Row = {}) {
     }
     return { data: n, error: null }
   }
+  if (name === 'project_progress') {
+    const pid = args.p_project
+    if (!roleIn(pid) && !isStaff(pid)) return { data: null, error: null }
+    const ms = db.milestones.filter((m) => m.project_id === pid && !m.deleted_at)
+    const w = ms.reduce((a, m) => a + Number(m.weight), 0)
+    if (!w) return { data: null, error: null }
+    return { data: (ms.reduce((a, m) => a + Number(m.weight) * Number(m.progress_pct), 0) / w).toFixed(1), error: null }
+  }
   return { data: null, error: { message: `RPC ${name} no disponible en la demo` } }
 }
 
 export const supabaseConfigured = true
-export const supabase = { auth, rpc, from: (t: string) => new Query(t) }
+export const supabase = { auth, rpc, storage, channel, removeChannel, from: (t: string) => new Query(t) }

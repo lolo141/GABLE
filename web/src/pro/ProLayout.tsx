@@ -46,7 +46,7 @@ export default function ProLayout() {
         <button onClick={() => void signOut()} className="text-sm text-white/70">{t('common.signOut')}</button>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:pb-10 lg:pt-8">
+      <main className="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:px-6 lg:pb-10 lg:pt-8">
         <Outlet />
       </main>
 
