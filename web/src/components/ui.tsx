@@ -14,7 +14,7 @@ export function Button({ variant = 'primary', size = 'md', className = '', ...pr
   return <button className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition disabled:cursor-not-allowed ${sz} ${variants[variant]} ${className}`} {...props} />
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function Field({ label, hint, children }: { label: ReactNode; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
       <span className="mb-1 block text-sm font-medium text-gable-900">{label}</span>

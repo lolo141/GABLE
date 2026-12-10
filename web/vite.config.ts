@@ -14,7 +14,11 @@ export default defineConfig(({ mode }) => {
     resolve: demo
       ? { alias: [{ find: /^(\.\.?\/)+(lib\/)?supabase$/, replacement: fileURLToPath(new URL('./src/demo/supabase.demo.ts', import.meta.url)) }] }
       : {},
-    build: demo ? { outDir: 'dist-demo' } : {},
+    build: {
+      ...(demo ? { outDir: 'dist-demo' } : {}),
+      // El worker de pdf.js sale como .mjs; se publica como .js para que cualquier servidor lo sirva como JavaScript.
+      rollupOptions: { output: { assetFileNames: (a: { names?: string[]; name?: string }) => ((a.names?.[0] ?? a.name ?? '').endsWith('.mjs') ? 'assets/[name]-[hash].js' : 'assets/[name]-[hash][extname]') } },
+    },
     plugins: [
       react(),
       tailwindcss(),

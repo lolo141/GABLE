@@ -745,6 +745,23 @@ async function rpc(name: string, args: Row = {}) {
     db.project_members.push({ project_id: id, user_id: me, role: args.p_my_role, org_id: args.p_org })
     return { data: id, error: null }
   }
+  if (name === 'setup_project') {
+    const pr = db.projects.find((p) => p.id === args.p_project)
+    if (!pr || !canEdit(pr.id)) return { data: null, error: { message: 'Solo la dirección o el jefe de obra pueden configurar la obra' } }
+    if (args.p_scope && !['integral', 'parcial'].includes(args.p_scope as string)) return { data: null, error: { message: 'Alcance no válido' } }
+    const keep = (k: string, v: unknown) => { if (v !== undefined && v !== null && v !== '') pr[k] = v }
+    keep('scope', args.p_scope); keep('payment_method', args.p_payment_method); keep('contract_signed_at', args.p_contract_signed_at); keep('contract_data', args.p_contract_data)
+    keep('start_date', args.p_start_date); keep('planned_end_date', args.p_planned_end_date); keep('current_phase', args.p_current_phase)
+    keep('next_milestone', args.p_next_milestone); keep('next_milestone_date', args.p_next_milestone_date)
+    if (args.p_vat_pct != null) pr.vat_pct = Number(args.p_vat_pct).toFixed(2)
+    const list = (args.p_payments as Row[]) ?? []
+    const base = db.client_payments.filter((c) => c.project_id === pr.id && !c.deleted_at).length
+    list.forEach((r, k) => db.client_payments.push(withTotal({ id: uuid(), project_id: pr.id, kind: 'plazo', concept: String(r.concept).trim(), amount: Number(r.amount).toFixed(2),
+      vat_pct: pr.vat_pct, due_date: r.due_date || null, paid_at: null, invoice_number: null, invoice_path: null, milestone_id: null, sort: base + k, client_visible: true,
+      created_by: me, created_at: now(), updated_at: now(), deleted_at: null, supplier: null, paid_reported_at: null, paid_reported_by: null, paid_reported_note: null, paid_proof_path: null })))
+    notify('client_payments')
+    return { data: list.length, error: null }
+  }
   if (name === 'import_budget') {
     if (!canEdit(args.p_project)) return { data: null, error: { message: 'Solo la dirección facultativa y el jefe de obra pueden importar presupuestos.' } }
     const tree = args.p_tree as BudgetTree
