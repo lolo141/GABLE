@@ -1,7 +1,7 @@
 -- Gable · Resumen semanal e historias.
 -- El jefe de obra (o la dirección) escribe cada domingo o lunes un resumen de lo que va a pasar
--- en la semana y, durante la semana, sube historias (foto + texto corto) que el propietario
--- ve como en Instagram. Al publicar el resumen se avisa en el chat.
+-- en la semana y, durante la semana, sube fotos de lo que se va haciendo (historias, guardadas
+-- en Storage) que el propietario ve como en Instagram. Al publicar el resumen se avisa en el chat.
 
 create table public.weekly_updates (
   id uuid primary key default gen_random_uuid(),
@@ -19,13 +19,12 @@ create table public.weekly_stories (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.projects (id) on delete cascade,
   week_start date not null check (extract(isodow from week_start) = 1),
-  photo_path text,
+  photo_path text not null,
   caption text,
   created_by uuid references public.profiles (id) default auth.uid(),
   created_at timestamptz not null default now(),
   deleted_at timestamptz,
-  check (photo_path is not null or length(trim(coalesce(caption, ''))) > 0),
-  check (photo_path is null or photo_path like project_id::text || '/weekly/%')
+  check (photo_path like project_id::text || '/weekly/%')
 );
 create index on public.weekly_stories (project_id, week_start, created_at);
 

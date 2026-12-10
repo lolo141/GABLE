@@ -78,7 +78,7 @@ function mondayOf(weekOffset = 0) { return new Date(weekDay(0, 12, 0, weekOffset
 function weeklySeed(): Record<string, Row[]> {
   const upd = (weekOffset: number, summary: string) => ({ id: uuid(), project_id: P1, week_start: mondayOf(weekOffset), summary, created_by: JORGE,
     published_at: weekDay(-1, 20, 30, weekOffset), created_at: weekDay(-1, 20, 10, weekOffset), updated_at: weekDay(-1, 20, 30, weekOffset) })
-  const story = (weekOffset: number, day: number, hh: number, photo_path: string | null, caption: string | null) =>
+  const story = (weekOffset: number, day: number, hh: number, photo_path: string, caption: string | null) =>
     ({ id: uuid(), project_id: P1, week_start: mondayOf(weekOffset), photo_path, caption, created_by: JORGE, created_at: weekDay(day, hh, 15, weekOffset), deleted_at: null })
   const nowTs = Date.now()
   return {
@@ -89,7 +89,7 @@ function weeklySeed(): Record<string, Row[]> {
     weekly_stories: [
       story(-1, 1, 10, 'seed/conduits.svg', 'Rozas del salón listas para el cableado'),
       story(-1, 3, 17, 'seed/pipe.svg', 'Así estaba la bajante antes de cambiarla'),
-      story(0, 0, 9, null, 'Arrancamos semana: hoy viene el fontanero a cerrar los últimos tramos 💪'),
+      story(0, 0, 9, 'seed/conduits.svg', 'Últimos tramos de fontanería antes de la prueba'),
       story(0, 1, 16, 'seed/newpipe.svg', 'Bajante nueva, probada y sin fugas'),
       story(0, 3, 12, 'seed/drywall.svg', 'Dormitorio 2: media pared con placa'),
     ].filter((r) => new Date(r.created_at as string).getTime() <= nowTs),
@@ -573,7 +573,7 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
           if (this.table === 'weekly_updates' && rows.some((x) => x.project_id === r.project_id && x.week_start === r.week_start)) return { data: null, error: { message: 'duplicate key value' } }
           const row: Row = this.table === 'weekly_updates'
             ? { id: uuid(), created_at: now(), updated_at: now(), published_at: null, ...r, created_by: uid() }
-            : { id: uuid(), created_at: now(), deleted_at: null, photo_path: null, caption: null, ...r, created_by: uid() }
+            : { id: uuid(), created_at: now(), deleted_at: null, caption: null, ...r, created_by: uid() }
           rows.push(row)
           if (this.table === 'weekly_updates' && row.published_at) weeklyNotice(row)
           notify(this.table)

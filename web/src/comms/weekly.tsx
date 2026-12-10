@@ -36,8 +36,8 @@ export function useWeekly(projectId: string, weekStart: string) {
 type Slide = { key: string; kind: 'resumen'; text: string; author: string | null; at: string } | { key: string; kind: 'story'; story: WeeklyStory }
 
 function slidesOf(update: WeeklyUpdate | null | undefined, stories: WeeklyStory[]): Slide[] {
+  void update
   const s: Slide[] = []
-  if (update?.published_at || (update && update.summary)) s.push({ key: 'resumen', kind: 'resumen', text: update.summary, author: update.created_by, at: update.published_at ?? update.updated_at })
   for (const st of stories) s.push({ key: st.id, kind: 'story', story: st })
   return s
 }
@@ -191,15 +191,17 @@ export function WeeklyEditor({ projectId, people }: { projectId: string; people:
     setText(null); await reload()
     say(publish && !published ? 'Resumen publicado ✓ · avisado en el chat' : 'Guardado ✓')
   }
-  async function addStory(f: File | null) {
-    if (!f && !caption.trim()) return
-    setBusy(true)
+  async function addPhotos(files: File[]) {
+    if (!files.length) return
+    setBusy(true); say(files.length > 1 ? `Subiendo ${files.length} fotos…` : 'Subiendo foto…')
     try {
-      const photo_path = f ? (await uploadMedia(projectId, 'weekly', f)).path : null
-      const { error } = await supabase.from('weekly_stories').insert({ project_id: projectId, week_start: week, photo_path, caption: caption.trim() || null })
-      if (error) throw new Error(error.message)
-      setCaption(''); await reload(); say('Historia publicada ✓')
-    } catch { say('No se ha podido subir la historia.') }
+      for (const f of files) {
+        const { path } = await uploadMedia(projectId, 'weekly', f)
+        const { error } = await supabase.from('weekly_stories').insert({ project_id: projectId, week_start: week, photo_path: path, caption: caption.trim() || null })
+        if (error) throw new Error(error.message)
+      }
+      setCaption(''); await reload(); say(files.length > 1 ? `${files.length} fotos subidas ✓` : 'Foto subida ✓')
+    } catch { say('No se ha podido subir la foto.') }
     setBusy(false)
   }
   async function removeStory(id: string) {
@@ -231,14 +233,13 @@ export function WeeklyEditor({ projectId, people }: { projectId: string; people:
         </div>
 
         <div className="border-t border-sand-200 pt-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-gable-700">📸 Historias de la semana</p>
-          <p className="mt-1 text-sm text-gable-700">Sube fotos con un texto corto cuando quieras. El propietario las ve como historias.</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-gable-700">📸 Fotos de la semana</p>
+          <p className="mt-1 text-sm text-gable-700">Sube fotos de lo que se va haciendo, una o varias a la vez. Se guardan en la obra y el propietario las ve como historias.</p>
           <div className="mt-3 flex gap-2">
-            <input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Texto (opcional)" aria-label="Texto de la historia"
+            <input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Pie de foto (opcional)" aria-label="Pie de foto"
               className="min-h-11 min-w-0 flex-1 rounded-xl border-0 bg-sand-50 px-3 ring-1 ring-sand-200 focus:ring-2 focus:ring-gable-700" />
-            <button disabled={busy} onClick={() => file.current?.click()} className="min-h-11 shrink-0 rounded-xl bg-clay-600 px-4 font-semibold text-white disabled:opacity-40">📷 Foto</button>
-            {caption.trim() && <button disabled={busy} onClick={() => void addStory(null)} className="min-h-11 shrink-0 rounded-xl px-3 font-medium ring-1 ring-sand-200">Solo texto</button>}
-            <input ref={file} type="file" accept="image/*" className="hidden" data-testid="story-file" onChange={(e) => { const f = e.target.files?.[0] ?? null; e.target.value = ''; if (f) void addStory(f) }} />
+            <button disabled={busy} onClick={() => file.current?.click()} className="min-h-11 shrink-0 rounded-xl bg-clay-600 px-4 font-semibold text-white disabled:opacity-40">📷 Subir fotos</button>
+            <input ref={file} type="file" accept="image/*" multiple className="hidden" data-testid="story-file" onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ''; void addPhotos(fs) }} />
           </div>
           {stories.length > 0 && (
             <div className="mt-3">
@@ -246,7 +247,7 @@ export function WeeklyEditor({ projectId, people }: { projectId: string; people:
               <ul className="mt-2 space-y-1 text-sm">
                 {stories.map((s) => (
                   <li key={s.id} className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate text-gable-800">{dayShort.format(new Date(s.created_at))} · {s.caption ?? 'Foto'}</span>
+                    <span className="min-w-0 flex-1 truncate text-gable-800">📷 {dayShort.format(new Date(s.created_at))}{s.caption ? ` · ${s.caption}` : ''}</span>
                     <button className="text-xs text-gable-700 underline" onClick={() => void removeStory(s.id)}>Quitar</button>
                   </li>
                 ))}

@@ -405,9 +405,9 @@ export function WeekWidget({ projectId, milestones, people }: { projectId: strin
         </p>
       )}
 
-      <SubHead>📸 Historias</SubHead>
+      <SubHead>📸 Fotos de la semana</SubHead>
       <div className="mt-3">
-        {stories.length > 0 || update
+        {stories.length > 0
           ? <StoryRow update={update} stories={stories} people={people} seenKey={`gable-stories-${projectId}`} />
           : <p className="text-sm text-gable-700">Aún no hay fotos esta semana.</p>}
       </div>

@@ -1,7 +1,7 @@
 -- Tests: resumen semanal e historias.
 begin;
 create extension if not exists pgtap;
-select plan(10);
+select plan(11);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000000a1', 'dir@estudio.test', '{"full_name":"Ana Ruiz"}'),
@@ -30,6 +30,8 @@ select lives_ok($$insert into public.weekly_stories (project_id, week_start, pho
   ('20000000-0000-0000-0000-000000000001', '2026-12-07', '20000000-0000-0000-0000-000000000001/weekly/a.jpg', 'Placa puesta')$$, 'sube una historia');
 select throws_ok($$insert into public.weekly_stories (project_id, week_start, photo_path) values
   ('20000000-0000-0000-0000-000000000001', '2026-12-07', 'otra/weekly/a.jpg')$$, '23514', null, 'la foto tiene que estar en la carpeta de la obra');
+select throws_ok($$insert into public.weekly_stories (project_id, week_start, caption) values
+  ('20000000-0000-0000-0000-000000000001', '2026-12-07', 'sin foto')$$, '23502', null, 'una historia siempre lleva foto');
 
 -- Propietario: no ve el borrador, sí las historias.
 reset role;
