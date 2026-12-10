@@ -271,7 +271,7 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
         ))}
       </div>
       {openTopic && <TopicDialog projectId={projectId} projectName={projectName} issue={openTopic} people={people} onClose={() => setOpenId(null)} onChanged={onChanged} onConfirm={staff ? () => { void confirm(openTopic.id).then(() => setOpenId(null)) } : undefined} />}
-      {creating && <NewThread projectId={projectId} kind="decision" onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); onChanged(); setState('pendiente'); setOpenId(id) }} />}
+      {creating && createPortal(<NewThread projectId={projectId} kind="decision" onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); onChanged(); setState('pendiente'); setOpenId(id) }} />, document.body)}
     </Widget>
   )
 }
@@ -341,7 +341,7 @@ export function PaymentsWidget({ projectId, title = 'Pagos y facturas', staff = 
         : <span className="text-sm text-gable-700">IVA incluido</span>}
       {staff && <button onClick={() => setUploading(true)} className="whitespace-nowrap rounded-lg bg-gable-800 px-2.5 py-1 text-xs font-semibold text-white hover:bg-gable-900">+ Subir factura</button>}
     </span>}>
-      {uploading && <UploadInvoiceDialog projectId={projectId} onClose={() => setUploading(false)} onDone={() => { setUploading(false); void reloadInvoices() }} />}
+      {uploading && createPortal(<UploadInvoiceDialog projectId={projectId} onClose={() => setUploading(false)} onDone={() => { setUploading(false); void reloadInvoices() }} />, document.body)}
       {invoices && invoices.length > 0 && (
         <div className="mb-1">
           <SubHead first extra={inv && Number(inv.pending_total) > 0 ? <span className="text-sm font-semibold text-clay-600">Por abonar: {formatEUR(inv.pending_total)}</span> : undefined}>🧾 Facturas de obra</SubHead>

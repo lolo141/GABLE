@@ -17,9 +17,38 @@ export function useZones(projectId: string | undefined) {
 
 export const WHOLE_HOUSE = 'Toda la casa'
 
+/**
+ * Clasificación de un tema: de una estancia (o toda la casa) o de un trámite.
+ * Los trámites se guardan como una «estancia» especial de la obra con ese nombre, así se agrupan igual.
+ */
+export type TopicClass = 'estancia' | 'permisos' | 'certificado'
+export const TOPIC_CLASSES: { key: TopicClass; label: string; icon: string; zone?: string }[] = [
+  { key: 'estancia', label: 'Estancia', icon: '🏠' },
+  { key: 'permisos', label: 'Permisos y licencias', icon: '📋', zone: 'Permisos y licencias' },
+  { key: 'certificado', label: 'Certificado energético', icon: '⚡', zone: 'Certificado energético' },
+]
+const PAPERWORK = /permiso|licencia|certificad|energ/i
+export const isPaperwork = (name: string | null | undefined) => PAPERWORK.test(name ?? '')
+export const classOfZone = (name: string | null | undefined): TopicClass =>
+  /certificad|energ/i.test(name ?? '') ? 'certificado' : /permiso|licencia/i.test(name ?? '') ? 'permisos' : 'estancia'
+
+/** Devuelve el id de la «estancia» del trámite, creándola si la obra aún no la tiene. */
+export async function paperworkZone(projectId: string, zones: Zone[] | null, cls: TopicClass): Promise<string | null> {
+  const def = TOPIC_CLASSES.find((c) => c.key === cls)
+  if (!def?.zone) return null
+  const found = (zones ?? []).find((z) => classOfZone(z.name) === cls)
+  if (found) return found.id
+  const id = crypto.randomUUID()
+  const sort = Math.max(0, ...(zones ?? []).map((z) => z.sort)) + 1000
+  const { error } = await supabase.from('zones').insert({ id, project_id: projectId, name: def.zone, sort })
+  return error ? null : id
+}
+
 export function zoneIcon(name: string | null | undefined) {
   const n = (name ?? '').toLowerCase()
   if (!n) return '🏡'
+  if (/certificad|energ/.test(n)) return '⚡'
+  if (/permiso|licencia/.test(n)) return '📋'
   if (/baño|aseo/.test(n)) return '🛁'
   if (/cocina/.test(n)) return '🍳'
   if (/salón|salon|comedor|estar/.test(n)) return '🛋️'
@@ -46,7 +75,9 @@ export function groupByZone(items: Issue[], zones: Zone[] | null): ZoneGroup[] {
     if (!groups.has(key)) groups.set(key, { key, name: z?.name ?? WHOLE_HOUSE, icon: zoneIcon(z?.name), items: [] })
     groups.get(key)!.items.push(it)
   }
-  return [...groups.values()].sort((a, b) => (order.get(a.key) ?? 1e9) - (order.get(b.key) ?? 1e9))
+  // Primero las estancias, luego «Toda la casa» y al final los trámites (permisos, certificado).
+  const rank = (g: ZoneGroup) => (isPaperwork(g.name) ? 2e9 + (order.get(g.key) ?? 0) : order.get(g.key) ?? 1e9)
+  return [...groups.values()].sort((a, b) => rank(a) - rank(b))
 }
 
 export function ZoneHeader({ group, extra }: { group: ZoneGroup; extra?: React.ReactNode }) {
@@ -84,7 +115,7 @@ export function ZonePicker({ projectId, zones, value, onChange, onCreated }: {
   return (
     <Select aria-label="Estancia" value={value} onChange={(e) => e.target.value === '__new' ? setAdding(true) : onChange(e.target.value)}>
       <option value="">{zoneIcon(null)} {WHOLE_HOUSE}</option>
-      {(zones ?? []).map((z) => <option key={z.id} value={z.id}>{zoneIcon(z.name)} {z.name}</option>)}
+      {(zones ?? []).filter((z) => !isPaperwork(z.name) || z.id === value).map((z) => <option key={z.id} value={z.id}>{zoneIcon(z.name)} {z.name}</option>)}
       <option value="__new">+ Nueva estancia…</option>
     </Select>
   )

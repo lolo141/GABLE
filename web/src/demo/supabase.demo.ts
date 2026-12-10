@@ -119,6 +119,9 @@ function commsSeed(): Record<string, Row[]> {
   const zones = [
     ...['Entrada y pasillo', 'Salón-comedor', 'Cocina', 'Baño principal', 'Baño de cortesía', 'Dormitorio principal', 'Dormitorio 2']
       .map((name, i) => ({ id: Z(P1, i + 1), project_id: P1, name, sort: i + 1, deleted_at: null })),
+    // Trámites: se agrupan como una «estancia» especial al final.
+    { id: Z(P1, 20), project_id: P1, name: 'Permisos y licencias', sort: 1001, deleted_at: null },
+    { id: Z(P1, 21), project_id: P1, name: 'Certificado energético', sort: 1002, deleted_at: null },
     ...['Cimentación', 'Planta baja', 'Planta primera', 'Cubierta', 'Fachadas', 'Parcela y urbanización']
       .map((name, i) => ({ id: Z(P2, i + 1), project_id: P2, name, sort: i + 1, deleted_at: null })),
   ]
@@ -154,6 +157,10 @@ function commsSeed(): Record<string, Row[]> {
       created_at: ago(20, 11), updated_at: ago(15, 12), resolved_at: ago(15, 12), description: 'Lucía eligió la campana de techo para dejar la isla despejada.' }),
     issue(P1, 8, { zone_id: Z(P1, 6), kind: 'decision', title: 'Armario empotrado: puertas correderas o abatibles', client_visible: true, status: 'abierta', created_by: ANA, due_date: '2027-01-20',
       created_at: ago(1, 17), updated_at: ago(1, 17), description: 'Con correderas ganas paso junto a la cama; las abatibles dejan ver todo el interior de una vez.' }),
+    issue(P1, 11, { zone_id: Z(P1, 20), kind: 'decision', title: 'Licencia de obra: firmar la declaración responsable', client_visible: true, status: 'abierta', created_by: JORGE, due_date: '2026-12-18',
+      created_at: ago(0, 11), updated_at: ago(0, 11), description: 'Lucía, el ayuntamiento pide tu firma en la declaración responsable para la ampliación del baño. Te la dejo adjunta.' }),
+    issue(P1, 12, { zone_id: Z(P1, 21), kind: 'decision', title: 'Certificado energético: elegir día para la visita del técnico', client_visible: true, status: 'abierta', created_by: JORGE, due_date: '2027-02-20',
+      created_at: ago(0, 12), updated_at: ago(0, 12), description: 'Al terminar la obra hay que sacar el certificado nuevo. El técnico puede venir el 18 o el 19 de febrero.' }),
   ]
   const c = (iss: Row, author_id: string, body: string | null, at: string, photo_path: string | null = null) =>
     ({ id: uuid(), issue_id: iss.id, project_id: iss.project_id, author_id, body, photo_path, created_at: at })

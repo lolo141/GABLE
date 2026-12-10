@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { Lightbox } from '../components/MediaImage'
@@ -114,7 +115,7 @@ export function InvoiceList({ invoices, people, owner, canConfirm, canRemind, on
           )
         })}
       </ul>
-      {paying && <ReportPaidDialog p={paying} onClose={() => setPaying(null)} onDone={() => { setPaying(null); onChanged() }} />}
+      {paying && createPortal(<ReportPaidDialog p={paying} onClose={() => setPaying(null)} onDone={() => { setPaying(null); onChanged() }} />, document.body)}
       <Lightbox url={lightbox} onClose={() => setLightbox(null)} />
     </>
   )

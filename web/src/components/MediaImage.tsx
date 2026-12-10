@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useState } from 'react'
 import { mediaUrl } from '../lib/media'
 
@@ -25,10 +26,12 @@ export function Lightbox({ url, onClose }: { url: string | null; onClose: () => 
     return () => window.removeEventListener('keydown', k)
   }, [onClose])
   if (!url) return null
-  return (
+  // En el body, para que ningún bloque con animación o scroll lo recorte.
+  return createPortal(
     <div role="dialog" aria-modal="true" className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-4" onClick={onClose}>
       <img src={url} alt="" className="max-h-full max-w-full rounded-lg" />
       <button className="absolute right-4 top-4 rounded-full bg-white/15 px-3 py-1.5 text-sm text-white" onClick={onClose}>Cerrar</button>
-    </div>
+    </div>,
+    document.body,
   )
 }

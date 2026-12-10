@@ -9,7 +9,7 @@ import { supabase } from '../lib/supabase'
 import type { Issue, IssueKind, IssuePriority, IssueStatus } from '../lib/types'
 import { TopicBubble, TopicConversation, useLastComments } from './Topic'
 import { defaultState, matchState, StatePill, StateTabs, topicState, type StateFilter } from './status'
-import { groupByZone, useZones, WHOLE_HOUSE, zoneIcon, ZoneHeader, ZonePicker } from './zones'
+import { groupByZone, paperworkZone, TOPIC_CLASSES, useZones, WHOLE_HOUSE, zoneIcon, ZoneHeader, ZonePicker, type TopicClass } from './zones'
 import { KIND_LABEL, PRIORITY_LABEL, ROLE_SHORT, statusLabel, useIssues, useMilestones } from './data'
 
 type Filter = 'todos' | IssueKind
@@ -86,6 +86,7 @@ export function NewThread({ projectId, kind, onClose, onCreated }: { projectId: 
   const { zones, reload: reloadZones } = useZones(projectId)
   const decision = kind === 'decision'
   const [f, setF] = useState({ title: '', description: '', priority: 'media' as IssuePriority, due: '', milestone: '', zone: '', visible: decision })
+  const [cls, setCls] = useState<TopicClass>('estancia')
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -95,9 +96,10 @@ export function NewThread({ projectId, kind, onClose, onCreated }: { projectId: 
     setBusy(true); setError(null)
     try {
       const id = crypto.randomUUID()
+      const zoneId = cls === 'estancia' ? f.zone || null : await paperworkZone(projectId, zones, cls)
       const { error } = await supabase.from('issues').insert({
         id, project_id: projectId, kind, title: f.title.trim(), description: f.description.trim() || null, priority: f.priority,
-        due_date: f.due || null, milestone_id: f.milestone || null, zone_id: f.zone || null, client_visible: f.visible, created_by: me,
+        due_date: f.due || null, milestone_id: f.milestone || null, zone_id: zoneId, client_visible: f.visible, created_by: me,
       })
       if (error) throw new Error(error.message)
       // La foto va en la carpeta del hilo, que solo admite subidas cuando el hilo ya existe.
@@ -115,6 +117,17 @@ export function NewThread({ projectId, kind, onClose, onCreated }: { projectId: 
     <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose}>
       <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="max-h-[92dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-t-2xl bg-white p-5 sm:rounded-2xl">
         <h3 className="text-lg font-semibold">{decision ? 'Nueva decisión con el propietario' : 'Nueva incidencia'}</h3>
+        <fieldset>
+          <legend className="text-sm font-medium">¿De qué trata?</legend>
+          <div className="mt-1.5 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Clasificación del tema">
+            {TOPIC_CLASSES.map((c) => (
+              <button key={c.key} type="button" role="radio" aria-checked={cls === c.key} onClick={() => setCls(c.key)}
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-lg px-2 text-center text-xs font-medium leading-tight ring-1 transition ${cls === c.key ? 'bg-gable-800 text-white ring-gable-800' : 'bg-white text-gable-800 ring-sand-200 hover:bg-sand-50'}`}>
+                <span className="text-base" aria-hidden>{c.icon}</span>{c.label}
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <Field label="Título"><Input required value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })}
           placeholder={decision ? 'Azulejo del baño principal' : 'Humedad en el muro del patio'} /></Field>
         <Field label={decision ? 'Qué hay que decidir' : 'Descripción'}>
@@ -122,7 +135,7 @@ export function NewThread({ projectId, kind, onClose, onCreated }: { projectId: 
             className="w-full rounded-lg border border-sand-200 px-3 py-2 text-base outline-none focus:border-gable-700"
             placeholder={decision ? 'Te dejamos las opciones. Necesitamos la elección antes del…' : 'Qué pasa, dónde y qué proponemos'} />
         </Field>
-        <Field label="Estancia"><ZonePicker projectId={projectId} zones={zones} value={f.zone} onChange={(zone) => setF((x) => ({ ...x, zone }))} onCreated={() => void reloadZones()} /></Field>
+        {cls === 'estancia' && <Field label="Estancia"><ZonePicker projectId={projectId} zones={zones} value={f.zone} onChange={(zone) => setF((x) => ({ ...x, zone }))} onCreated={() => void reloadZones()} /></Field>}
         <Field label="Foto (opcional)"><input type="file" accept="image/*" capture="environment" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="block w-full text-sm" /></Field>
         <div className="grid gap-3 sm:grid-cols-2">
           {!decision && (
