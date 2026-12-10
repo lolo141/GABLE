@@ -1,0 +1,67 @@
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { demoMail, openDemoLink, signInAs } from './supabase.demo'
+
+// Panel flotante solo de la demo: cambiar de usuario y ver el buzón de emails simulado.
+const people = [
+  { id: 'a0000000-0000-4000-8000-000000000001', name: 'Ana Ruiz', role: 'Arquitecta · dirección facultativa', to: '/app' },
+  { id: 'a0000000-0000-4000-8000-000000000002', name: 'Jorge Martín', role: 'Jefe de obra · otra empresa', to: '/app' },
+  { id: 'a0000000-0000-4000-8000-000000000004', name: 'Lucía Fernández', role: 'Cliente · reforma Ponzano', to: '/portal' },
+  { id: 'a0000000-0000-4000-8000-000000000005', name: 'Pablo Santos', role: 'Cliente · unifamiliar', to: '/portal' },
+]
+
+export default function DemoBar() {
+  const navigate = useNavigate()
+  const mails = useSyncExternalStore(demoMail.subscribe, demoMail.list)
+  const [open, setOpen] = useState(true)
+  const [seen, setSeen] = useState(0)
+  const unread = mails.length - seen
+  const { pathname } = useLocation()
+  // Se pliega al cambiar de pantalla para no tapar la app; se abre al llegar un email nuevo.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { if (pathname !== '/login' && mails.length === seen) setOpen(false) }, [pathname]) // eslint-disable-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { if (unread > 0) setOpen(true) }, [unread])
+
+  const go = (id: string, to: string) => { signInAs(id); setTimeout(() => navigate(to), 50) }
+
+  return (
+    <div className={`fixed bottom-20 right-3 z-50 text-sm lg:bottom-4 ${open ? "w-[min(340px,calc(100vw-24px))]" : ""}`}>
+      {open ? (
+        <div className="rounded-2xl bg-white p-4 shadow-xl ring-1 ring-sand-200">
+          <div className="flex items-center justify-between">
+            <p className="font-semibold text-gable-900">Demo de Gable</p>
+            <button className="min-h-8 px-2 text-gable-700 underline" onClick={() => { setOpen(false); setSeen(mails.length) }}>Ocultar</button>
+          </div>
+          <p className="mt-1 text-xs text-gable-700">Datos de prueba en tu navegador; se reinician al recargar.</p>
+          <p className="mt-3 text-xs font-semibold uppercase tracking-wide text-gable-700/70">Entrar como</p>
+          <div className="mt-1 grid grid-cols-2 gap-2">
+            {people.map((p) => (
+              <button key={p.id} onClick={() => go(p.id, p.to)} className="rounded-lg bg-sand-50 p-2 text-left ring-1 ring-sand-200 hover:bg-gable-50">
+                <span className="block font-medium text-gable-900">{p.name}</span>
+                <span className="block text-[11px] leading-tight text-gable-700">{p.role}</span>
+              </button>
+            ))}
+          </div>
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-gable-700/70">Emails enviados (enlaces mágicos)</p>
+          {mails.length === 0 ? (
+            <p className="mt-1 text-xs text-gable-700">Aún ninguno. Invita a un cliente o pide acceso en «¿Eres cliente?».</p>
+          ) : (
+            <ul className="mt-1 max-h-40 space-y-2 overflow-y-auto">
+              {mails.map((m) => (
+                <li key={m.id} className="flex items-center gap-2 rounded-lg bg-clay-100/60 p-2">
+                  <span className="min-w-0 flex-1"><span className="block truncate font-medium">{m.to}</span><span className="block text-[11px] text-gable-700">{m.subject}</span></span>
+                  <button className="rounded-md bg-gable-800 px-2 py-1.5 text-xs font-medium text-white" onClick={() => { setSeen(mails.length); const to = openDemoLink(m); setTimeout(() => navigate(to), 50) }}>Abrir enlace</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : (
+        <button onClick={() => setOpen(true)} className="ml-auto flex items-center gap-2 rounded-full bg-gable-800 px-4 py-2.5 font-medium text-white shadow-lg">
+          Demo{unread > 0 && <span className="rounded-full bg-clay-500 px-1.5 text-xs">{unread}</span>}
+        </button>
+      )}
+    </div>
+  )
+}
