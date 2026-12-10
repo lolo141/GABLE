@@ -1,3 +1,4 @@
+import { useClientBudget } from '../pro/budget/data'
 import { groupByZone, useZones, ZoneHeader } from '../comms/zones'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -191,6 +192,8 @@ export function PaymentsWidget({ projectId }: { projectId: string }) {
   const { payments, summary } = usePayments(projectId, true)
   const [all, setAll] = useState(false)
   const [lightbox, setLightbox] = useState<string | null>(null)
+  const budget = useClientBudget(projectId)
+  const [showBudget, setShowBudget] = useState(false)
   if (!payments) return <Widget title="Pagos y facturas"><p className="text-gable-700">Cargando…</p></Widget>
   const contract = Number(summary?.contract_total ?? 0)
   const paidPct = contract ? Math.min(100, (Number(summary?.paid ?? 0) / contract) * 100) : 0
@@ -243,6 +246,29 @@ export function PaymentsWidget({ projectId }: { projectId: string }) {
             <button className="mt-2 text-sm text-gable-700 underline" onClick={() => setAll(!all)}>{all ? 'Ver menos' : `Ver los ${payments.length} pagos`}</button>
           ) : null}
         </>
+      )}
+      {budget && budget.length > 0 && (
+        <div className="mt-4 border-t border-sand-200 pt-3">
+          <button className="flex w-full items-center gap-2 text-left text-sm font-medium text-gable-800" onClick={() => setShowBudget(!showBudget)} aria-expanded={showBudget}>
+            <span aria-hidden>📊</span><span className="flex-1">Presupuesto por capítulos</span>
+            <span className={`transition ${showBudget ? 'rotate-90' : ''}`} aria-hidden>▸</span>
+          </button>
+          {showBudget && (() => {
+            const max = Math.max(...budget.map((b) => Number(b.total_with_vat)))
+            const sum = budget.reduce((a, b) => a + Number(b.total_with_vat), 0)
+            return (
+              <ul className="mt-3 space-y-2">
+                {budget.map((b, k) => (
+                  <li key={b.code + k} style={{ animationDelay: `${k * 35}ms` }} className="animate-rise">
+                    <div className="flex items-baseline gap-2 text-sm"><span className="min-w-0 flex-1 truncate">{b.title}</span><span className="tabular font-medium">{formatEUR(b.total_with_vat)}</span></div>
+                    <div className="mt-1 h-1.5 rounded-full bg-sand-100"><div className="animate-grow h-1.5 rounded-full bg-gable-700/70" style={{ width: `${(Number(b.total_with_vat) / max) * 100}%` }} /></div>
+                  </li>
+                ))}
+                <li className="flex items-baseline gap-2 border-t border-sand-200 pt-2 text-sm font-semibold"><span className="flex-1">Total con IVA ({formatPct(Number(budget[0].vat_pct))})</span><span className="tabular">{formatEUR(sum)}</span></li>
+              </ul>
+            )
+          })()}
+        </div>
       )}
       <Lightbox url={lightbox} onClose={() => setLightbox(null)} />
     </Widget>

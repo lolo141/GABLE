@@ -14,7 +14,7 @@ Diseño completo (modelo de datos, RLS, pantallas, WhatsApp): [documento de arqu
 ## Estado
 
 - [x] Fase (a): auth, organizaciones, obras, roles, invitaciones y magic link del cliente
-- [ ] Fase (b): presupuesto + importación BC3
+- [x] Fase (b): presupuesto + importación BC3
 - [ ] Fase (c): avance + certificaciones + PDF
 - [ ] Fase (d): fotos + diario + incidencias + visibilidad
 - [ ] Fase (e): vista cliente completa + aprobaciones

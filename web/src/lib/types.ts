@@ -206,3 +206,23 @@ export interface Zone {
   name: string
   sort: number
 }
+
+export type BudgetSource = 'bc3' | 'manual' | 'copia'
+export interface Budget {
+  id: string
+  project_id: string
+  name: string
+  version: number
+  is_current: boolean
+  source: BudgetSource
+  bc3_meta: Record<string, unknown>
+  total_amount: string
+  created_by: string | null
+  created_at: string
+}
+export interface BudgetChapter { id: string; budget_id: string; project_id: string; parent_id: string | null; code: string; title: string; sort: number; total_amount: string }
+export interface BudgetItem {
+  id: string; budget_id: string; chapter_id: string; project_id: string; code: string; unit: string
+  short_description: string; long_description: string | null; quantity: string; unit_price: string; amount: string; sort: number
+}
+export interface ClientBudgetChapter { code: string; title: string; sort: number; total: string; total_with_vat: string; vat_pct: string }

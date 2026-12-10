@@ -3,6 +3,8 @@
 // de forma simplificada. Los datos son los del seed y se pierden al recargar.
 import type { Session } from '@supabase/supabase-js'
 import * as art from './assets'
+import type { BudgetTree } from '../lib/bc3'
+import { SAMPLE_TREE } from './sampleBudget'
 
 type Row = Record<string, unknown>
 const now = () => new Date().toISOString()
@@ -57,6 +59,7 @@ const db: Record<string, Row[]> = {
   ],
   project_invitations: [],
   ...commsSeed(),
+  budgets: [], budget_chapters: [], budget_items: [],
 }
 
 // ---------------------------------------------------------------------------
@@ -227,6 +230,51 @@ function commsSeed(): Record<string, Row[]> {
 }
 
 /** Emula los disparadores de milestone_tasks: recalcula la fase y avisa en el chat. */
+
+// ---------------------------------------------------------------------------
+// Presupuestos: misma lógica que import_budget / recalc_budget / copy_budget.
+// ---------------------------------------------------------------------------
+const money = (n: number) => (Math.round(n * 100) / 100).toFixed(2)
+function itemAmount(r: Row) { r.amount = money(Number(r.quantity) * Number(r.unit_price)); return r }
+function insertTree(budgetId: string, projectId: string, nodes: BudgetTree, parent: string | null) {
+  nodes.forEach((n, k) => {
+    const id = uuid()
+    db.budget_chapters.push({ id, budget_id: budgetId, project_id: projectId, parent_id: parent, code: n.code ?? '', title: n.title || n.code || 'Capítulo', sort: k, total_amount: '0.00' })
+    ;(n.items ?? []).forEach((i, j) => db.budget_items.push(itemAmount({
+      id: uuid(), budget_id: budgetId, chapter_id: id, project_id: projectId, code: i.code ?? '', unit: i.unit ?? '', short_description: i.short_description || i.code || 'Partida',
+      long_description: i.long_description ?? null, quantity: Number(i.quantity ?? 0).toFixed(3), unit_price: Number(i.unit_price ?? 0).toFixed(4), sort: j,
+    })))
+    insertTree(budgetId, projectId, n.chapters ?? [], id)
+  })
+}
+function recalcBudget(budgetId: unknown) {
+  const chapters = db.budget_chapters.filter((c) => c.budget_id === budgetId)
+  const sum = (cid: unknown): number => db.budget_items.filter((i) => i.chapter_id === cid).reduce((a, i) => a + Number(i.amount), 0)
+    + chapters.filter((c) => c.parent_id === cid).reduce((a, c) => a + sum(c.id), 0)
+  for (const c of chapters) c.total_amount = money(sum(c.id))
+  const b = db.budgets.find((x) => x.id === budgetId)
+  if (!b) return
+  b.total_amount = money(db.budget_items.filter((i) => i.budget_id === budgetId).reduce((a, i) => a + Number(i.amount), 0))
+  syncContract(b)
+}
+function syncContract(b: Row) {
+  if (!b.is_current || b.deleted_at) return
+  const p = db.projects.find((x) => x.id === b.project_id); if (p) p.contract_amount = b.total_amount
+}
+function newBudget(projectId: string, name: string, source: string, meta: Row, by: string | null, at = now()): Row {
+  const version = Math.max(0, ...db.budgets.filter((b) => b.project_id === projectId).map((b) => b.version as number)) + 1
+  const b: Row = { id: uuid(), project_id: projectId, name, version, is_current: false, source, bc3_meta: meta, total_amount: '0.00', created_by: by, created_at: at, deleted_at: null }
+  db.budgets.push(b); return b
+}
+function setCurrent(b: Row) {
+  for (const x of db.budgets) if (x.project_id === b.project_id) x.is_current = x.id === b.id
+  syncContract(b)
+}
+function seedBudgets() {
+  const b = newBudget(P1, 'Proyecto de ejecución', 'bc3', { file_name: 'ponzano42.bc3', program: 'Presto 24', items: 42, chapters: 14 }, ANA, ago(70, 10))
+  insertTree(b.id as string, P1, SAMPLE_TREE, null); recalcBudget(b.id); setCurrent(b)
+}
+
 function recalcMilestone(mid: unknown, done?: Row) {
   const ts = db.milestone_tasks.filter((t) => t.milestone_id === mid)
   const w = ts.reduce((a, t) => a + Number(t.weight ?? 1), 0)
@@ -382,6 +430,9 @@ const visible: Record<string, (r: Row) => boolean> = {
   documents: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible),
   zones: (r) => roleIn(r.project_id) || isStaff(r.project_id),
   project_join_links: (r) => isStaff(r.project_id),
+  budgets: (r) => isStaff(r.project_id) && !r.deleted_at,
+  budget_chapters: (r) => isStaff(r.project_id),
+  budget_items: (r) => isStaff(r.project_id),
   milestone_tasks: (r) => isStaff(r.project_id) || db.milestones.some((m) => m.id === r.milestone_id && m.client_visible && !m.deleted_at && roleIn(m.project_id)),
   client_payments: (r) => isStaff(r.project_id) || (roleIn(r.project_id) && !!r.client_visible && !r.deleted_at),
   document_versions: (r) => isStaff(r.project_id) || db.documents.some((d) => d.id === r.document_id && d.current_version_id === r.id && roleIn(d.project_id) && d.client_visible),
@@ -440,6 +491,14 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
           const row: Row = { id: uuid(), sort: 0, weight: '1.00', done_at: null, done_by: null, created_at: now(), ...r, project_id: ms.project_id }
           if (row.done_at) row.done_by = uid()
           rows.push(row); recalcMilestone(row.milestone_id, row.done_at ? row : undefined); notify('milestone_tasks')
+        } else if (this.table === 'budget_chapters' || this.table === 'budget_items') {
+          const parent = this.table === 'budget_items' ? db.budget_chapters.find((c) => c.id === r.chapter_id) : r.parent_id ? db.budget_chapters.find((c) => c.id === r.parent_id) : null
+          const budget = db.budgets.find((b) => b.id === (parent?.budget_id ?? r.budget_id))
+          if (!budget || !canEdit(budget.project_id)) return denied
+          const row: Row = { id: uuid(), sort: 0, ...r, budget_id: budget.id, project_id: budget.project_id }
+          if (this.table === 'budget_items') { row.quantity = Number(row.quantity ?? 0).toFixed(3); row.unit_price = Number(row.unit_price ?? 0).toFixed(4); row.long_description ??= null; itemAmount(row) }
+          else row.total_amount = '0.00'
+          rows.push(row); recalcBudget(budget.id)
         } else if (this.table === 'project_join_links') {
           const role = r.role ?? 'cliente'
           if (!canEdit(r.project_id) || !['cliente', 'colaborador'].includes(role as string)) return denied
@@ -479,6 +538,15 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
       if (['milestones', 'issues', 'documents'].includes(this.table) && match.some((r) => !canEdit(r.project_id))) return denied
       if (this.table === 'client_payments' && match.some((r) => !roleIn(r.project_id, ['director']))) return denied
       if (this.table === 'project_join_links' && match.some((r) => !canEdit(r.project_id))) return denied
+      if (this.table === 'budget_items' || this.table === 'budget_chapters') {
+        if (match.some((r) => !canEdit(r.project_id))) return denied
+        for (const r of match) {
+          Object.assign(r, this.payload)
+          if (this.table === 'budget_items') { r.quantity = Number(r.quantity).toFixed(3); r.unit_price = Number(r.unit_price).toFixed(4); itemAmount(r) }
+        }
+        new Set(match.map((r) => r.budget_id)).forEach(recalcBudget)
+        return { data: null, error: null }
+      }
       if (this.table === 'milestone_tasks') {
         if (match.some((r) => !canEdit(r.project_id))) return denied
         for (const r of match) {
@@ -499,7 +567,25 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
       notify(this.table)
       return { data: null, error: null }
     }
-    if (this.op === 'delete') { db[this.table] = rows.filter((r) => !match.includes(r)); return { data: null, error: null } }
+    if (this.op === 'delete') {
+      if (this.table === 'budget_chapters') {
+        if (match.some((r) => !canEdit(r.project_id))) return denied
+        const gone = new Set<unknown>(match.map((r) => r.id))
+        let grew = true
+        while (grew) { grew = false; for (const c of db.budget_chapters) if (!gone.has(c.id) && gone.has(c.parent_id)) { gone.add(c.id); grew = true } }
+        db.budget_chapters = db.budget_chapters.filter((c) => !gone.has(c.id))
+        db.budget_items = db.budget_items.filter((i) => !gone.has(i.chapter_id))
+        new Set(match.map((r) => r.budget_id)).forEach(recalcBudget)
+        return { data: null, error: null }
+      }
+      if (this.table === 'budget_items') {
+        if (match.some((r) => !canEdit(r.project_id))) return denied
+        db.budget_items = db.budget_items.filter((r) => !match.includes(r))
+        new Set(match.map((r) => r.budget_id)).forEach(recalcBudget)
+        return { data: null, error: null }
+      }
+      db[this.table] = rows.filter((r) => !match.includes(r)); return { data: null, error: null }
+    }
     let data = match.map((r) => embed(this.table, r, this.sel))
     if (this.orderBy) {
       const { col, asc } = this.orderBy
@@ -558,6 +644,41 @@ async function rpc(name: string, args: Row = {}) {
     db.project_members.push({ project_id: id, user_id: me, role: args.p_my_role, org_id: args.p_org })
     return { data: id, error: null }
   }
+  if (name === 'import_budget') {
+    if (!canEdit(args.p_project)) return { data: null, error: { message: 'Solo la dirección facultativa y el jefe de obra pueden importar presupuestos.' } }
+    const tree = args.p_tree as BudgetTree
+    if (!tree?.length) return { data: null, error: { message: 'El presupuesto no tiene capítulos.' } }
+    const b = newBudget(args.p_project as string, String(args.p_name || 'Presupuesto'), String(args.p_source), (args.p_meta as Row) ?? {}, me)
+    insertTree(b.id as string, b.project_id as string, tree, null); recalcBudget(b.id)
+    if (args.p_make_current !== false) setCurrent(b)
+    return { data: b.id, error: null }
+  }
+  if (name === 'set_current_budget') {
+    const b = db.budgets.find((x) => x.id === args.p_budget && !x.deleted_at)
+    if (!b || !canEdit(b.project_id)) return { data: null, error: { message: 'No puedes cambiar el presupuesto de esta obra.' } }
+    setCurrent(b); return { data: null, error: null }
+  }
+  if (name === 'copy_budget') {
+    const src = db.budgets.find((x) => x.id === args.p_budget && !x.deleted_at)
+    if (!src || !canEdit(src.project_id)) return { data: null, error: { message: 'No puedes copiar este presupuesto.' } }
+    const b = newBudget(src.project_id as string, String(args.p_name || `${src.name} (copia)`), 'copia', { ...(src.bc3_meta as Row), copied_from: src.id }, me)
+    const map = new Map<unknown, string>()
+    for (const c of db.budget_chapters.filter((x) => x.budget_id === src.id)) map.set(c.id, uuid())
+    for (const c of db.budget_chapters.filter((x) => x.budget_id === src.id)) db.budget_chapters.push({ ...c, id: map.get(c.id), budget_id: b.id, parent_id: c.parent_id ? map.get(c.parent_id) : null })
+    for (const i of db.budget_items.filter((x) => x.budget_id === src.id)) db.budget_items.push({ ...i, id: uuid(), budget_id: b.id, chapter_id: map.get(i.chapter_id) })
+    recalcBudget(b.id); return { data: b.id, error: null }
+  }
+  if (name === 'client_budget_summary') {
+    const pid = args.p_project
+    if (!roleIn(pid) && !isStaff(pid)) return { data: [], error: null }
+    const b = db.budgets.find((x) => x.project_id === pid && x.is_current && !x.deleted_at)
+    const p = db.projects.find((x) => x.id === pid)
+    if (!b || !p) return { data: [], error: null }
+    const vat = Number(p.vat_pct)
+    return { data: db.budget_chapters.filter((c) => c.budget_id === b.id && !c.parent_id).sort((a, c) => (a.sort as number) - (c.sort as number)).map((c) => ({
+      code: c.code, title: c.title, sort: c.sort, total: c.total_amount, total_with_vat: money(Number(c.total_amount) * (1 + vat / 100)), vat_pct: p.vat_pct,
+    })), error: null }
+  }
   if (name === 'claim_invitations') {
     const p = db.profiles.find((x) => x.id === me)!
     let n = 0
@@ -600,6 +721,8 @@ async function rpc(name: string, args: Row = {}) {
   }
   return { data: null, error: { message: `RPC ${name} no disponible en la demo` } }
 }
+
+seedBudgets()
 
 export const supabaseConfigured = true
 export const supabase = { auth, rpc, storage, channel, removeChannel, from: (t: string) => new Query(t) }
