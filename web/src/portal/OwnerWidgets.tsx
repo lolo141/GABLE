@@ -72,7 +72,6 @@ function SubHead({ children, extra, first }: { children: ReactNode; extra?: Reac
 // ---------------------------------------------------------------- Progreso
 export function ProgressWidget({ project, milestones, progress, tasks = {}, title = 'Progreso de la obra' }: { project: Project; milestones: Milestone[]; progress: number | null; tasks?: Record<string, MilestoneTask[]>; title?: string }) {
   const today = todayTs()
-  const [openMs, setOpenMs] = useState<string | null>(null)
   const shown = useCountUp(progress ?? 0)
   const ms = [...milestones].sort((a, b) => a.sort - b.sort || a.start_date.localeCompare(b.start_date))
   const start = ms.length ? Math.min(...ms.map((m) => parse(m.start_date))) : null
@@ -82,60 +81,44 @@ export function ProgressWidget({ project, milestones, progress, tasks = {}, titl
   const pct = progress ?? 0
   const timePct = total && day ? (day / total) * 100 : null
   return (
-    <Widget title={title} delay={0} tone="progreso">
-      <div className="flex items-end justify-between gap-3">
-        <p className="text-4xl font-semibold leading-none tracking-tight tabular">{progress === null ? '—' : formatPct(Math.round(shown))}</p>
-        <p className="text-right text-sm text-gable-700">
-          Fin estimado<br /><strong className="text-gable-900">{formatDate(project.planned_end_date)}</strong>
-        </p>
+    <Widget title={title} delay={0} tone="progreso" className="lg:!h-auto" bodyClassName="!overflow-x-auto"
+      action={<span className="whitespace-nowrap text-gable-700"><span className="hidden sm:inline">Fin estimado </span><span className="sm:hidden">Fin </span><strong className="font-semibold text-gable-900">{formatDate(project.planned_end_date, 'short')}</strong></span>}>
+      {/* Resumen: % hecho frente al tiempo transcurrido */}
+      <div className="flex items-center gap-5">
+        <p className="text-3xl font-semibold leading-none tracking-tight tabular">{progress === null ? '—' : formatPct(Math.round(shown))}</p>
+        <div className="min-w-0 flex-1">
+          <div className="relative h-2 rounded-full bg-sand-200">
+            <div className="animate-grow h-2 rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
+            {timePct !== null && <div className="absolute -inset-y-1 w-0.5 rounded bg-gable-900" style={{ left: `${timePct}%` }} title="Hoy" />}
+          </div>
+          {day !== null && total && <p className="mt-1.5 text-xs text-gable-700">Obra hecha {formatPct(Math.round(pct))} · día {day} de {total}</p>}
+        </div>
       </div>
-      <div className="relative mt-3 h-2.5 rounded-full bg-sand-200">
-        <div className="animate-grow h-2.5 rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
-        {timePct !== null && <div className="absolute -inset-y-1 w-0.5 rounded bg-gable-900" style={{ left: `${timePct}%` }} title="Hoy" />}
-      </div>
-      {day !== null && total && (
-        <p className="mt-2 text-sm text-gable-700">Obra hecha {formatPct(Math.round(pct))} · tiempo transcurrido: día {day} de {total}</p>
-      )}
 
-      <SubHead>Fases de la obra</SubHead>
-      <ol className="mt-3 space-y-3.5">
-        {ms.map((m, i) => {
-          const st = phaseState(m, today)
-          const p = Number(m.progress_pct)
-          const ts = tasks[m.id] ?? []
-          const done = ts.filter((t) => t.done_at).length
-          return (
-            <li key={m.id} className="animate-rise grid grid-cols-[1.5rem_1fr] gap-x-2" style={{ animationDelay: `${i * 50}ms` }}>
-              <span className={`mt-0.5 flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${st === 'hecha' ? 'bg-gable-700 text-white' : st === 'pendiente' ? 'bg-sand-100 text-gable-700 ring-1 ring-sand-200' : st === 'retraso' ? 'bg-clay-500 text-white' : 'bg-gable-100 text-gable-800'}`}>
-                {st === 'hecha' ? '✓' : i + 1}
-              </span>
-              <div className="min-w-0">
-                <div className="flex items-baseline justify-between gap-2">
-                  <p className={`truncate font-medium ${st === 'pendiente' ? 'text-gable-700' : ''}`}>{m.name}</p>
-                  <p className="tabular shrink-0 text-sm font-semibold">{formatPct(p)}</p>
+      {/* Fases en horizontal, una columna cada una */}
+      {ms.length > 0 ? (
+        <ol className="mt-4 grid gap-x-4 gap-y-3 border-t border-sand-100 pt-4 sm:grid-cols-2 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+          {ms.map((m, i) => {
+            const st = phaseState(m, today)
+            const p = Number(m.progress_pct)
+            const ts = tasks[m.id] ?? []
+            const done = ts.filter((t) => t.done_at).length
+            return (
+              <li key={m.id} className="animate-rise min-w-0" style={{ animationDelay: `${i * 50}ms` }} title={ts.map((t) => `${t.done_at ? '✓' : '·'} ${t.name}`).join('\n') || undefined}>
+                <div className="flex items-center gap-1.5">
+                  <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${st === 'hecha' ? 'bg-gable-700 text-white' : st === 'retraso' ? 'bg-clay-500 text-white' : st === 'pendiente' ? 'bg-sand-100 text-gable-700' : 'bg-emerald-100 text-emerald-800'}`}>{st === 'hecha' ? '✓' : i + 1}</span>
+                  <p className={`truncate text-xs font-medium ${st === 'pendiente' ? 'text-gable-700' : 'text-gable-900'}`}>{m.name}</p>
                 </div>
-                <div className="mt-1 h-1.5 rounded-full bg-sand-200"><div className={`animate-grow h-1.5 rounded-full ${st === 'retraso' ? 'bg-clay-500' : 'bg-emerald-600'}`} style={{ width: `${p}%` }} /></div>
-                <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-gable-700">
-                  <span>{formatDate(m.start_date, 'short')} – {formatDate(m.end_date, 'short')} ·</span>
-                  <span className={st === 'retraso' ? 'font-medium text-clay-600' : ''}>{stateLabel[st]}</span>
-                  {ts.length > 0 && <button className="ml-1 rounded-full bg-sand-100 px-2 py-0.5 font-medium text-gable-800 hover:bg-sand-200" onClick={() => setOpenMs(openMs === m.id ? null : m.id)}>
-                    {done}/{ts.length} hitos {openMs === m.id ? '▴' : '▾'}</button>}
+                <div className="mt-1.5 h-1 rounded-full bg-sand-200"><div className={`animate-grow h-1 rounded-full ${st === 'retraso' ? 'bg-clay-500' : 'bg-emerald-600'}`} style={{ width: `${p}%` }} /></div>
+                <p className="mt-1 flex items-center justify-between gap-1 text-[11px] text-gable-700">
+                  <span className={`truncate ${st === 'retraso' ? 'font-medium text-clay-600' : ''}`}>{stateLabel[st]}{ts.length > 0 && ` · ${done}/${ts.length} hitos`}</span>
+                  <span className="tabular shrink-0 font-semibold text-gable-900">{formatPct(p)}</span>
                 </p>
-                {openMs === m.id && (
-                  <ul className="mt-2 flex flex-wrap gap-1.5">
-                    {ts.map((t, k) => (
-                      <li key={t.id} className={`animate-pop rounded-full px-2.5 py-1 text-xs ${t.done_at ? 'bg-gable-700 text-white' : 'bg-white text-gable-700 ring-1 ring-sand-200'}`} style={{ animationDelay: `${k * 40}ms` }}>
-                        {t.done_at ? '✓ ' : ''}{t.name}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </li>
-          )
-        })}
-        {ms.length === 0 && <li className="text-gable-700">El equipo aún no ha publicado el plan de la obra.</li>}
-      </ol>
+              </li>
+            )
+          })}
+        </ol>
+      ) : <p className="mt-3 text-gable-700">El equipo aún no ha publicado el plan de la obra.</p>}
     </Widget>
   )
 }

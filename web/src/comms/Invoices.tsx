@@ -72,10 +72,8 @@ export function InvoiceList({ invoices, people, owner, canConfirm, onChanged, co
           const by = p.created_by && people?.[p.created_by]
           return (
             <li key={p.id} style={{ animationDelay: `${k * 40}ms` }}
-              className={`animate-rise relative overflow-hidden rounded-2xl py-2.5 pl-4 pr-3 ring-1 before:absolute before:inset-y-0 before:left-0 before:w-1.5
-                ${st === 'pendiente' ? 'bg-white ring-clay-500/30 before:bg-clay-500' : st === 'avisado' ? 'bg-amber-50 ring-amber-200 before:bg-amber-400' : 'bg-sand-50 opacity-80 ring-sand-200 before:bg-emerald-500'}`}>
+              className={`animate-rise relative rounded-lg px-3 py-2.5 ring-1 ring-sand-200 ${st === 'pagada' ? 'bg-sand-50 opacity-80' : 'bg-white'}`}>
               <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sand-100 text-lg" aria-hidden>🧾</span>
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-semibold leading-snug">{p.supplier || p.concept}</span>

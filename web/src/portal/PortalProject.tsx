@@ -65,16 +65,26 @@ export default function PortalProject() {
 
       {brand?.welcome && <p className="mt-3 max-w-3xl whitespace-pre-line rounded-2xl bg-white px-4 py-2.5 text-sm text-gable-800 shadow-sm ring-1 ring-sand-200">{brand.welcome}</p>}
 
-      <div ref={gridRef} style={gridH ? { height: gridH } : undefined} className="mt-5 grid grid-cols-1 gap-4 lg:auto-rows-[minmax(0,1fr)] lg:grid-cols-2">
-        {ownerBlocks(brand).filter((b) => b.visible).map((b) => {
-          if (b.key === 'progreso') return <ProgressWidget key={b.key} title={b.title} project={project} milestones={milestones ?? []} progress={progress} tasks={tasks} />
-          if (b.key === 'decisiones') {
-            return <DecisionsWidget key={b.key} title={b.title} projectId={project.id} projectName={project.name} topics={issues ?? []} people={people} onChanged={() => void reload()} />
-          }
-          if (b.key === 'pagos') return <PaymentsWidget key={b.key} title={b.title} projectId={project.id} />
-          return <WeekWidget key={b.key} title={b.title} projectId={project.id} people={people} />
-        })}
-      </div>
+      {(() => {
+        // Arriba, a todo lo ancho, el progreso; debajo el resto en dos columnas que llenan la pantalla.
+        const blocks = ownerBlocks(brand).filter((b) => b.visible)
+        const prog = blocks.find((b) => b.key === 'progreso')
+        const rest = blocks.filter((b) => b.key !== 'progreso')
+        return (
+          <div ref={gridRef} style={gridH ? { height: gridH } : undefined} className={`mt-5 grid grid-cols-1 gap-4 ${prog && rest.length ? 'lg:grid-rows-[auto_minmax(0,1fr)]' : 'lg:auto-rows-[minmax(0,1fr)]'} ${rest.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+            {prog && <div className={`min-h-0 ${rest.length > 1 ? 'lg:col-span-2' : ''}`}><ProgressWidget title={prog.title} project={project} milestones={milestones ?? []} progress={progress} tasks={tasks} /></div>}
+            {rest.length > 0 && (
+              <div className={`grid min-h-0 grid-cols-1 gap-4 lg:auto-rows-[minmax(0,1fr)] ${rest.length > 1 ? 'lg:col-span-2 lg:grid-cols-2' : ''}`}>
+                {rest.map((b) => {
+                  if (b.key === 'decisiones') return <DecisionsWidget key={b.key} title={b.title} projectId={project.id} projectName={project.name} topics={issues ?? []} people={people} onChanged={() => void reload()} />
+                  if (b.key === 'pagos') return <PaymentsWidget key={b.key} title={b.title} projectId={project.id} />
+                  return <WeekWidget key={b.key} title={b.title} projectId={project.id} people={people} />
+                })}
+              </div>
+            )}
+          </div>
+        )
+      })()}
     </div>
   )
 }
