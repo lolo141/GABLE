@@ -9,7 +9,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { KIND_LABEL, paymentState, ROLE_SHORT, usePayments } from '../comms/data'
 import { TopicConversation, useLastComments } from '../comms/Topic'
-import { mondayISO, StoryRow, useWeekly } from '../comms/weekly'
+import { mondayISO, summaryPoints, useWeekly } from '../comms/weekly'
 import { Lightbox } from '../components/MediaImage'
 import { parse, phaseState, stateLabel } from '../components/PhaseTimeline'
 import { formatDate, formatEUR, formatPct } from '../lib/format'
@@ -369,58 +369,42 @@ function weekBounds(offset: number) {
 }
 const shortDay = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' })
 
-export function WeekWidget({ projectId, milestones, people }: { projectId: string; milestones: Milestone[]; people: Record<string, Person> }) {
+export function WeekWidget({ projectId, people }: { projectId: string; milestones?: Milestone[]; people: Record<string, Person> }) {
   const [offset, setOffset] = useState(0)
   const { from, to } = weekBounds(offset)
-  const { update, stories } = useWeekly(projectId, mondayISO(offset))
-  const [more, setMore] = useState(false)
-  const fromISO = from.toLocaleDateString('sv-SE'); const toISO = new Date(to.getTime() - DAY).toLocaleDateString('sv-SE')
-  const activePhases = milestones.filter((m) => m.start_date <= toISO && m.end_date >= fromISO)
+  const { update } = useWeekly(projectId, mondayISO(offset))
   const label = offset === 0 ? 'Esta semana' : offset === -1 ? 'Semana pasada' : `Semana del ${shortDay.format(from)}`
   const author = update?.created_by ? people[update.created_by] : null
   const jefe = Object.values(people).find((p) => p.role === 'jefe_obra')
-  const long = (update?.summary.length ?? 0) > 220
+  const points = update ? summaryPoints(update.summary) : []
 
   return (
     <Widget delay={240} tone="semana" title={label} action={
       <span className="flex items-center gap-1">
-        <button aria-label="Semana anterior" className="h-9 w-9 rounded-full bg-white ring-1 ring-sand-200" onClick={() => { setOffset(offset - 1); setMore(false) }}>‹</button>
-        <button aria-label="Semana siguiente" disabled={offset >= 0} className="h-9 w-9 rounded-full bg-white ring-1 ring-sand-200 disabled:opacity-30" onClick={() => { setOffset(offset + 1); setMore(false) }}>›</button>
+        <button aria-label="Semana anterior" className="h-9 w-9 rounded-full bg-white ring-1 ring-sand-200" onClick={() => setOffset(offset - 1)}>‹</button>
+        <button aria-label="Semana siguiente" disabled={offset >= 0} className="h-9 w-9 rounded-full bg-white ring-1 ring-sand-200 disabled:opacity-30" onClick={() => setOffset(offset + 1)}>›</button>
       </span>}>
       <p className="-mt-1 text-sm text-gable-700">{shortDay.format(from)} – {shortDay.format(new Date(to.getTime() - DAY))}</p>
-
       <SubHead>📝 Resumen de la semana</SubHead>
       {update ? (
-        <div className="mt-3 flex gap-3">
-          <Avatar name={author?.name ?? 'Equipo'} size={36} />
-          <div className="min-w-0 flex-1 rounded-2xl rounded-tl-sm bg-amber-50 p-3 ring-1 ring-amber-100">
-            <p className={`whitespace-pre-line text-[15px] leading-relaxed text-gable-900 ${long && !more ? 'line-clamp-5' : ''}`}>{update.summary}</p>
-            {long && <button className="mt-1 text-sm font-medium underline" onClick={() => setMore(!more)}>{more ? 'Ver menos' : 'Leer todo'}</button>}
-            <p className="mt-1.5 text-xs text-gable-700">{author?.name.split(' ')[0] ?? 'El equipo'}{author ? ` · ${ROLE_SHORT[author.role] ?? ''}` : ''} · {formatDate(update.published_at ?? update.updated_at, 'short')}</p>
-          </div>
-        </div>
+        <>
+          <ul className="mt-3 space-y-2.5">
+            {points.map((p, k) => (
+              <li key={k} className="flex gap-3 text-[15px] leading-snug text-gable-900">
+                <span className="mt-[7px] h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-hidden />
+                <span>{p}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 flex items-center gap-2 text-xs text-gable-700">
+            <Avatar name={author?.name ?? 'Equipo'} size={24} />
+            {author?.name.split(' ')[0] ?? 'El equipo'}{author ? ` · ${ROLE_SHORT[author.role] ?? ''}` : ''} · {formatDate(update.published_at ?? update.updated_at, 'short')}
+          </p>
+        </>
       ) : update === null && (
         <p className="mt-3 rounded-2xl bg-sand-50 p-4 text-sm text-gable-700">
           {offset === 0 ? `${jefe ? jefe.name.split(' ')[0] : 'El jefe de obra'} publicará aquí el resumen de la semana el domingo o el lunes.` : 'Esa semana no hubo resumen.'}
         </p>
-      )}
-
-      <SubHead>📸 Fotos de la semana</SubHead>
-      <div className="mt-3">
-        {stories.length > 0
-          ? <StoryRow update={update} stories={stories} people={people} seenKey={`gable-stories-${projectId}`} />
-          : <p className="text-sm text-gable-700">Aún no hay fotos esta semana.</p>}
-      </div>
-
-      {activePhases.length > 0 && (
-        <>
-          <SubHead>🔨 En marcha</SubHead>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {activePhases.map((m) => (
-              <span key={m.id} className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-900">{m.name} · {formatPct(m.progress_pct)}</span>
-            ))}
-          </div>
-        </>
       )}
       <Link to="chat" className="mt-5 inline-block text-sm font-medium underline">Ver todo en el chat</Link>
     </Widget>

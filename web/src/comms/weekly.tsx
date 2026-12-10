@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useMediaUrl } from '../components/MediaImage'
 import { Avatar } from '../components/ui'
-import { uploadMedia } from '../lib/media'
 import type { Person } from '../lib/profiles'
 import { supabase } from '../lib/supabase'
 import type { WeeklyStory, WeeklyUpdate } from '../lib/types'
@@ -12,6 +11,10 @@ export function mondayISO(offset = 0) {
   const d = new Date(); d.setHours(0, 0, 0, 0)
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7) + offset * 7)
   return d.toLocaleDateString('sv-SE')
+}
+/** El resumen se escribe en viñetas: una por línea (se quitan guiones o puntos al principio). */
+export function summaryPoints(text: string) {
+  return text.split(/\n+/).map((l) => l.replace(/^\s*(?:[-•*·–]|\d+[.)])\s*/, '').trim()).filter(Boolean)
 }
 /** Domingo o lunes: toca escribir el resumen de la semana. */
 export const isSummaryDay = () => [0, 1].includes(new Date().getDay())
@@ -167,14 +170,12 @@ function StorySlide({ story }: { story: WeeklyStory }) {
 }
 
 // ------------------------------------------------------------ Editor del jefe de obra
-export function WeeklyEditor({ projectId, people }: { projectId: string; people: Record<string, Person> }) {
+export function WeeklyEditor({ projectId }: { projectId: string; people?: Record<string, Person> }) {
   const week = mondayISO(0)
-  const { update, stories, reload } = useWeekly(projectId, week)
+  const { update, reload } = useWeekly(projectId, week)
   const [text, setText] = useState<string | null>(null)
-  const [caption, setCaption] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
-  const file = useRef<HTMLInputElement>(null)
   const draft = text ?? update?.summary ?? ''
   const published = !!update?.published_at
   const say = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 2500) }
@@ -191,23 +192,6 @@ export function WeeklyEditor({ projectId, people }: { projectId: string; people:
     setText(null); await reload()
     say(publish && !published ? 'Resumen publicado ✓ · avisado en el chat' : 'Guardado ✓')
   }
-  async function addPhotos(files: File[]) {
-    if (!files.length) return
-    setBusy(true); say(files.length > 1 ? `Subiendo ${files.length} fotos…` : 'Subiendo foto…')
-    try {
-      for (const f of files) {
-        const { path } = await uploadMedia(projectId, 'weekly', f)
-        const { error } = await supabase.from('weekly_stories').insert({ project_id: projectId, week_start: week, photo_path: path, caption: caption.trim() || null })
-        if (error) throw new Error(error.message)
-      }
-      setCaption(''); await reload(); say(files.length > 1 ? `${files.length} fotos subidas ✓` : 'Foto subida ✓')
-    } catch { say('No se ha podido subir la foto.') }
-    setBusy(false)
-  }
-  async function removeStory(id: string) {
-    await supabase.from('weekly_stories').update({ deleted_at: new Date().toISOString() }).eq('id', id)
-    await reload()
-  }
   const due = !published && isSummaryDay()
 
   return (
@@ -222,9 +206,9 @@ export function WeeklyEditor({ projectId, people }: { projectId: string; people:
       </div>
       <div className="space-y-4 p-4">
         <div>
-          <label htmlFor="weekly-summary" className="text-sm text-gable-700">Qué va a pasar esta semana en la obra. Escríbelo el domingo o el lunes: el propietario lo ve en su inicio.</label>
-          <textarea id="weekly-summary" rows={4} value={draft} onChange={(e) => setText(e.target.value)}
-            placeholder="Ej.: Esta semana terminamos la fontanería y empezamos a alicatar el baño. El martes viene el electricista. El jueves necesitamos que elijas el rodapié."
+          <label htmlFor="weekly-summary" className="text-sm text-gable-700">Qué va a pasar esta semana en la obra, <strong>un punto por línea</strong>. Escríbelo el domingo o el lunes: el propietario lo ve en su inicio como lista.</label>
+          <textarea id="weekly-summary" rows={5} value={draft} onChange={(e) => setText(e.target.value)}
+            placeholder={'Terminamos la fontanería\nEmpezamos a alicatar el baño\nEl martes viene el electricista\nAntes del jueves: elegir el rodapié'}
             className="mt-2 w-full rounded-xl border-0 bg-sand-50 p-3 ring-1 ring-sand-200 focus:ring-2 focus:ring-gable-700" />
           <div className="mt-2 flex flex-wrap gap-2">
             {!published && <button disabled={busy || !draft.trim()} onClick={() => void save(true)} className="min-h-11 rounded-xl bg-gable-800 px-4 font-semibold text-white disabled:opacity-40">Publicar resumen</button>}
@@ -232,29 +216,6 @@ export function WeeklyEditor({ projectId, people }: { projectId: string; people:
           </div>
         </div>
 
-        <div className="border-t border-sand-200 pt-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-gable-700">📸 Fotos de la semana</p>
-          <p className="mt-1 text-sm text-gable-700">Sube fotos de lo que se va haciendo, una o varias a la vez. Se guardan en la obra y el propietario las ve como historias.</p>
-          <div className="mt-3 flex gap-2">
-            <input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Pie de foto (opcional)" aria-label="Pie de foto"
-              className="min-h-11 min-w-0 flex-1 rounded-xl border-0 bg-sand-50 px-3 ring-1 ring-sand-200 focus:ring-2 focus:ring-gable-700" />
-            <button disabled={busy} onClick={() => file.current?.click()} className="min-h-11 shrink-0 rounded-xl bg-clay-600 px-4 font-semibold text-white disabled:opacity-40">📷 Subir fotos</button>
-            <input ref={file} type="file" accept="image/*" multiple className="hidden" data-testid="story-file" onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ''; void addPhotos(fs) }} />
-          </div>
-          {stories.length > 0 && (
-            <div className="mt-3">
-              <StoryRow update={update} stories={stories} people={people} seenKey={`gable-stories-staff-${projectId}`} />
-              <ul className="mt-2 space-y-1 text-sm">
-                {stories.map((s) => (
-                  <li key={s.id} className="flex items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate text-gable-800">📷 {dayShort.format(new Date(s.created_at))}{s.caption ? ` · ${s.caption}` : ''}</span>
-                    <button className="text-xs text-gable-700 underline" onClick={() => void removeStory(s.id)}>Quitar</button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
         {msg && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{msg}</p>}
       </div>
     </section>

@@ -83,8 +83,8 @@ function weeklySeed(): Record<string, Row[]> {
   const nowTs = Date.now()
   return {
     weekly_updates: [
-      upd(-1, 'Semana de rozas y tubos: pasamos toda la instalación eléctrica del salón y los dormitorios, y cambiamos el tramo de bajante comunitaria que estaba roto.\n\nEl viernes cerramos la primera cara de los tabiques.'),
-      upd(0, 'Esta semana cerramos la fontanería: el jueves hacemos la prueba de presión del agua. Seguimos con la placa en los dormitorios y el lunes 14 empieza el alicatador en el baño principal.\n\nNecesito que elijas el azulejo del baño antes del miércoles 16 para pedirlo a tiempo.'),
+      upd(-1, 'Rozas y cableado del salón y los dormitorios\nCambio del tramo roto de bajante comunitaria\nEl viernes cerramos la primera cara de los tabiques'),
+      upd(0, 'Cerramos la fontanería: el jueves, prueba de presión del agua\nSeguimos con la placa de yeso en los dormitorios\nEl lunes 14 empieza el alicatador en el baño principal\nNecesito que elijas el azulejo del baño antes del miércoles 16'),
     ],
     weekly_stories: [
       story(-1, 1, 10, 'seed/conduits.svg', 'Rozas del salón listas para el cableado'),
