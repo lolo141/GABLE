@@ -85,7 +85,7 @@ export function ProgressWidget({ project, milestones, progress, tasks = {}, titl
   const timePct = total && day ? (day / total) * 100 : null
   return (
     <Widget title={title} delay={0} tone="progreso" className="lg:!h-auto" bodyClassName="!overflow-x-auto"
-      action={<span className="whitespace-nowrap text-gable-700"><span className="hidden sm:inline">Fin estimado </span><span className="sm:hidden">Fin </span><strong className="font-semibold text-gable-900">{formatDate(project.planned_end_date, 'short')}</strong></span>}>
+      action={<span className="flex items-center gap-3 whitespace-nowrap text-gable-700">{staff && ms.length > 0 && <button onClick={() => setPhase((ms.find((m) => Number(m.progress_pct) < 100) ?? ms[ms.length - 1]).id)} className="rounded-lg bg-gable-800 px-2.5 py-1 text-xs font-semibold text-white hover:bg-gable-900">✓ Confirmar hitos</button>}<span><span className="hidden sm:inline">Fin estimado </span><span className="sm:hidden">Fin </span><strong className="font-semibold text-gable-900">{formatDate(project.planned_end_date, 'short')}</strong></span></span>}>
       {/* Resumen: % hecho frente al tiempo transcurrido */}
       <div className="flex items-center gap-5">
         <p className="text-3xl font-semibold leading-none tracking-tight tabular">{progress === null ? '—' : formatPct(Math.round(shown))}</p>
@@ -108,7 +108,7 @@ export function ProgressWidget({ project, milestones, progress, tasks = {}, titl
             const done = ts.filter((t) => t.done_at).length
             return (
               <li key={m.id} className={`animate-rise min-w-0 ${staff ? '-m-1.5 cursor-pointer rounded-lg p-1.5 transition hover:bg-sand-50' : ''}`} style={{ animationDelay: `${i * 50}ms` }}
-                title={staff ? 'Marcar hitos de esta fase' : ts.map((t) => `${t.done_at ? '✓' : '·'} ${t.name}`).join('\n') || undefined}
+                title={staff ? 'Confirmar hitos de esta fase' : ts.map((t) => `${t.done_at ? '✓' : '·'} ${t.name}`).join('\n') || undefined}
                 {...(staff ? { role: 'button', tabIndex: 0, onClick: () => setPhase(m.id), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') setPhase(m.id) } } : {})}>
                 <div className="flex items-center gap-1.5">
                   <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${st === 'hecha' ? 'bg-gable-700 text-white' : st === 'retraso' ? 'bg-clay-500 text-white' : st === 'pendiente' ? 'bg-sand-100 text-gable-700' : 'bg-emerald-100 text-emerald-800'}`}>{st === 'hecha' ? '✓' : i + 1}</span>
@@ -124,13 +124,13 @@ export function ProgressWidget({ project, milestones, progress, tasks = {}, titl
           })}
         </ol>
       ) : <p className="mt-3 text-gable-700">El equipo aún no ha publicado el plan de la obra.</p>}
-      {staff && ms.length > 0 && <p className="mt-2 text-[11px] text-gable-700/60">Toca una fase para marcar hitos</p>}
+      {ms.length > 0 && <p className="mt-2 text-[11px] text-gable-700/60">{staff ? 'El progreso avanza cuando confirmas hitos. Toca una fase para confirmarlos.' : 'El progreso avanza cuando el jefe de obra confirma los hitos de cada fase.'}</p>}
       {phase && (() => { const m = ms.find((x) => x.id === phase); return m ? <PhaseDialog milestone={m} tasks={tasks[m.id] ?? []} onClose={() => setPhase(null)} /> : null })()}
     </Widget>
   )
 }
 
-/** La jefa de obra marca hitos de una fase: la fase y el % de la obra se recalculan y se avisa en el chat. */
+/** La jefa de obra confirma hitos de una fase: la fase y el % de la obra se recalculan y se avisa en el chat. */
 function PhaseDialog({ milestone, tasks, onClose }: { milestone: Milestone; tasks: MilestoneTask[]; onClose: () => void }) {
   const [name, setName] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
@@ -151,7 +151,7 @@ function PhaseDialog({ milestone, tasks, onClose }: { milestone: Milestone; task
       <div onClick={(e) => e.stopPropagation()} className="animate-rise flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-2xl bg-white shadow-xl sm:rounded-2xl">
         <div className="flex items-start gap-3 border-b border-sand-100 px-5 pb-3 pt-4">
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-gable-700">Avanzar la obra · {done}/{tasks.length} hitos · {formatPct(Number(milestone.progress_pct))}</p>
+            <p className="text-xs text-gable-700">Confirmar hitos · {done}/{tasks.length} confirmados · {formatPct(Number(milestone.progress_pct))}</p>
             <h3 className="mt-0.5 text-base font-semibold">{milestone.name}</h3>
           </div>
           <button onClick={onClose} aria-label="Cerrar" className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xl text-gable-700 hover:bg-sand-100">×</button>
@@ -159,10 +159,13 @@ function PhaseDialog({ milestone, tasks, onClose }: { milestone: Milestone; task
         <ul className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-5 py-3">
           {tasks.map((t) => (
             <li key={t.id}>
-              <button disabled={busy === t.id} onClick={() => void toggle(t)} aria-pressed={!!t.done_at}
-                className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${t.done_at ? 'bg-emerald-50' : 'ring-1 ring-sand-200 hover:bg-sand-50'}`}>
+              <button disabled={busy === t.id} onClick={() => void toggle(t)} aria-pressed={!!t.done_at} title={t.done_at ? 'Toca para deshacer' : 'Confirmar este hito'}
+                className={`group flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition ${t.done_at ? 'bg-emerald-50' : 'ring-1 ring-sand-200 hover:bg-sand-50'}`}>
                 <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${t.done_at ? 'bg-emerald-600 text-white' : 'ring-2 ring-sand-200'}`}>{t.done_at ? '✓' : ''}</span>
-                <span className={`flex-1 ${t.done_at ? 'text-gable-700 line-through decoration-gable-700/30' : 'font-medium'}`}>{t.name}</span>
+                <span className={`flex-1 ${t.done_at ? 'text-gable-700' : 'font-medium'}`}>{t.name}</span>
+                {t.done_at
+                  ? <span className="shrink-0 text-[11px] text-emerald-800"><span className="group-hover:hidden">Confirmado {formatDate(t.done_at, 'short')}</span><span className="hidden group-hover:inline">Deshacer</span></span>
+                  : <span className="shrink-0 rounded-md bg-gable-800 px-2 py-0.5 text-[11px] font-semibold text-white">Confirmar</span>}
               </button>
             </li>
           ))}
