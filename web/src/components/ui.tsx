@@ -65,10 +65,14 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   )
 }
 
-export function Logo({ light = false }: { light?: boolean }) {
+const LOGO_SIZES = { md: ['h-7 w-7', 'text-xl', 'gap-2'], lg: ['h-10 w-10', 'text-[1.75rem]', 'gap-2.5'], xl: ['h-14 w-14', 'text-4xl', 'gap-3'] } as const
+
+/** Marca Gable: icono + nombre. Sobre fondo oscuro (`light`) el icono lleva un borde para que se distinga. */
+export function Logo({ light = false, size = 'lg' }: { light?: boolean; size?: keyof typeof LOGO_SIZES }) {
+  const [box, text, gap] = LOGO_SIZES[size]
   return (
-    <span className={`inline-flex items-center gap-2 font-display text-xl font-semibold tracking-tight ${light ? 'text-white' : 'text-gable-900'}`}>
-      <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="h-7 w-7" />Gable
+    <span className={`inline-flex items-center ${gap} font-display ${text} font-bold leading-none tracking-tight ${light ? 'text-white' : 'text-gable-900'}`}>
+      <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className={`${box} rounded-[28%] ${light ? 'ring-2 ring-white/25' : 'shadow-sm'}`} />Gable
     </span>
   )
 }

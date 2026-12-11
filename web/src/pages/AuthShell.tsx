@@ -7,7 +7,7 @@ export function AuthShell({ title, subtitle, children, footer, aside }: { title:
   return (
     <div className="grid min-h-dvh bg-white lg:grid-cols-[1fr_1.1fr]">
       <aside className="hidden flex-col justify-between bg-gable-800 p-10 text-white lg:flex">
-        <Link to="/bienvenida" aria-label="Volver a la bienvenida"><Logo light /></Link>
+        <Link to="/bienvenida" aria-label="Volver a la bienvenida"><Logo light size="xl" /></Link>
         <div className="max-w-md">{aside ?? <AsidePitch />}</div>
         <p className="text-xs text-white/50">© Gable · Hecho para reformas en España</p>
       </aside>
