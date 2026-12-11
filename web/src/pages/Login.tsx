@@ -42,7 +42,7 @@ export default function Login() {
       </div>}>
       {DEMO && !sent && (
         <div className="mb-5 rounded-lg bg-sand-50 p-3 text-xs text-gable-700 ring-1 ring-sand-200">
-          <p><span className="font-semibold text-gable-900">Demo:</span> entra como Jorge, jefe de obra.</p>
+          <p><span className="font-semibold text-gable-900">Demo:</span> entra como Jorge, jefe de reforma.</p>
           <button type="button" className="mt-1 font-medium text-gable-900 underline" onClick={() => { setMode('password'); setEmail('jorge.martin@demo.gable.app'); setPassword('GableDemo2026!') }}>Rellenar sus datos</button>
         </div>
       )}

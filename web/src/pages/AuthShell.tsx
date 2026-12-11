@@ -32,7 +32,7 @@ function AsidePitch() {
     <>
       <p className="text-3xl font-semibold leading-tight">La reforma, clara para todos.</p>
       <ul className="mt-8 space-y-4 text-sm text-white/80">
-        <li className="flex gap-3"><Dot />El jefe de obra crea la reforma e invita al propietario y al equipo.</li>
+        <li className="flex gap-3"><Dot />El jefe de reforma crea la reforma e invita al propietario y al equipo.</li>
         <li className="flex gap-3"><Dot />Confirma hitos y el progreso avanza solo.</li>
         <li className="flex gap-3"><Dot />Temas por estancia, chat, planos, facturas y pagos en un sitio.</li>
       </ul>

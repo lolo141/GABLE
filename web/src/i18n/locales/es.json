@@ -8,7 +8,7 @@
   },
   "auth": {
     "loginTitle": "Iniciar sesión",
-    "loginSubtitle": "Para jefes de obra y su equipo",
+    "loginSubtitle": "Para jefes de reforma y su equipo",
     "login": "Entrar",
     "magicLinkInstead": "Prefiero recibir un enlace por email",
     "passwordInstead": "Prefiero usar contraseña",
@@ -17,7 +17,7 @@
     "noAccount": "¿Aún no tienes cuenta?",
     "register": "Crear cuenta",
     "haveAccount": "¿Ya tienes cuenta?",
-    "registerTitle": "Crea tu cuenta de jefe de obra",
+    "registerTitle": "Crea tu cuenta de jefe de reforma",
     "fullName": "Tu nombre y apellidos",
     "orgName": "Empresa o constructora",
     "orgTaxId": "CIF",
@@ -44,7 +44,7 @@
       "title": "Nueva reforma",
       "name": "Nombre de la reforma",
       "namePlaceholder": "Reforma vivienda calle Mayor 12",
-      "type": "Tipo de obra",
+      "type": "Tipo de reforma",
       "organization": "Organización",
       "myRole": "Tu papel en esta reforma",
       "address": "Dirección",
@@ -98,8 +98,8 @@
     "preview": "Estás viendo el portal como lo ve el cliente."
   },
   "enums": {
-    "project_role": { "director": "Dirección facultativa", "jefe_obra": "Jefe de obra", "colaborador": "Colaborador", "cliente": "Cliente", "subcontrata": "Subcontrata" },
-    "project_type": { "reforma": "Reforma", "obra_nueva": "Obra nueva", "rehabilitacion": "Rehabilitación", "otra": "Otra" },
+    "project_role": { "director": "Dirección facultativa", "jefe_obra": "Jefe de reforma", "colaborador": "Colaborador", "cliente": "Cliente", "subcontrata": "Subcontrata" },
+    "project_type": { "reforma": "Reforma", "obra_nueva": "Reforma nueva", "rehabilitacion": "Rehabilitación", "otra": "Otra" },
     "project_status": { "planificada": "Planificada", "en_curso": "En curso", "pausada": "Pausada", "finalizada": "Finalizada", "archivada": "Archivada" },
     "org_role": { "owner": "Propietario", "admin": "Administrador", "member": "Miembro" }
   }

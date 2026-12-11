@@ -54,7 +54,7 @@ export function ShareLinkCard({ projectId, projectName, compact = false }: { pro
         {tab('cliente', '🏡 Propietarios')}{tab('colaborador', '👷 Equipo')}
       </div>
       {link === undefined ? <p className="mt-4 h-24 animate-pulse rounded-2xl bg-sand-100" /> : link === null ? (
-        <p className="mt-4 rounded-2xl bg-clay-100 p-3 text-sm text-clay-600">Solo la dirección facultativa y el jefe de obra pueden crear el enlace.</p>
+        <p className="mt-4 rounded-2xl bg-clay-100 p-3 text-sm text-clay-600">Solo la dirección facultativa y el jefe de reforma pueden crear el enlace.</p>
       ) : (
         <div className="animate-rise">
           <div className="mt-4 flex items-center gap-2 rounded-2xl bg-sand-50 p-2 pl-3 ring-1 ring-sand-200">

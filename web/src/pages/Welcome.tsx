@@ -29,13 +29,13 @@ export default function Welcome() {
           </span>
           <h1 className="mt-4 max-w-2xl text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">La reforma, clara para todos.</h1>
           <p className="mt-4 max-w-2xl text-lg text-gable-700">
-            Gable lo lleva el jefe o la jefa de obra: crea la reforma, invita al propietario y al equipo, y todos ven en un sitio el progreso, los temas pendientes, el chat, los planos y los pagos.
+            Gable lo lleva el jefe o la jefa de reforma: crea la reforma, invita al propietario y al equipo, y todos ven en un sitio el progreso, los temas pendientes, el chat, los planos y los pagos.
           </p>
         </section>
 
         <section className="mt-10 grid gap-4 md:grid-cols-2" aria-label="Elige cómo entrar">
           <div className="flex flex-col rounded-xl border border-sand-200 bg-white p-6">
-            <p className="flex items-center gap-2 text-sm font-semibold"><span className="h-2 w-2 rounded-full bg-gable-800" aria-hidden />Soy jefe o jefa de obra</p>
+            <p className="flex items-center gap-2 text-sm font-semibold"><span className="h-2 w-2 rounded-full bg-gable-800" aria-hidden />Soy jefe o jefa de reforma</p>
             <p className="mt-2 flex-1 text-sm text-gable-700">Crea tu cuenta, da de alta tus reformas e invita a quien tenga que estar. Tú decides qué rol tiene cada persona.</p>
             <div className="mt-5 flex flex-wrap gap-2">
               <Link to="/registro" className={`${btn} bg-gable-800 text-white hover:bg-gable-900`}>Crear cuenta</Link>
@@ -44,7 +44,7 @@ export default function Welcome() {
           </div>
           <div className="flex flex-col rounded-xl border border-sand-200 bg-white p-6">
             <p className="flex items-center gap-2 text-sm font-semibold"><span className="h-2 w-2 rounded-full bg-clay-500" aria-hidden />Me han invitado a una reforma</p>
-            <p className="mt-2 flex-1 text-sm text-gable-700">Abre el enlace que te envió tu jefe de obra por WhatsApp o email. No necesitas registrarte ni contraseña: te mandamos un enlace para entrar.</p>
+            <p className="mt-2 flex-1 text-sm text-gable-700">Abre el enlace que te envió tu jefe de reforma por WhatsApp o email. No necesitas registrarte ni contraseña: te mandamos un enlace para entrar.</p>
             <div className="mt-5 flex flex-wrap gap-2">
               <Link to="/acceso" className={`${btn} text-gable-800 ring-1 ring-sand-200 hover:bg-sand-50`}>Entrar con mi email</Link>
             </div>

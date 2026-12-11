@@ -20,7 +20,7 @@ const longToday = () => { const s = new Intl.DateTimeFormat('es-ES', { weekday: 
 const addDays = (iso: string, n: number) => { const d = new Date(iso); d.setDate(d.getDate() + n); return d.toLocaleDateString('sv-SE') }
 
 /**
- * Vista del jefe de obra, pensada para el móvil a pie de obra: lo de hoy primero y
+ * Vista del jefe de reforma, pensada para el móvil a pie de reforma: lo de hoy primero y
  * botones grandes para lo que se hace diez veces al día (foto, incidencia, avance).
  */
 export function SiteView({ project }: { project: Project }) {
@@ -85,7 +85,7 @@ export function SiteView({ project }: { project: Project }) {
       <div className="flex items-center gap-4 rounded-2xl bg-gable-800 p-4 text-white">
         <div className="rounded-full bg-sand-50 p-1"><ProgressRing value={progress} size={84} /></div>
         <div className="min-w-0">
-          <p className="text-xs uppercase tracking-widest text-white/60">Hoy en obra</p>
+          <p className="text-xs uppercase tracking-widest text-white/60">Hoy en reforma</p>
           <p className="font-display text-xl font-semibold">{longToday()}</p>
           <p className="text-sm text-white/75">{active.length} fase{active.length === 1 ? '' : 's'} en marcha · {incidents.length} incidencia{incidents.length === 1 ? '' : 's'} abierta{incidents.length === 1 ? '' : 's'}</p>
         </div>

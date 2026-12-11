@@ -13,7 +13,7 @@ const todayISO = () => new Date().toLocaleDateString('sv-SE')
 
 /**
  * Asistente para montar el plan de reforma: se marca qué se va a hacer en la casa y Gable
- * crea las fases con sus hitos y fechas. Después el jefe de obra va marcando los hitos.
+ * crea las fases con sus hitos y fechas. Después el jefe de reforma va marcando los hitos.
  */
 export default function PlanWizard() {
   const { project, canEdit, reload } = useOutletContext<Ctx>()
@@ -65,14 +65,14 @@ export default function PlanWizard() {
     } catch (e) { setError((e as Error).message); setBusy(false) }
   }
 
-  if (!canEdit) return <Alert>Solo la dirección y el jefe de obra pueden montar el plan.</Alert>
+  if (!canEdit) return <Alert>Solo la dirección y el jefe de reforma pueden montar el plan.</Alert>
 
   return (
     <div className="space-y-5">
       <Card className="bg-gable-800 text-white ring-gable-800">
         <p className="text-xs uppercase tracking-widest text-white/60">Paso 2 de 2 · Plan de reforma</p>
         <h2 className="mt-1 font-display text-2xl font-semibold">¿Qué se va a hacer en la casa?</h2>
-        <p className="mt-1 text-white/80">Marca los trabajos. Gable crea las fases con sus hitos y fechas; luego el jefe de obra va marcando los hitos y el avance se calcula solo.</p>
+        <p className="mt-1 text-white/80">Marca los trabajos. Gable crea las fases con sus hitos y fechas; luego el jefe de reforma va marcando los hitos y el avance se calcula solo.</p>
       </Card>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">

@@ -4,8 +4,8 @@ import { demoMail, openDemoLink, signInAs } from './supabase.demo'
 
 // Panel flotante solo de la demo: cambiar de usuario y ver el buzón de emails simulado.
 const people = [
-  { id: 'a0000000-0000-4000-8000-000000000001', name: 'Ana Ruiz', role: 'Arquitecta · dirección de obra', to: '/app' },
-  { id: 'a0000000-0000-4000-8000-000000000002', name: 'Jorge Martín', role: 'Visión jefe de obra', to: '/app/obras/c0000000-0000-4000-8000-000000000001' },
+  { id: 'a0000000-0000-4000-8000-000000000001', name: 'Ana Ruiz', role: 'Arquitecta · dirección de reforma', to: '/app' },
+  { id: 'a0000000-0000-4000-8000-000000000002', name: 'Jorge Martín', role: 'Visión jefe de reforma', to: '/app/obras/c0000000-0000-4000-8000-000000000001' },
   { id: 'a0000000-0000-4000-8000-000000000004', name: 'Lucía Fernández', role: 'Visión propietario · Ponzano', to: '/portal/c0000000-0000-4000-8000-000000000001' },
   { id: 'a0000000-0000-4000-8000-000000000005', name: 'Pablo Santos', role: 'Propietario · unifamiliar', to: '/portal' },
 ]

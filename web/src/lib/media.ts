@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 const BUCKET = 'project-media'
 const urlCache = new Map<string, { url: string; exp: number }>()
 
-/** Reduce la foto en el navegador (máx. 1600 px, JPEG 0,8) antes de subirla: ahorra datos en obra. */
+/** Reduce la foto en el navegador (máx. 1600 px, JPEG 0,8) antes de subirla: ahorra datos en reforma. */
 export async function compressImage(file: File, max = 1600): Promise<Blob> {
   if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') return file
   const bitmap = await createImageBitmap(file).catch(() => null)

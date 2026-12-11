@@ -41,7 +41,7 @@ export default function ProjectPayments() {
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div><h3 className="font-semibold">Calendario de pagos del propietario</h3>
-            <p className="text-sm text-gable-700">El propietario ve los pagos visibles, cuándo los pagó y su factura.{!isDirector && ' Los editan la jefa o jefe de obra y la dirección.'}</p></div>
+            <p className="text-sm text-gable-700">El propietario ve los pagos visibles, cuándo los pagó y su factura.{!isDirector && ' Los editan la jefa o jefe de reforma y la dirección.'}</p></div>
           {isDirector && <Button onClick={() => setEditing('new')}>+ Pago</Button>}
         </div>
         <ul className="mt-4 divide-y divide-sand-200">

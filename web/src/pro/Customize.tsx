@@ -128,7 +128,7 @@ export default function Customize() {
               </select>
             </label>
           </div>
-          <p className="text-sm text-gable-700">Se usan al crear obras nuevas; en cada reforma se pueden cambiar.</p>
+          <p className="text-sm text-gable-700">Se usan al crear reformas nuevas; en cada reforma se pueden cambiar.</p>
         </Card>
       )}
 

@@ -8,7 +8,7 @@ export interface JoinInfo { project_id: string; project_name: string; city: stri
 const ORIGIN = import.meta.env.VITE_DEMO === '1' ? 'https://gable-obra.netlify.app' : window.location.origin
 export const joinUrl = (code: string) => `${ORIGIN}/unirse/${code}`
 
-/** Enlace activo de la reforma para ese rol; si no hay, lo crea (solo dirección y jefe de obra). */
+/** Enlace activo de la reforma para ese rol; si no hay, lo crea (solo dirección y jefe de reforma). */
 export async function getOrCreateJoinLink(projectId: string, role: JoinRole, me: string): Promise<JoinLink | null> {
   const { data } = await supabase.from('project_join_links').select('*').eq('project_id', projectId).eq('role', role).is('revoked_at', null).maybeSingle()
   if (data) return data as JoinLink

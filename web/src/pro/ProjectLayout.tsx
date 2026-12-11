@@ -17,8 +17,8 @@ export default function ProjectLayout() {
   if (ctx.project === undefined) return <Spinner />
   if (ctx.project === null) return <Card>Reforma no encontrada o sin acceso.</Card>
   const p = ctx.project
-  // En el inicio de la jefa de obra el chat va en su pestaña, para dejar sitio a los bloques.
-  // La jefa o jefe de obra lleva el chat en el bocadillo de abajo a la derecha, como el propietario.
+  // En el inicio de la jefa de reforma el chat va en su pestaña, para dejar sitio a los bloques.
+  // La jefa o jefe de reforma lleva el chat en el bocadillo de abajo a la derecha, como el propietario.
   const jefe = ctx.role === 'jefe_obra'
   const wide = onChat || jefe
   const tab = ({ isActive }: { isActive: boolean }) =>

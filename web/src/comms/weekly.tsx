@@ -137,7 +137,7 @@ function StoryViewer({ slides, start, people, onSeen, onClose }: { slides: Slide
           {s.kind === 'resumen'
             ? <div className="flex h-full w-full items-center bg-gradient-to-br from-gable-800 via-gable-700 to-emerald-700 px-7 py-24 text-white">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-widest text-white/70">Esta semana en obra</p>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-white/70">Esta semana en reforma</p>
                   <p className="mt-3 whitespace-pre-line font-display text-2xl leading-snug">{s.text}</p>
                 </div>
               </div>
@@ -169,7 +169,7 @@ function StorySlide({ story }: { story: WeeklyStory }) {
   )
 }
 
-// ------------------------------------------------------------ Editor del jefe de obra
+// ------------------------------------------------------------ Editor del jefe de reforma
 export function WeeklyEditor({ projectId }: { projectId: string; people?: Record<string, Person> }) {
   const week = mondayISO(0)
   const { update, reload } = useWeekly(projectId, week)

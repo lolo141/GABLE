@@ -22,8 +22,8 @@ type Scope = 'integral' | 'parcial'
 const STEPS = ['Contrato', 'La reforma', 'Precio y plazos', 'Pagos', 'Propietario', 'Revisar'] as const
 
 /**
- * Alta de una reforma como entrevista al jefe de obra. Todo parte del contrato firmado: se lee
- * el PDF, se rellenan las respuestas que se encuentran y el jefe de obra solo corrige lo que falte.
+ * Alta de una reforma como entrevista al jefe de reforma. Todo parte del contrato firmado: se lee
+ * el PDF, se rellenan las respuestas que se encuentran y el jefe de reforma solo corrige lo que falte.
  */
 export default function NewProject() {
   const navigate = useNavigate()
@@ -198,13 +198,13 @@ export default function NewProject() {
       {step === 1 && (
         <Card className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Tipo de obra">
+            <Field label="Tipo de reforma">
               <Select value={f.type} onChange={set('type')}>
-                <option value="reforma">Reforma</option><option value="rehabilitacion">Rehabilitación</option><option value="obra_nueva">Obra nueva</option><option value="otra">Otra</option>
+                <option value="reforma">Reforma</option><option value="rehabilitacion">Rehabilitación</option><option value="obra_nueva">Reforma nueva</option><option value="otra">Otra</option>
               </Select>
             </Field>
             <Field label="Tu papel en la reforma">
-              <Select value={f.role} onChange={set('role')}><option value="jefe_obra">Jefe de obra</option><option value="director">Dirección facultativa</option></Select>
+              <Select value={f.role} onChange={set('role')}><option value="jefe_obra">Jefe de reforma</option><option value="director">Dirección facultativa</option></Select>
             </Field>
           </div>
           {f.type !== 'obra_nueva' && (
@@ -325,7 +325,7 @@ export default function NewProject() {
           <dl className="divide-y divide-sand-100 text-sm">
             {[
               ['Reforma', `${f.name || '—'}${f.address ? ` · ${f.address}` : ''}${f.city ? `, ${f.city}` : ''}`],
-              ['Tipo', f.type === 'obra_nueva' ? 'Obra nueva' : `${f.type === 'rehabilitacion' ? 'Rehabilitación' : 'Reforma'} ${f.scope}`],
+              ['Tipo', f.type === 'obra_nueva' ? 'Reforma nueva' : `${f.type === 'rehabilitacion' ? 'Rehabilitación' : 'Reforma'} ${f.scope}`],
               ['Plan', `${plan.length} fases · ${plan.reduce((a, x) => a + x.tasks.length, 0)} hitos`],
               ['Fechas', `${formatDate(f.start)} → ${end ? formatDate(end) : '—'}`],
               ['Precio', baseNum > 0 ? `${formatEUR(baseNum)} + ${vat} % IVA = ${formatEUR(baseNum * (1 + vat / 100))}` : 'Sin precio'],

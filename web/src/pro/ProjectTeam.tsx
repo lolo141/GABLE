@@ -17,7 +17,7 @@ const ROLES: ProjectRole[] = ['director', 'jefe_obra', 'colaborador', 'cliente']
 export default function ProjectTeam() {
   const { t } = useTranslation()
   const { project, canEdit } = useOutletContext<Ctx>()
-  const isDirector = canEdit // gestiona la reforma: jefa o jefe de obra (y la dirección)
+  const isDirector = canEdit // gestiona la reforma: jefa o jefe de reforma (y la dirección)
   const { session } = useAuth()
   const p = project!
   const [members, setMembers] = useState<ProjectMember[] | null>(null)
@@ -50,7 +50,7 @@ export default function ProjectTeam() {
     await load()
   }
 
-  /** La jefa o el jefe de obra decide el papel de cada persona en la reforma. */
+  /** La jefa o el jefe de reforma decide el papel de cada persona en la reforma. */
   async function changeRole(userId: string, role: ProjectRole) {
     const { error } = await supabase.from('project_members').update({ role, org_id: role === 'cliente' ? null : p.org_id }).eq('project_id', p.id).eq('user_id', userId)
     setMsg(error ? { tone: 'error', text: 'No se ha podido cambiar el rol.' } : { tone: 'success', text: `Rol cambiado a ${t(`enums.project_role.${role}`)}.` })

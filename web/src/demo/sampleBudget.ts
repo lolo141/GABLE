@@ -1,4 +1,4 @@
-// Presupuesto de ejemplo de la obra P1 (Ponzano 42). Suma exactamente el contrato: 82.450,00 € sin IVA.
+// Presupuesto de ejemplo de la reforma P1 (Ponzano 42). Suma exactamente el contrato: 82.450,00 € sin IVA.
 // Lo usan los datos de la demo y el botón «Probar con un BC3 de ejemplo».
 import type { BudgetTree } from '../lib/bc3'
 

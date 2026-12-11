@@ -11,7 +11,7 @@ export const BLOCKS: { key: BlockKey; title: string; icon: string; help: string 
   { key: 'progreso', title: 'Progreso de la reforma', icon: '📈', help: '% de avance, fases y fecha de fin' },
   { key: 'decisiones', title: 'Temas pendientes', icon: '💬', help: 'Temas por estancia con su chat' },
   { key: 'pagos', title: 'Facturas y pagos', icon: '💶', help: 'Plazos, facturas de reforma y presupuesto' },
-  { key: 'semana', title: 'Esta semana', icon: '📝', help: 'El resumen semanal del jefe de obra' },
+  { key: 'semana', title: 'Esta semana', icon: '📝', help: 'El resumen semanal del jefe de reforma' },
 ]
 
 export interface TemplateOverride { key: string; name?: string; label?: string; icon?: string; weeks?: number; tasks?: string[]; enabled?: boolean; custom?: boolean }

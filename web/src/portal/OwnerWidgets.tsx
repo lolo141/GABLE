@@ -124,13 +124,13 @@ export function ProgressWidget({ project, milestones, progress, tasks = {}, titl
           })}
         </ol>
       ) : <p className="mt-3 text-gable-700">El equipo aún no ha publicado el plan de la reforma.</p>}
-      {ms.length > 0 && <p className="mt-2 text-[11px] text-gable-700/60">{staff ? 'El progreso avanza cuando confirmas hitos. Toca una fase para confirmarlos.' : 'El progreso avanza cuando el jefe de obra confirma los hitos de cada fase.'}</p>}
+      {ms.length > 0 && <p className="mt-2 text-[11px] text-gable-700/60">{staff ? 'El progreso avanza cuando confirmas hitos. Toca una fase para confirmarlos.' : 'El progreso avanza cuando el jefe de reforma confirma los hitos de cada fase.'}</p>}
       {phase && (() => { const m = ms.find((x) => x.id === phase); return m ? <PhaseDialog milestone={m} tasks={tasks[m.id] ?? []} onClose={() => setPhase(null)} /> : null })()}
     </Widget>
   )
 }
 
-/** La jefa de obra confirma hitos de una fase: la fase y el % de la reforma se recalculan y se avisa en el chat. */
+/** La jefa de reforma confirma hitos de una fase: la fase y el % de la reforma se recalculan y se avisa en el chat. */
 function PhaseDialog({ milestone, tasks, onClose }: { milestone: Milestone; tasks: MilestoneTask[]; onClose: () => void }) {
   const [name, setName] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
@@ -181,7 +181,7 @@ function PhaseDialog({ milestone, tasks, onClose }: { milestone: Milestone; task
   )
 }
 
-/** Confirmar un tema pendiente: lo cierra la jefa de obra. */
+/** Confirmar un tema pendiente: lo cierra la jefa de reforma. */
 async function confirmTopic(id: string) {
   await supabase.from('issues').update({ status: 'cerrada' }).eq('id', id)
 }
@@ -272,7 +272,7 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
             <ul>{g.items.map(row)}</ul>
           </section>
         ))}
-        {st !== 'cerrado' && visible.length > 0 && <p className="mt-3 text-[11px] text-gable-700/60">{staff ? 'Tú cierras cada tema cuando queda resuelto y pasa a Cerrados.' : 'El jefe de obra cierra cada tema cuando queda resuelto y pasa a Cerrados.'}</p>}
+        {st !== 'cerrado' && visible.length > 0 && <p className="mt-3 text-[11px] text-gable-700/60">{staff ? 'Tú cierras cada tema cuando queda resuelto y pasa a Cerrados.' : 'El jefe de reforma cierra cada tema cuando queda resuelto y pasa a Cerrados.'}</p>}
       </div>
       {openTopic && <TopicDialog projectId={projectId} projectName={projectName} issue={openTopic} people={people} onClose={() => setOpenId(null)} onChanged={onChanged} onConfirm={staff ? () => { void confirm(openTopic.id).then(() => setOpenId(null)) } : undefined} />}
       {creating && createPortal(<NewThread projectId={projectId} kind="decision" onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); onChanged(); setState('pendiente'); setOpenId(id) }} />, document.body)}
@@ -467,7 +467,7 @@ export function WeekWidget({ projectId, people, title = 'Esta semana' }: { proje
         </>
       ) : update === null && (
         <p className="mt-3 rounded-2xl bg-sand-50 p-4 text-sm text-gable-700">
-          {offset === 0 ? `${jefe ? jefe.name.split(' ')[0] : 'El jefe de obra'} publicará aquí el resumen de la semana el domingo o el lunes.` : 'Esa semana no hubo resumen.'}
+          {offset === 0 ? `${jefe ? jefe.name.split(' ')[0] : 'El jefe de reforma'} publicará aquí el resumen de la semana el domingo o el lunes.` : 'Esa semana no hubo resumen.'}
         </p>
       )}
       <Link to="chat" className="mt-5 inline-block text-sm font-medium underline">Ver todo en el chat</Link>

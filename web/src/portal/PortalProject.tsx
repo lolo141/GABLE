@@ -19,7 +19,7 @@ export default function PortalProject() {
 }
 
 /**
- * El mismo inicio para el propietario y para la jefa de obra. Con `staff`, además:
+ * El mismo inicio para el propietario y para la jefa de reforma. Con `staff`, además:
  * avanzar hitos de cada fase, lanzar y confirmar temas, subir facturas y reclamar su pago.
  */
 export function ProjectDashboard({ projectId: id, staff = false, hideHeader = false }: { projectId: string | undefined; staff?: boolean; hideHeader?: boolean }) {
@@ -55,7 +55,7 @@ export function ProjectDashboard({ projectId: id, staff = false, hideHeader = fa
 
   if (project === undefined) return <Spinner />
   if (project === null) return <p className="text-lg">{t('portal.noProjects')}</p>
-  // Quien gestiona la reforma (la crea, invita y la lleva día a día) es la jefa o jefe de obra.
+  // Quien gestiona la reforma (la crea, invita y la lleva día a día) es la jefa o jefe de reforma.
   const manager = Object.values(people).find((p) => p.role === 'jefe_obra') ?? Object.values(people).find((p) => p.role === 'director')
 
   return (
@@ -69,7 +69,7 @@ export function ProjectDashboard({ projectId: id, staff = false, hideHeader = fa
         {manager && (
           <div className="flex items-center gap-2.5 rounded-xl border border-sand-200 bg-white px-3 py-2">
             <Avatar name={manager.name} size={32} />
-            <p className="text-xs leading-tight text-gable-700">Reforma gestionada por<br /><strong className="text-sm font-semibold text-gable-900">{manager.name}</strong> · {manager.role === 'jefe_obra' ? 'Jefe de obra' : 'Dirección'}</p>
+            <p className="text-xs leading-tight text-gable-700">Reforma gestionada por<br /><strong className="text-sm font-semibold text-gable-900">{manager.name}</strong> · {manager.role === 'jefe_obra' ? 'Jefe de reforma' : 'Dirección'}</p>
           </div>
         )}
       </div>}

@@ -55,7 +55,7 @@ export default function JoinProject() {
         {info === undefined ? <div className="mt-10 h-64 animate-pulse rounded-3xl bg-sand-100" /> : info === null ? (
           <div className="mt-10 rounded-3xl bg-white p-6 ring-1 ring-sand-200">
             <h1 className="font-display text-3xl font-semibold">Este enlace ya no funciona</h1>
-            <p className="mt-2 text-gable-700">Puede que lo hayan cambiado. Pide a tu arquitecta o a tu jefe de obra que te lo envíe de nuevo.</p>
+            <p className="mt-2 text-gable-700">Puede que lo hayan cambiado. Pide a tu arquitecta o a tu jefe de reforma que te lo envíe de nuevo.</p>
           </div>
         ) : (
           <div className="animate-rise mt-6">

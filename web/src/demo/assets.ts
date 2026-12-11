@@ -81,7 +81,7 @@ export const planElectric = plan(1, true)
 
 export const ganttPlan = url(wrap(1000, 520, `
 <rect width="1000" height="520" fill="#FBFAF7"/>
-<text x="40" y="50" font-size="28" font-weight="700" fill="#1F3A36">Plan de obra por fases · Ponzano 42</text>
+<text x="40" y="50" font-size="28" font-weight="700" fill="#1F3A36">Plan de reforma por fases · Ponzano 42</text>
 ${['Demoliciones', 'Instalaciones', 'Tabiquería y techos', 'Alicatado', 'Carpintería y cocina', 'Pintura y entrega'].map((n, i) => {
     const starts = [0, 2, 5, 10, 14, 17], lens = [3, 7, 6, 5, 4, 3]
     return `<text x="40" y="${118 + i * 62}" font-size="20" fill="#1F3A36">${n}</text><rect x="${290 + starts[i] * 33}" y="${96 + i * 62}" width="${lens[i] * 33}" height="30" rx="5" fill="${i < 2 ? '#2B4F49' : '#D98B4F'}"/>`
@@ -90,7 +90,7 @@ ${['Demoliciones', 'Instalaciones', 'Tabiquería y techos', 'Alicatado', 'Carpin
 
 export const licence = url(wrap(700, 900, `
 <rect width="700" height="900" fill="#fff"/><rect x="40" y="40" width="620" height="90" fill="#F1F5F4"/>
-<text x="350" y="95" font-size="26" font-weight="700" text-anchor="middle" fill="#1F3A36">Declaración responsable de obras</text>
+<text x="350" y="95" font-size="26" font-weight="700" text-anchor="middle" fill="#1F3A36">Declaración responsable de reformas</text>
 ${Array.from({ length: 18 }, (_, i) => `<rect x="60" y="${170 + i * 34}" width="${[560, 520, 580, 430][i % 4]}" height="12" rx="6" fill="#E3ECE9"/>`).join('')}
 <circle cx="560" cy="800" r="55" fill="none" stroke="#B8622E" stroke-width="5"/><text x="560" y="806" font-size="16" text-anchor="middle" fill="#B8622E">REGISTRADA</text>`))
 

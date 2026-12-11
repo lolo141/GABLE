@@ -34,9 +34,9 @@ const db: Record<string, Row[]> = {
     { id: RIBERA, name: 'Construcciones Ribera S.L.', tax_id: 'B00000002', brand_color: null, accent_color: null, settings: {}, default_retention_pct: '5.00', default_vat_pct: '10.00' },
   ],
   organization_members: [
-    { org_id: ESTUDIO, user_id: ANA, role: 'owner', job_title: 'Arquitecta, directora de obra' },
+    { org_id: ESTUDIO, user_id: ANA, role: 'owner', job_title: 'Arquitecta, directora de reforma' },
     { org_id: RIBERA, user_id: MARTA, role: 'owner', job_title: 'Gerente' },
-    { org_id: RIBERA, user_id: JORGE, role: 'member', job_title: 'Jefe de obra' },
+    { org_id: RIBERA, user_id: JORGE, role: 'member', job_title: 'Jefe de reforma' },
   ],
   projects: [
     { id: P1, org_id: ESTUDIO, name: 'Reforma vivienda Ponzano 42', code: 'LUM-2026-014', type: 'reforma', status: 'en_curso',
@@ -144,7 +144,7 @@ function commsSeed(): Record<string, Row[]> {
     issue(P1, 5, { zone_id: Z(P1, 4), kind: 'decision', title: 'Grifería del baño: negro mate o cromo', client_visible: true, status: 'abierta', created_by: ANA, due_date: '2026-12-22',
       created_at: ago(0, 11), updated_at: ago(0, 11), description: 'Las dos son de la misma serie y mismo precio. El negro mate marca menos la cal; el cromo combina con los tiradores que elegiste.' }),
     issue(P1, 6, { kind: 'decision', title: 'Rodapié: lacado blanco o de roble', client_visible: true, status: 'abierta', created_by: JORGE, due_date: '2027-01-08',
-      created_at: ago(0, 11, 30), updated_at: ago(0, 11, 30), description: 'El carpintero necesita saberlo antes de pedir la madera. Hay muestras en la obra.' }),
+      created_at: ago(0, 11, 30), updated_at: ago(0, 11, 30), description: 'El carpintero necesita saberlo antes de pedir la madera. Hay muestras en la reforma.' }),
     issue(P2, 1, { zone_id: Z(P2, 4), kind: 'decision', title: 'Teja de cubierta: cerámica mixta o plana', client_visible: true, status: 'abierta', created_by: ANA, photo_path: 'seed/roof.svg',
       due_date: '2027-01-10', created_at: ago(1, 13), updated_at: ago(1, 13), description: 'Pablo, para pedir la teja necesitamos decidir el modelo. La B encarece la cubierta unos 3.200 € (sin IVA).' }),
     issue(P2, 2, { zone_id: Z(P2, 2), kind: 'incidencia', title: 'Retraso en el suministro de acero', status: 'en_curso', priority: 'alta', created_by: JORGE, created_at: ago(5, 9), updated_at: ago(2, 9),
@@ -157,10 +157,10 @@ function commsSeed(): Record<string, Row[]> {
       created_at: ago(20, 11), updated_at: ago(15, 12), resolved_at: ago(15, 12), description: 'Lucía eligió la campana de techo para dejar la isla despejada.' }),
     issue(P1, 8, { zone_id: Z(P1, 6), kind: 'decision', title: 'Armario empotrado: puertas correderas o abatibles', client_visible: true, status: 'abierta', created_by: ANA, due_date: '2027-01-20',
       created_at: ago(1, 17), updated_at: ago(1, 17), description: 'Con correderas ganas paso junto a la cama; las abatibles dejan ver todo el interior de una vez.' }),
-    issue(P1, 11, { zone_id: Z(P1, 20), kind: 'decision', title: 'Licencia de obra: firmar la declaración responsable', client_visible: true, status: 'abierta', created_by: JORGE, due_date: '2026-12-18',
+    issue(P1, 11, { zone_id: Z(P1, 20), kind: 'decision', title: 'Licencia de reforma: firmar la declaración responsable', client_visible: true, status: 'abierta', created_by: JORGE, due_date: '2026-12-18',
       created_at: ago(0, 11), updated_at: ago(0, 11), description: 'Lucía, el ayuntamiento pide tu firma en la declaración responsable para la ampliación del baño. Te la dejo adjunta.' }),
     issue(P1, 12, { zone_id: Z(P1, 21), kind: 'decision', title: 'Certificado energético: elegir día para la visita del técnico', client_visible: true, status: 'abierta', created_by: JORGE, due_date: '2027-02-20',
-      created_at: ago(0, 12), updated_at: ago(0, 12), description: 'Al terminar la obra hay que sacar el certificado nuevo. El técnico puede venir el 18 o el 19 de febrero.' }),
+      created_at: ago(0, 12), updated_at: ago(0, 12), description: 'Al terminar la reforma hay que sacar el certificado nuevo. El técnico puede venir el 18 o el 19 de febrero.' }),
   ]
   const c = (iss: Row, author_id: string, body: string | null, at: string, photo_path: string | null = null) =>
     ({ id: uuid(), issue_id: iss.id, project_id: iss.project_id, author_id, body, photo_path, created_at: at })
@@ -190,7 +190,7 @@ function commsSeed(): Record<string, Row[]> {
     chat(P1, ANA, ago(2, 10, 9), { kind: 'enlace', link_url: 'https://www.ejemplo-ceramicas.es/zellige-blanco', body: 'Ficha del zellige blanco con medidas y acabados: https://www.ejemplo-ceramicas.es/zellige-blanco' }),
     chat(P1, LUCIA, ago(1, 20, 20), { body: 'Gracias, lo comento en el hilo 🙂' }),
     chat(P1, JORGE, ago(0, 8, 15), { kind: 'hito', milestone_id: milestones[1].id, body: 'Instalaciones casi terminadas: falta la prueba de presión del agua el jueves.' }),
-    chat(P1, LUCIA, ago(0, 8, 32), { body: 'Genial. El viernes por la tarde me paso por la obra, ¿os viene bien?' }),
+    chat(P1, LUCIA, ago(0, 8, 32), { body: 'Genial. El viernes por la tarde me paso por la reforma, ¿os viene bien?' }),
     chat(P2, JORGE, ago(3, 12), { kind: 'foto', photo_path: 'seed/structure.svg', body: 'Encofrado del forjado de planta primera listo. Hormigonamos el jueves si no llueve.' }),
     chat(P2, PABLO, ago(3, 18, 30), { body: '¡Impresionante! ¿Puedo ir a verlo el sábado?' }),
     chat(P2, ANA, ago(1, 13, 5), { kind: 'incidencia', issue_id: issues[6].id, body: 'Pablo, necesitamos que elijas la teja.' }),
@@ -200,8 +200,8 @@ function commsSeed(): Record<string, Row[]> {
   const documents = [
     doc(P1, 1, 'plano', 'Planta reformada', true, ago(0, 9)),
     doc(P1, 2, 'plano', 'Instalación eléctrica', true, ago(12, 10)),
-    doc(P1, 3, 'plan_obra', 'Plan de obra por fases', true, ago(60, 10)),
-    doc(P1, 4, 'licencia', 'Declaración responsable de obras', true, ago(70, 10)),
+    doc(P1, 3, 'plan_obra', 'Plan de reforma por fases', true, ago(60, 10)),
+    doc(P1, 4, 'licencia', 'Declaración responsable de reformas', true, ago(70, 10)),
     doc(P1, 5, 'otro', 'Mediciones internas de partidas', false, ago(40, 10)),
     doc(P2, 1, 'plano', 'Planta baja', true, ago(150, 10)),
   ]
@@ -275,7 +275,7 @@ function commsSeed(): Record<string, Row[]> {
   const document_comments = [
     dc(documents[0], JORGE, 'Subo la versión 2: el tabique del baño se desplaza 20 cm para que quepa el plato de 160.', ago(0, 9, 5)),
     dc(documents[0], LUCIA, '¿Entonces el pasillo queda más estrecho? Me preocupa que no pase bien el sofá.', ago(0, 11, 40)),
-    dc(documents[0], JORGE, 'Queda en 1,05 m, el sofá pasa sin problema. Si quieres lo vemos el jueves en obra.', ago(0, 12, 10)),
+    dc(documents[0], JORGE, 'Queda en 1,05 m, el sofá pasa sin problema. Si quieres lo vemos el jueves en reforma.', ago(0, 12, 10)),
   ]
   return { milestones, issues, issue_comments, chat_messages, documents, document_versions, client_payments, milestone_tasks, zones, document_comments }
 }
@@ -562,7 +562,7 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
       const list = Array.isArray(this.payload) ? this.payload : [this.payload]
       for (const r of list) {
         if (this.table === 'project_invitations') {
-          if (!canEdit(r.project_id)) return { data: null, error: { message: 'Solo la jefa o jefe de obra (o la dirección) puede invitar.' } }
+          if (!canEdit(r.project_id)) return { data: null, error: { message: 'Solo la jefa o jefe de reforma (o la dirección) puede invitar.' } }
           rows.push({ id: uuid(), created_at: now(), accepted_at: null, ...r })
         } else if (this.table === 'milestone_tasks') {
           const ms = db.milestones.find((m) => m.id === r.milestone_id)
@@ -779,7 +779,7 @@ async function rpc(name: string, args: Row = {}) {
   }
   if (name === 'setup_project') {
     const pr = db.projects.find((p) => p.id === args.p_project)
-    if (!pr || !canEdit(pr.id)) return { data: null, error: { message: 'Solo la dirección o el jefe de obra pueden configurar la obra' } }
+    if (!pr || !canEdit(pr.id)) return { data: null, error: { message: 'Solo la dirección o el jefe de reforma pueden configurar la reforma' } }
     if (args.p_scope && !['integral', 'parcial'].includes(args.p_scope as string)) return { data: null, error: { message: 'Alcance no válido' } }
     const keep = (k: string, v: unknown) => { if (v !== undefined && v !== null && v !== '') pr[k] = v }
     keep('scope', args.p_scope); keep('payment_method', args.p_payment_method); keep('contract_signed_at', args.p_contract_signed_at); keep('contract_data', args.p_contract_data)
@@ -795,7 +795,7 @@ async function rpc(name: string, args: Row = {}) {
     return { data: list.length, error: null }
   }
   if (name === 'import_budget') {
-    if (!canEdit(args.p_project)) return { data: null, error: { message: 'Solo la dirección facultativa y el jefe de obra pueden importar presupuestos.' } }
+    if (!canEdit(args.p_project)) return { data: null, error: { message: 'Solo la dirección facultativa y el jefe de reforma pueden importar presupuestos.' } }
     const tree = args.p_tree as BudgetTree
     if (!tree?.length) return { data: null, error: { message: 'El presupuesto no tiene capítulos.' } }
     const b = newBudget(args.p_project as string, String(args.p_name || 'Presupuesto'), String(args.p_source), (args.p_meta as Row) ?? {}, me)
@@ -805,7 +805,7 @@ async function rpc(name: string, args: Row = {}) {
   }
   if (name === 'set_current_budget') {
     const b = db.budgets.find((x) => x.id === args.p_budget && !x.deleted_at)
-    if (!b || !canEdit(b.project_id)) return { data: null, error: { message: 'No puedes cambiar el presupuesto de esta obra.' } }
+    if (!b || !canEdit(b.project_id)) return { data: null, error: { message: 'No puedes cambiar el presupuesto de esta reforma.' } }
     setCurrent(b); return { data: null, error: null }
   }
   if (name === 'copy_budget') {

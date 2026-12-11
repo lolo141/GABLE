@@ -95,10 +95,10 @@ export default function Dashboard() {
   )
 }
 
-/** Primera vez del jefe de obra: todavía no tiene reformas. */
+/** Primera vez del jefe de reforma: todavía no tiene reformas. */
 function FirstSteps({ name }: { name?: string }) {
   const steps = [
-    { title: 'Crea tu primera reforma', text: 'Sube el contrato firmado y Gable monta las fases, los plazos y los pagos. Tú quedas como jefe de obra.', action: <Link to="/app/obras/nueva"><Button>Crear reforma</Button></Link> },
+    { title: 'Crea tu primera reforma', text: 'Sube el contrato firmado y Gable monta las fases, los plazos y los pagos. Tú quedas como jefe de reforma.', action: <Link to="/app/obras/nueva"><Button>Crear reforma</Button></Link> },
     { title: 'Invita y asigna roles', text: 'Desde la reforma, en Equipo: un enlace para el propietario y, para el equipo, el papel de cada uno (dirección facultativa, colaborador).' },
     { title: 'Lleva la reforma al día', text: 'Confirma hitos para que avance el progreso, cierra temas pendientes y sube facturas. El propietario lo ve al momento.' },
   ]

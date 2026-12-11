@@ -11,10 +11,10 @@ const FEATURES: { icon: string; title: string; text: string; who: string; as: st
   { icon: '📈', title: 'Avance de la reforma', text: 'Porcentaje total, fases con fechas y los hitos de cada una.', who: 'propietario', as: LUCIA, to: `/portal/${P1}` },
   { icon: '✅', title: 'Decisiones por estancia', text: 'Pendiente, en marcha o cerrado, de un vistazo. Cada tema con su chat.', who: 'propietario', as: LUCIA, to: `/portal/${P1}/temas` },
   { icon: '💬', title: 'Chat de la reforma', text: 'Fotos, PDF, planos y avisos automáticos, todo dentro de Gable.', who: 'propietario', as: LUCIA, to: `/portal/${P1}/chat` },
-  { icon: '🦺', title: 'Hoy en obra', text: 'El jefe de obra marca hitos y el avance se actualiza solo.', who: 'jefe de obra', as: JORGE, to: `/app/obras/${P1}` },
-  { icon: '🧾', title: 'Facturas por abonar', text: 'Se sube el ticket de Obramat y el propietario lo ve pendiente de pago.', who: 'jefe de obra', as: JORGE, to: `/app/obras/${P1}/facturas` },
-  { icon: '⚠️', title: 'Incidencias', text: 'Se abren con foto desde el móvil y se siguen hasta cerrarlas.', who: 'jefe de obra', as: JORGE, to: `/app/obras/${P1}/hilos` },
-  { icon: '🔗', title: 'Invitar con un enlace', text: 'Como en Tricount: se comparte por WhatsApp y el propietario entra sin registro.', who: 'jefe de obra', as: JORGE, to: `/app/obras/${P1}/equipo` },
+  { icon: '🦺', title: 'Hoy en reforma', text: 'El jefe de reforma marca hitos y el avance se actualiza solo.', who: 'jefe de reforma', as: JORGE, to: `/app/obras/${P1}` },
+  { icon: '🧾', title: 'Facturas por abonar', text: 'Se sube el ticket de Obramat y el propietario lo ve pendiente de pago.', who: 'jefe de reforma', as: JORGE, to: `/app/obras/${P1}/facturas` },
+  { icon: '⚠️', title: 'Incidencias', text: 'Se abren con foto desde el móvil y se siguen hasta cerrarlas.', who: 'jefe de reforma', as: JORGE, to: `/app/obras/${P1}/hilos` },
+  { icon: '🔗', title: 'Invitar con un enlace', text: 'Como en Tricount: se comparte por WhatsApp y el propietario entra sin registro.', who: 'jefe de reforma', as: JORGE, to: `/app/obras/${P1}/equipo` },
   { icon: '📊', title: 'Presupuesto e importación BC3', text: 'Desde Presto o Arquímedes, editable, con versiones y exportación a Excel.', who: 'arquitecta', as: ANA, to: `/app/obras/${P1}/presupuesto` },
   { icon: '💶', title: 'Pagos del contrato', text: 'Plazos, qué está pagado y facturas, con IVA.', who: 'arquitecta', as: ANA, to: `/app/obras/${P1}/pagos` },
   { icon: '📐', title: 'Planos y documentos', text: 'Planos con versiones, plan de reforma, licencia y contratos.', who: 'arquitecta', as: ANA, to: `/app/obras/${P1}/planos` },
@@ -51,14 +51,14 @@ export default function DemoStart() {
 
           <button className={`${card} bg-gable-800 text-white ring-gable-800`} onClick={() => go('a0000000-0000-4000-8000-000000000002', `/app/obras/${P1}`)}>
             <span className="text-4xl">🦺</span>
-            <span className="mt-4 text-xs font-semibold uppercase tracking-widest text-clay-500">Visión jefe de obra</span>
-            <span className="mt-1 font-display text-2xl font-semibold">Jorge · a pie de obra</span>
+            <span className="mt-4 text-xs font-semibold uppercase tracking-widest text-clay-500">Visión jefe de reforma</span>
+            <span className="mt-1 font-display text-2xl font-semibold">Jorge · a pie de reforma</span>
             <ul className="mt-4 space-y-1.5 text-white/85">
               <li>· Marca hitos y el avance sube solo</li>
               <li>· Foto al chat, incidencias y facturas con un toque</li>
               <li>· Invita al propietario con un enlace</li>
             </ul>
-            <span className="mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-clay-600 px-5 font-semibold text-white group-hover:bg-clay-500">Entrar como jefe de obra →</span>
+            <span className="mt-6 inline-flex min-h-12 items-center justify-center rounded-xl bg-clay-600 px-5 font-semibold text-white group-hover:bg-clay-500">Entrar como jefe de reforma →</span>
             <span className="mt-2 text-center text-xs text-white/60">Pensado para el móvil</span>
           </button>
         </div>

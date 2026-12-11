@@ -68,7 +68,7 @@ export function statusTone(s: IssueStatus): 'clay' | 'neutral' | 'green' | 'gray
 }
 export const PRIORITY_LABEL = { baja: 'Baja', media: 'Media', alta: 'Alta', urgente: 'Urgente' } as const
 
-export const ROLE_SHORT: Record<string, string> = { director: 'Arquitecta', jefe_obra: 'Jefe de obra', colaborador: 'Equipo', cliente: 'Propietario', subcontrata: 'Subcontrata' }
+export const ROLE_SHORT: Record<string, string> = { director: 'Arquitecta', jefe_obra: 'Jefe de reforma', colaborador: 'Equipo', cliente: 'Propietario', subcontrata: 'Subcontrata' }
 
 const timeFmt = new Intl.DateTimeFormat('es-ES', { hour: '2-digit', minute: '2-digit' })
 const dayFmt = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })

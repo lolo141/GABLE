@@ -16,7 +16,7 @@ const STATUSES: ProjectStatus[] = ['planificada', 'en_curso', 'pausada', 'finali
 
 export default function ProjectSummary() {
   const { role, project } = useOutletContext<Ctx>()
-  // La jefa de obra ve el mismo inicio que el propietario, con sus acciones: avanzar hitos,
+  // La jefa de reforma ve el mismo inicio que el propietario, con sus acciones: avanzar hitos,
   // lanzar y confirmar temas, subir facturas y reclamar su pago. La dirección, el resumen completo.
   return role === 'jefe_obra' ? <ProjectDashboard projectId={project!.id} staff hideHeader /> : <DirectorSummary />
 }

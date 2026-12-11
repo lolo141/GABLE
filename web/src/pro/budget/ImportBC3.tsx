@@ -55,7 +55,7 @@ export default function ImportBC3() {
     navigate(`/app/obras/${p.id}/presupuesto`, { state: { flash: `Presupuesto importado: ${parsed.itemCount} partidas, ${formatEUR(parsed.total)}` } })
   }
 
-  if (!canEdit) return <Alert>Solo la dirección facultativa y el jefe de obra pueden importar presupuestos.</Alert>
+  if (!canEdit) return <Alert>Solo la dirección facultativa y el jefe de reforma pueden importar presupuestos.</Alert>
 
   return (
     <div className="max-w-3xl space-y-5">

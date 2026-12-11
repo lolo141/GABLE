@@ -1,4 +1,4 @@
-// Plantillas de trabajos para montar el plan de reforma al crear una reforma u obra nueva.
+// Plantillas de trabajos para montar el plan de reforma al crear una reforma u reforma nueva.
 // Cada trabajo se convierte en una fase con sus hitos; las semanas son una estimación editable.
 import type { ProjectType } from './types'
 

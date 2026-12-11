@@ -53,7 +53,7 @@ async function openFile(path: string, setLightbox: (u: string) => void) {
   else window.open(u, '_blank', 'noopener')
 }
 
-/** Lista de facturas. El propietario puede avisar del pago; dirección y jefe de obra lo confirman. */
+/** Lista de facturas. El propietario puede avisar del pago; dirección y jefe de reforma lo confirman. */
 export function InvoiceList({ invoices, people, owner, canConfirm, canRemind, onChanged, compact }: {
   invoices: ClientPayment[]; people?: Record<string, Person>; owner?: boolean; canConfirm?: boolean; canRemind?: boolean; onChanged: () => void; compact?: boolean
 }) {
