@@ -65,7 +65,7 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   )
 }
 
-const LOGO_SIZES = { md: ['h-9 w-9', 'text-2xl', 'gap-2.5'], lg: ['h-12 w-12', 'text-4xl', 'gap-3'], xl: ['h-20 w-20', 'text-6xl', 'gap-4'] } as const
+const LOGO_SIZES = { md: ['h-10 w-10', 'text-3xl', 'gap-2.5'], lg: ['h-14 w-14', 'text-[2.6rem]', 'gap-3'], xl: ['h-24 w-24', 'text-7xl', 'gap-5'] } as const
 
 /** Marca Gable: icono + nombre. Sobre fondo oscuro (`light`) el icono lleva un borde para que se distinga. */
 export function Logo({ light = false, size = 'lg' }: { light?: boolean; size?: keyof typeof LOGO_SIZES }) {
