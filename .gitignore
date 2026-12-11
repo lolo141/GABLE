@@ -5,3 +5,6 @@ node_modules
 supabase/.branches
 supabase/.temp
 .DS_Store
+
+# Valores públicos de Supabase para el build de producción (la anon key va dentro de la web por diseño).
+!web/.env.production
