@@ -17,6 +17,7 @@ import { PortalChat, PortalDocs, PortalPayments, PortalTopics } from './portal/P
 import Dashboard from './pro/Dashboard'
 import NewProject from './pro/NewProject'
 import Organization from './pro/Organization'
+import BillingPage from './pro/Billing'
 import ProfilePage from './pro/ProfilePage'
 import { ProjectChat, ProjectDocs, ProjectThreads } from './pro/ProjectComms'
 import ProjectLayout from './pro/ProjectLayout'
@@ -70,6 +71,7 @@ export default function App() {
               <Route path="presupuesto/importar" element={<ImportBC3 />} />
               <Route path="plan" element={<PlanWizard />} />
             </Route>
+            <Route path="plan" element={<BillingPage />} />
             <Route path="organizacion" element={<Organization />} />
             <Route path="organizacion/personalizar" element={<Customize />} />
             <Route path="perfil" element={<ProfilePage />} />

@@ -747,6 +747,17 @@ async function rpc(name: string, args: Row = {}) {
     return { data: pr.id, error: null }
   }
   if (!me) return { data: null, error: { message: 'No autenticado' } }
+  if (name === 'org_billing') {
+    const o = db.organizations.find((x) => x.id === args.p_org)
+    const m = db.organization_members.find((x) => x.org_id === args.p_org && x.user_id === uid())
+    if (!o || !m) return { data: null, error: { message: 'No perteneces a esta empresa' } }
+    o.plan ??= 'prueba'; o.subscription_status ??= 'trialing'; o.trial_ends_at ??= new Date(Date.now() + 9 * 86_400_000).toISOString()
+    const limit = o.plan === 'prueba' || o.plan === 'autonomo' ? 3 : o.plan === 'estudio' ? 10 : null
+    const active = db.projects.filter((p) => p.org_id === o.id && !p.deleted_at && !['finalizada', 'archivada'].includes(p.status as string)).length
+    return { data: { plan: o.plan, status: o.subscription_status, trial_ends_at: o.trial_ends_at, interval: o.billing_interval ?? null,
+      current_period_end: o.current_period_end ?? null, cancel_at_period_end: false, has_customer: !!o.stripe_customer_id,
+      active_projects: active, limit, ok: true, is_admin: ['owner', 'admin'].includes(m.role as string) }, error: null }
+  }
   if (name === 'set_whatsapp_opt_in') {
     const p = db.profiles.find((x) => x.id === uid())
     if (p) { if (args.p_phone) p.phone_e164 = args.p_phone; p.whatsapp_opt_in_at = args.p_on ? (p.whatsapp_opt_in_at ?? now()) : null }
@@ -976,4 +987,17 @@ function seedWa() {
 seedWa()
 
 export const supabaseConfigured = true
-export const supabase = { auth, rpc, storage, channel, removeChannel, from: (t: string) => new Query(t) }
+// Stripe simulado: elegir plan lo activa al momento (sin pago real).
+const functions = {
+  async invoke(name: string, opts: { body?: Row } = {}) {
+    const o = db.organizations.find((x) => x.id === opts.body?.org_id)
+    if (!o) return { data: null, error: { message: 'Empresa no encontrada' } }
+    if (name === 'stripe-checkout') {
+      Object.assign(o, { plan: opts.body?.plan, subscription_status: 'active', billing_interval: opts.body?.interval, stripe_customer_id: 'cus_demo',
+        current_period_end: new Date(Date.now() + (opts.body?.interval === 'year' ? 365 : 30) * 86_400_000).toISOString() })
+      return { data: { demo: true }, error: null }
+    }
+    return { data: { demo: true, error: 'En la demo no hay portal de Stripe: en Gable real se abre para cambiar tarjeta, descargar facturas o cancelar.' }, error: null }
+  },
+}
+export const supabase = { auth, rpc, storage, channel, removeChannel, functions, from: (t: string) => new Query(t) }
