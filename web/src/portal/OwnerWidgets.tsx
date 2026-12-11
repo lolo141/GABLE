@@ -238,8 +238,8 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
           <span className="shrink-0 text-gable-700/60" aria-hidden>›</span>
         </button>
         {staff && ts !== 'cerrado' && (
-          <button disabled={confirming === d.id} onClick={() => void confirm(d.id)} title="Marcar como confirmado y cerrarlo"
-            aria-label="Confirmado" className="mr-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm text-gable-700/50 ring-1 ring-sand-200 transition hover:bg-emerald-600 hover:text-white hover:ring-emerald-600 disabled:opacity-50">✓</button>
+          <button disabled={confirming === d.id} onClick={() => void confirm(d.id)} title="Cerrar el tema: pasa a Cerrados"
+            aria-label="Cerrar tema" className="mr-2 shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-600 hover:text-white hover:ring-emerald-600 disabled:opacity-50">✓ Cerrar</button>
         )}
       </li>
     )
@@ -272,6 +272,7 @@ export function DecisionsWidget({ projectId, projectName, topics, people, onChan
             <ul>{g.items.map(row)}</ul>
           </section>
         ))}
+        {st !== 'cerrado' && visible.length > 0 && <p className="mt-3 text-[11px] text-gable-700/60">{staff ? 'Tú cierras cada tema cuando queda resuelto y pasa a Cerrados.' : 'El jefe de obra cierra cada tema cuando queda resuelto y pasa a Cerrados.'}</p>}
       </div>
       {openTopic && <TopicDialog projectId={projectId} projectName={projectName} issue={openTopic} people={people} onClose={() => setOpenId(null)} onChanged={onChanged} onConfirm={staff ? () => { void confirm(openTopic.id).then(() => setOpenId(null)) } : undefined} />}
       {creating && createPortal(<NewThread projectId={projectId} kind="decision" onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); onChanged(); setState('pendiente'); setOpenId(id) }} />, document.body)}
@@ -302,7 +303,7 @@ function TopicDialog({ projectId, projectName, issue, people, onClose, onChanged
             </p>
             <h3 className="mt-0.5 font-display text-lg font-semibold leading-snug">{issue.title}</h3>
           </div>
-          {onConfirm && ts !== 'cerrado' && <button onClick={onConfirm} className="shrink-0 self-center rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700">✓ Confirmado</button>}
+          {onConfirm && ts !== 'cerrado' && <button onClick={onConfirm} className="shrink-0 self-center rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700">✓ Cerrar tema</button>}
           <button onClick={onClose} aria-label="Cerrar" className="-mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xl text-gable-700 hover:bg-sand-100">×</button>
         </div>
         <div className="min-h-0 flex-1 px-3 pb-3 pt-2 sm:px-4">
