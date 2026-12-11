@@ -112,9 +112,9 @@ export function SiteView({ project }: { project: Project }) {
 
       <Card>
         <h3 className="font-semibold">Fases en marcha</h3>
-        <p className="text-sm text-gable-700">Marca los hitos según los terminas: el % de la fase y de la obra se calcula solo y el propietario recibe el aviso en el chat.</p>
+        <p className="text-sm text-gable-700">Marca los hitos según los terminas: el % de la fase y de la reforma se calcula solo y el propietario recibe el aviso en el chat.</p>
         {ms.length === 0 && (
-          <Link to="plan" className="mt-4 flex items-center gap-3 rounded-2xl bg-clay-100 p-4 font-semibold text-clay-600">🧩 Montar el plan de obra: marca qué se hace en la casa →</Link>
+          <Link to="plan" className="mt-4 flex items-center gap-3 rounded-2xl bg-clay-100 p-4 font-semibold text-clay-600">🧩 Montar el plan de reforma: marca qué se hace en la casa →</Link>
         )}
         <ul className="mt-3 space-y-4">
           {active.map((m) => {

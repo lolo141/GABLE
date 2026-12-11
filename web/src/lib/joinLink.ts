@@ -8,7 +8,7 @@ export interface JoinInfo { project_id: string; project_name: string; city: stri
 const ORIGIN = import.meta.env.VITE_DEMO === '1' ? 'https://gable-obra.netlify.app' : window.location.origin
 export const joinUrl = (code: string) => `${ORIGIN}/unirse/${code}`
 
-/** Enlace activo de la obra para ese rol; si no hay, lo crea (solo dirección y jefe de obra). */
+/** Enlace activo de la reforma para ese rol; si no hay, lo crea (solo dirección y jefe de obra). */
 export async function getOrCreateJoinLink(projectId: string, role: JoinRole, me: string): Promise<JoinLink | null> {
   const { data } = await supabase.from('project_join_links').select('*').eq('project_id', projectId).eq('role', role).is('revoked_at', null).maybeSingle()
   if (data) return data as JoinLink
@@ -26,6 +26,6 @@ export async function regenerateJoinLink(link: JoinLink, me: string) {
 
 export function shareText(projectName: string, url: string, role: JoinRole) {
   return role === 'cliente'
-    ? `Hola, te dejo el enlace para seguir la obra «${projectName}» en Gable: avance, fotos, decisiones y pagos, todo en un sitio. Solo tienes que abrirlo y poner tu nombre y email, sin contraseñas.\n${url}`
-    : `Te invito a la obra «${projectName}» en Gable. Abre el enlace y entra con tu email:\n${url}`
+    ? `Hola, te dejo el enlace para seguir la reforma «${projectName}» en Gable: avance, fotos, decisiones y pagos, todo en un sitio. Solo tienes que abrirlo y poner tu nombre y email, sin contraseñas.\n${url}`
+    : `Te invito a la reforma «${projectName}» en Gable. Abre el enlace y entra con tu email:\n${url}`
 }

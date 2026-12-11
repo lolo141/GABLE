@@ -11,7 +11,7 @@ import { supabase } from '../lib/supabase'
 import type { ClientPayment, InvoiceSummary } from '../lib/types'
 
 /**
- * Facturas de obra que paga el propietario (Obramat, fontanero…). Tres estados:
+ * Facturas de reforma que paga el propietario (Obramat, fontanero…). Tres estados:
  * pendiente de abonar → avisado (el propietario dice que ha pagado) → pagada (el equipo lo confirma).
  */
 export type InvoiceState = 'pendiente' | 'avisado' | 'pagada'
@@ -59,7 +59,7 @@ export function InvoiceList({ invoices, people, owner, canConfirm, canRemind, on
 }) {
   const me = useAuth().session?.user.id
   const [reminded, setReminded] = useState<Set<string>>(new Set())
-  /** Reclamar el pago: deja un recordatorio en el chat de la obra, que le llega al propietario. */
+  /** Reclamar el pago: deja un recordatorio en el chat de la reforma, que le llega al propietario. */
   async function remind(p: ClientPayment) {
     setBusy(p.id)
     const body = `🔔 Recordatorio: queda pendiente abonar la factura de ${p.supplier || p.concept} (${formatEUR(p.total)})${p.due_date ? `, antes del ${formatDate(p.due_date, 'short')}` : ''}. Cuando la pagues, pulsa «Ya la he pagado» en Pagos y facturas.`
@@ -172,7 +172,7 @@ export function UploadInvoiceDialog({ projectId, onClose, onDone }: { projectId:
       const id = crypto.randomUUID()
       const up = await prepareUpload(projectId, `invoices/${id}`, file)
       const { error } = await supabase.from('client_payments').insert({
-        id, project_id: projectId, kind: 'factura', supplier: f.supplier.trim() || null, concept: f.concept.trim() || 'Factura de obra',
+        id, project_id: projectId, kind: 'factura', supplier: f.supplier.trim() || null, concept: f.concept.trim() || 'Factura de reforma',
         amount: total, vat_pct: 0, due_date: f.due || null, client_visible: f.visible, created_by: me, invoice_path: up.path,
       })
       if (error) throw new Error(error.message)

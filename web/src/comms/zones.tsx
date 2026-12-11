@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import type { Issue, Zone } from '../lib/types'
 import { Input, Select } from '../components/ui'
 
-/** Estancias de la obra (baño principal, cocina…). Los temas se agrupan por estancia. */
+/** Estancias de la reforma (baño principal, cocina…). Los temas se agrupan por estancia. */
 export function useZones(projectId: string | undefined) {
   const [zones, setZones] = useState<Zone[] | null>(null)
   const reload = useCallback(async () => {
@@ -19,7 +19,7 @@ export const WHOLE_HOUSE = 'Toda la casa'
 
 /**
  * Clasificación de un tema: de una estancia (o toda la casa) o de un trámite.
- * Los trámites se guardan como una «estancia» especial de la obra con ese nombre, así se agrupan igual.
+ * Los trámites se guardan como una «estancia» especial de la reforma con ese nombre, así se agrupan igual.
  */
 export type TopicClass = 'estancia' | 'permisos' | 'certificado'
 export const TOPIC_CLASSES: { key: TopicClass; label: string; icon: string; zone?: string }[] = [
@@ -32,7 +32,7 @@ export const isPaperwork = (name: string | null | undefined) => PAPERWORK.test(n
 export const classOfZone = (name: string | null | undefined): TopicClass =>
   /certificad|energ/i.test(name ?? '') ? 'certificado' : /permiso|licencia/i.test(name ?? '') ? 'permisos' : 'estancia'
 
-/** Devuelve el id de la «estancia» del trámite, creándola si la obra aún no la tiene. */
+/** Devuelve el id de la «estancia» del trámite, creándola si la reforma aún no la tiene. */
 export async function paperworkZone(projectId: string, zones: Zone[] | null, cls: TopicClass): Promise<string | null> {
   const def = TOPIC_CLASSES.find((c) => c.key === cls)
   if (!def?.zone) return null

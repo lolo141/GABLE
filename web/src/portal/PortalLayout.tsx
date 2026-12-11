@@ -34,7 +34,7 @@ export default function PortalLayout() {
     { to: `/portal/${id}/planos`, label: 'Planos', icon: icons.docs, end: false },
   ] : []
   // Dentro de «Proyecto»: atajos a sus dos bloques.
-  const sub = [{ hash: 'progreso', label: 'Progreso de obra' }, { hash: 'temas', label: 'Temas pendientes' }]
+  const sub = [{ hash: 'progreso', label: 'Progreso de reforma' }, { hash: 'temas', label: 'Temas pendientes' }]
   const navigate = useNavigate()
   const goTo = (hash: string) => {
     if (!id) return
@@ -55,8 +55,8 @@ export default function PortalLayout() {
         <Link to="/portal" className="flex h-14 items-center gap-2.5 border-b border-sand-100 px-5">
           {brand?.logo ? <><img src={brand.logo} alt="" className="h-7 max-w-[6rem] object-contain" /><span className="truncate text-sm font-semibold text-gable-900">{brand.org_name}</span></> : <Logo />}
         </Link>
-        <p className="px-5 pb-1 pt-5 text-[11px] font-medium uppercase tracking-wider text-gable-700/60">Tu obra</p>
-        <nav className="flex-1 space-y-0.5 px-3" aria-label="Secciones de la obra">
+        <p className="px-5 pb-1 pt-5 text-[11px] font-medium uppercase tracking-wider text-gable-700/60">Tu reforma</p>
+        <nav className="flex-1 space-y-0.5 px-3" aria-label="Secciones de la reforma">
           {items.map((i, k) => (
             <div key={i.to}>
               <NavLink to={i.to} end={i.end}
@@ -96,7 +96,7 @@ export default function PortalLayout() {
           {!preview && <button onClick={() => void signOut()} className="text-sm text-gable-700">{t('common.signOut')}</button>}
         </div>
         {items.length > 0 && (
-          <nav className="-mb-px mt-2 flex gap-5 overflow-x-auto" aria-label="Secciones de la obra">
+          <nav className="-mb-px mt-2 flex gap-5 overflow-x-auto" aria-label="Secciones de la reforma">
             {items.map((i) => (
               <NavLink key={i.to} to={i.to} end={i.end}
                 className={({ isActive }) => `whitespace-nowrap border-b-2 py-2.5 text-sm font-medium ${isActive ? 'border-gable-800 text-gable-900' : 'border-transparent text-gable-700'}`}>

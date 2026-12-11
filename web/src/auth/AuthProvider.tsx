@@ -10,7 +10,7 @@ interface AuthState {
   orgs: OrgMembership[]
   projectRoles: { project_id: string; role: ProjectRole }[]
   loading: boolean
-  /** true si la persona trabaja en alguna organización u obra (vista profesional). */
+  /** true si la persona trabaja en alguna organización o reforma (vista profesional). */
   isProfessional: boolean
   refresh: () => Promise<void>
   signOut: () => Promise<void>

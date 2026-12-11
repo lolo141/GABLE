@@ -4,7 +4,7 @@ import type { ProjectRole } from './types'
 
 /**
  * Crea la invitación (protegida por RLS: solo la dirección) y envía el magic link.
- * Al abrirlo, la persona entra y `claim_invitations()` la añade a la obra.
+ * Al abrirlo, la persona entra y `claim_invitations()` la añade a la reforma.
  */
 export async function inviteToProject(args: {
   projectId: string; email: string; role: ProjectRole; fullName?: string; phone?: string | null; invitedBy: string

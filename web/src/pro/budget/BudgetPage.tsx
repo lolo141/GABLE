@@ -13,7 +13,7 @@ const SOURCE: Record<Budget['source'], string> = { bc3: 'BC3', manual: 'Manual',
 const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()
 const addDays = (iso: string, d: number) => { const x = new Date(iso + 'T12:00:00'); x.setDate(x.getDate() + d); return x.toLocaleDateString('sv-SE') }
 
-/** Presupuesto de la obra: versiones, árbol de capítulos y partidas editable, exportaciones. */
+/** Presupuesto de la reforma: versiones, árbol de capítulos y partidas editable, exportaciones. */
 export default function BudgetPage() {
   const { project, canEdit, reload: reloadProject } = useOutletContext<Ctx>()
   const p = project!
@@ -78,7 +78,7 @@ export default function BudgetPage() {
         <div className="rounded-3xl bg-white p-8 text-center ring-1 ring-sand-200">
           <p className="text-4xl" aria-hidden>📊</p>
           <h2 className="mt-2 font-display text-2xl font-semibold">Aún no hay presupuesto</h2>
-          <p className="mx-auto mt-1 max-w-md text-gable-700">Importa el BC3 de Presto o Arquímedes y tendrás los capítulos y partidas de la obra, el importe de contrato y la base para certificar.</p>
+          <p className="mx-auto mt-1 max-w-md text-gable-700">Importa el BC3 de Presto o Arquímedes y tendrás los capítulos y partidas de la reforma, el importe de contrato y la base para certificar.</p>
           {canEdit && (
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               <Link to="importar"><Button size="lg">Importar BC3</Button></Link>

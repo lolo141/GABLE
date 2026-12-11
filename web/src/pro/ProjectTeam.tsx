@@ -17,7 +17,7 @@ const ROLES: ProjectRole[] = ['director', 'jefe_obra', 'colaborador', 'cliente']
 export default function ProjectTeam() {
   const { t } = useTranslation()
   const { project, canEdit } = useOutletContext<Ctx>()
-  const isDirector = canEdit // gestiona la obra: jefa o jefe de obra (y la dirección)
+  const isDirector = canEdit // gestiona la reforma: jefa o jefe de obra (y la dirección)
   const { session } = useAuth()
   const p = project!
   const [members, setMembers] = useState<ProjectMember[] | null>(null)
@@ -50,7 +50,7 @@ export default function ProjectTeam() {
     await load()
   }
 
-  /** La jefa o el jefe de obra decide el papel de cada persona en la obra. */
+  /** La jefa o el jefe de obra decide el papel de cada persona en la reforma. */
   async function changeRole(userId: string, role: ProjectRole) {
     const { error } = await supabase.from('project_members').update({ role, org_id: role === 'cliente' ? null : p.org_id }).eq('project_id', p.id).eq('user_id', userId)
     setMsg(error ? { tone: 'error', text: 'No se ha podido cambiar el rol.' } : { tone: 'success', text: `Rol cambiado a ${t(`enums.project_role.${role}`)}.` })
@@ -74,7 +74,7 @@ export default function ProjectTeam() {
       <div className="space-y-6 lg:col-span-3">
         <Card>
           <h2 className="font-semibold">{t('pro.team.title')}</h2>
-          {isDirector && <p className="mt-1 text-sm text-gable-700">Tú invitas a cada persona y decides su rol en la obra.</p>}
+          {isDirector && <p className="mt-1 text-sm text-gable-700">Tú invitas a cada persona y decides su rol en la reforma.</p>}
           <ul className="mt-4 divide-y divide-sand-200">
             {ordered.map((m) => (
               <li key={m.user_id} className="flex items-center gap-3 py-3">

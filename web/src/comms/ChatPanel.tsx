@@ -17,7 +17,7 @@ import { Linkified } from './Linkified'
 const ROLE_COLOR: Record<string, string> = { director: 'text-gable-700', jefe_obra: 'text-clay-600', colaborador: 'text-sky-700', cliente: 'text-violet-700' }
 
 /**
- * Conversación de la obra: interna de Gable. Mensajes en lista (avatar, nombre, hora), sin burbujas.
+ * Conversación de la reforma: interna de Gable. Mensajes en lista (avatar, nombre, hora), sin burbujas.
  */
 export function ChatPanel({ projectId, staff, threadPath, className = '' }: {
   projectId: string; staff: boolean; threadPath: (issueId: string) => string; className?: string
@@ -77,7 +77,7 @@ export function ChatPanel({ projectId, staff, threadPath, className = '' }: {
     <div className={`flex min-h-0 flex-col overflow-hidden rounded-xl bg-white ring-1 ring-sand-200 ${className}`}>
       <div className="flex items-center gap-3 border-b border-sand-100 px-4 py-3">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold leading-tight text-gable-900">Conversación de la obra</p>
+          <p className="text-sm font-semibold leading-tight text-gable-900">Conversación de la reforma</p>
           <p className="truncate text-xs text-gable-700">{names.join(', ') || '…'}</p>
         </div>
         <div className="flex -space-x-1.5">{Object.values(people).slice(0, 4).map((p) => <span key={p.id} className="rounded-full ring-2 ring-white"><Avatar name={p.name} size={24} /></span>)}</div>
@@ -157,7 +157,7 @@ function MilestoneCard({ m }: { m?: Milestone }) {
   const pct = Number(m.progress_pct)
   return (
     <div className="max-w-sm rounded-lg border border-sand-200 p-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-gable-700">Fase de obra</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wide text-gable-700">Fase de reforma</p>
       <p className="font-semibold">{m.name}</p>
       <div className="mt-1.5 h-1 rounded-full bg-sand-200"><div className="h-1 rounded-full bg-emerald-500" style={{ width: `${pct}%` }} /></div>
       <p className="tabular mt-1 text-xs text-gable-700">{formatPct(pct)} · {formatDate(m.start_date, 'short')} – {formatDate(m.end_date, 'short')}</p>

@@ -65,7 +65,7 @@ function DirectorSummary() {
         <Card className="flex items-center gap-5">
           <ProgressRing value={progress} size={132} />
           <div>
-            <p className="text-xs uppercase tracking-wide text-gable-700/70">Avance de la obra</p>
+            <p className="text-xs uppercase tracking-wide text-gable-700/70">Avance de la reforma</p>
             <p className="mt-1 max-w-48 text-sm text-gable-700">Media de las fases según su peso. El propietario ve la misma cifra.</p>
           </div>
         </Card>

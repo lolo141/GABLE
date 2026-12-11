@@ -10,12 +10,12 @@ import { useDocuments } from './data'
 import { PlanViewer, useDocCommentCounts } from './PlanViewer'
 
 export const CATEGORY_LABEL: Record<DocumentCategory, string> = {
-  plano: 'Planos', plan_obra: 'Plan de obra', licencia: 'Licencias y permisos', contrato: 'Contrato', memoria: 'Memoria y calidades', otro: 'Otros',
+  plano: 'Planos', plan_obra: 'Plan de reforma', licencia: 'Licencias y permisos', contrato: 'Contrato', memoria: 'Memoria y calidades', otro: 'Otros',
 }
 const ORDER: DocumentCategory[] = ['plano', 'plan_obra', 'memoria', 'licencia', 'contrato', 'otro']
 const size = (b: number | null) => (b == null ? '' : b > 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`)
 
-/** Planos y documentos de la obra, con versiones. El cliente solo ve los visibles y su última versión. */
+/** Planos y documentos de la reforma, con versiones. El cliente solo ve los visibles y su última versión. */
 export function DocumentsPanel({ projectId, canEdit, clientOnly = false }: { projectId: string; canEdit: boolean; clientOnly?: boolean }) {
   const { docs, reload } = useDocuments(projectId, clientOnly)
   const [uploading, setUploading] = useState<{ doc: ProjectDocument | null } | null>(null)
@@ -42,7 +42,7 @@ export function DocumentsPanel({ projectId, canEdit, clientOnly = false }: { pro
     <div>
       {canEdit && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm text-gable-700">Sube planos, el plan de obra por fases, licencias… Cada nueva subida guarda una versión y cada plano tiene su conversación.</p>
+          <p className="text-sm text-gable-700">Sube planos, el plan de reforma por fases, licencias… Cada nueva subida guarda una versión y cada plano tiene su conversación.</p>
           <Button onClick={() => setUploading({ doc: null })}>+ Subir documento</Button>
         </div>
       )}

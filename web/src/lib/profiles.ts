@@ -4,7 +4,7 @@ import type { ProjectRole } from './types'
 
 export interface Person { id: string; name: string; role: ProjectRole; phone: string | null }
 
-/** Personas de la obra (nombre y rol) para pintar autores de mensajes y comentarios. */
+/** Personas de la reforma (nombre y rol) para pintar autores de mensajes y comentarios. */
 export function useProjectPeople(projectId: string | undefined) {
   const [people, setPeople] = useState<Record<string, Person>>({})
   useEffect(() => {

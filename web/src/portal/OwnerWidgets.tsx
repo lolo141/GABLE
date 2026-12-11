@@ -72,7 +72,7 @@ function SubHead({ children, extra, first }: { children: ReactNode; extra?: Reac
 }
 
 // ---------------------------------------------------------------- Progreso
-export function ProgressWidget({ project, milestones, progress, tasks = {}, title = 'Progreso de la obra', staff = false }: { project: Project; milestones: Milestone[]; progress: number | null; tasks?: Record<string, MilestoneTask[]>; title?: string; staff?: boolean }) {
+export function ProgressWidget({ project, milestones, progress, tasks = {}, title = 'Progreso de la reforma', staff = false }: { project: Project; milestones: Milestone[]; progress: number | null; tasks?: Record<string, MilestoneTask[]>; title?: string; staff?: boolean }) {
   const today = todayTs()
   const [phase, setPhase] = useState<string | null>(null)
   const shown = useCountUp(progress ?? 0)
@@ -94,7 +94,7 @@ export function ProgressWidget({ project, milestones, progress, tasks = {}, titl
             <div className="animate-grow h-2 rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
             {timePct !== null && <div className="absolute -inset-y-1 w-0.5 rounded bg-gable-900" style={{ left: `${timePct}%` }} title="Hoy" />}
           </div>
-          {day !== null && total && <p className="mt-1.5 text-xs text-gable-700">Obra hecha {formatPct(Math.round(pct))} · día {day} de {total}</p>}
+          {day !== null && total && <p className="mt-1.5 text-xs text-gable-700">Reforma hecha {formatPct(Math.round(pct))} · día {day} de {total}</p>}
         </div>
       </div>
 
@@ -123,14 +123,14 @@ export function ProgressWidget({ project, milestones, progress, tasks = {}, titl
             )
           })}
         </ol>
-      ) : <p className="mt-3 text-gable-700">El equipo aún no ha publicado el plan de la obra.</p>}
+      ) : <p className="mt-3 text-gable-700">El equipo aún no ha publicado el plan de la reforma.</p>}
       {ms.length > 0 && <p className="mt-2 text-[11px] text-gable-700/60">{staff ? 'El progreso avanza cuando confirmas hitos. Toca una fase para confirmarlos.' : 'El progreso avanza cuando el jefe de obra confirma los hitos de cada fase.'}</p>}
       {phase && (() => { const m = ms.find((x) => x.id === phase); return m ? <PhaseDialog milestone={m} tasks={tasks[m.id] ?? []} onClose={() => setPhase(null)} /> : null })()}
     </Widget>
   )
 }
 
-/** La jefa de obra confirma hitos de una fase: la fase y el % de la obra se recalculan y se avisa en el chat. */
+/** La jefa de obra confirma hitos de una fase: la fase y el % de la reforma se recalculan y se avisa en el chat. */
 function PhaseDialog({ milestone, tasks, onClose }: { milestone: Milestone; tasks: MilestoneTask[]; onClose: () => void }) {
   const [name, setName] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
@@ -346,7 +346,7 @@ export function PaymentsWidget({ projectId, title = 'Pagos y facturas', staff = 
       {uploading && createPortal(<UploadInvoiceDialog projectId={projectId} onClose={() => setUploading(false)} onDone={() => { setUploading(false); void reloadInvoices() }} />, document.body)}
       {invoices && invoices.length > 0 && (
         <div className="mb-1">
-          <SubHead first extra={inv && Number(inv.pending_total) > 0 ? <span className="text-xs font-semibold text-clay-600">Por abonar {formatEUR(inv.pending_total)}</span> : undefined}>Facturas de obra</SubHead>
+          <SubHead first extra={inv && Number(inv.pending_total) > 0 ? <span className="text-xs font-semibold text-clay-600">Por abonar {formatEUR(inv.pending_total)}</span> : undefined}>Facturas de reforma</SubHead>
           <div className="mt-2" />
           <InvoiceList invoices={showPaidInvoices ? invoices : invoices.filter((i) => !i.paid_at)} people={people} owner={!staff} canConfirm={staff} canRemind={staff} compact onChanged={() => void reloadInvoices()} />
           {invoices.some((i) => i.paid_at) && (

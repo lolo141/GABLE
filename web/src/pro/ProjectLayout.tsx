@@ -15,7 +15,7 @@ export default function ProjectLayout() {
   const onChat = !!useMatch('/app/obras/:id/chat')
   const [sharing, setSharing] = useState(false)
   if (ctx.project === undefined) return <Spinner />
-  if (ctx.project === null) return <Card>Obra no encontrada o sin acceso.</Card>
+  if (ctx.project === null) return <Card>Reforma no encontrada o sin acceso.</Card>
   const p = ctx.project
   // En el inicio de la jefa de obra el chat va en su pestaña, para dejar sitio a los bloques.
   // La jefa o jefe de obra lleva el chat en el bocadillo de abajo a la derecha, como el propietario.
@@ -31,7 +31,7 @@ export default function ProjectLayout() {
           <StatusBadge status={p.status} />
           {ctx.canEdit && (
             <button onClick={() => setSharing(true)} className="ml-auto inline-flex min-h-9 items-center gap-2 rounded-lg bg-gable-800 px-3.5 text-sm font-semibold text-white transition hover:bg-gable-900">
-              🔗 Invitar a la obra
+              🔗 Invitar a la reforma
             </button>
           )}
         </div>
@@ -48,7 +48,7 @@ export default function ProjectLayout() {
         </nav>
         <div className="mt-5"><Outlet context={ctx} /></div>
         {sharing && (
-          <div role="dialog" aria-modal="true" aria-label="Invitar a la obra" className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={() => setSharing(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Invitar a la reforma" className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={() => setSharing(false)}>
             <div className="animate-rise w-full max-w-md rounded-t-3xl bg-white p-5 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
               <ShareLinkCard projectId={p.id} projectName={p.name} compact />
               <button className="mt-4 w-full text-sm text-gable-700 underline" onClick={() => setSharing(false)}>Cerrar</button>

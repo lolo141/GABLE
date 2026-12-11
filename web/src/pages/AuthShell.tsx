@@ -9,7 +9,7 @@ export function AuthShell({ title, subtitle, children, footer, aside }: { title:
       <aside className="hidden flex-col justify-between bg-gable-800 p-10 text-white lg:flex">
         <Link to="/bienvenida" aria-label="Volver a la bienvenida"><Logo light /></Link>
         <div className="max-w-md">{aside ?? <AsidePitch />}</div>
-        <p className="text-xs text-white/50">© Gable · Hecho para obras en España</p>
+        <p className="text-xs text-white/50">© Gable · Hecho para reformas en España</p>
       </aside>
       <main className="flex flex-col px-6 py-8 sm:px-10">
         <div className="flex items-center justify-between lg:justify-end">
@@ -30,9 +30,9 @@ export function AuthShell({ title, subtitle, children, footer, aside }: { title:
 function AsidePitch() {
   return (
     <>
-      <p className="text-3xl font-semibold leading-tight">La obra, clara para todos.</p>
+      <p className="text-3xl font-semibold leading-tight">La reforma, clara para todos.</p>
       <ul className="mt-8 space-y-4 text-sm text-white/80">
-        <li className="flex gap-3"><Dot />El jefe de obra crea la obra e invita al propietario y al equipo.</li>
+        <li className="flex gap-3"><Dot />El jefe de obra crea la reforma e invita al propietario y al equipo.</li>
         <li className="flex gap-3"><Dot />Confirma hitos y el progreso avanza solo.</li>
         <li className="flex gap-3"><Dot />Temas por estancia, chat, planos, facturas y pagos en un sitio.</li>
       </ul>

@@ -4,7 +4,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { getOrCreateJoinLink, joinUrl, regenerateJoinLink, shareText, type JoinLink, type JoinRole } from '../lib/joinLink'
 const IS_DEMO = import.meta.env.VITE_DEMO === '1'
 
-/** Enlace de la obra, como en Tricount: se comparte por WhatsApp o email y quien lo abre se une. */
+/** Enlace de la reforma, como en Tricount: se comparte por WhatsApp o email y quien lo abre se une. */
 export function ShareLinkCard({ projectId, projectName, compact = false }: { projectId: string; projectName: string; compact?: boolean }) {
   const me = useAuth().session?.user.id
   const navigate = useNavigate()
@@ -46,7 +46,7 @@ export function ShareLinkCard({ projectId, projectName, compact = false }: { pro
       <div className="flex items-start gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gable-50 text-2xl" aria-hidden>🔗</span>
         <div>
-          <h2 className="font-semibold">Enlace de la obra</h2>
+          <h2 className="font-semibold">Enlace de la reforma</h2>
           <p className="text-sm text-gable-700">Compártelo por WhatsApp o email. Quien lo abra se une con su nombre y su email, sin contraseñas ni registro.</p>
         </div>
       </div>
@@ -67,7 +67,7 @@ export function ShareLinkCard({ projectId, projectName, compact = false }: { pro
               <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1s-.5-.1-.7.2-.8 1-1 1.2-.4.2-.7.1a8.2 8.2 0 0 1-4-3.5c-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8 1 3.8.8a3.3 3.3 0 0 0 2.1-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.1-.3-.2-.6-.3zM12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z" /></svg>
               WhatsApp
             </a>
-            <a href={`mailto:?subject=${encodeURIComponent(`Obra «${projectName}» en Gable`)}&body=${encodeURIComponent(text)}`}
+            <a href={`mailto:?subject=${encodeURIComponent(`Reforma «${projectName}» en Gable`)}&body=${encodeURIComponent(text)}`}
               className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gable-800 px-3 font-semibold text-white transition hover:bg-gable-900">✉️ Email</a>
           </div>
           {typeof navigator !== 'undefined' && 'share' in navigator && (

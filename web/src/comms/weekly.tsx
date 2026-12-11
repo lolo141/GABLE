@@ -206,7 +206,7 @@ export function WeeklyEditor({ projectId }: { projectId: string; people?: Record
       </div>
       <div className="space-y-4 p-4">
         <div>
-          <label htmlFor="weekly-summary" className="text-sm text-gable-700">Qué va a pasar esta semana en la obra, <strong>un punto por línea</strong>. Escríbelo el domingo o el lunes: el propietario lo ve en su inicio como lista.</label>
+          <label htmlFor="weekly-summary" className="text-sm text-gable-700">Qué va a pasar esta semana en la reforma, <strong>un punto por línea</strong>. Escríbelo el domingo o el lunes: el propietario lo ve en su inicio como lista.</label>
           <textarea id="weekly-summary" rows={5} value={draft} onChange={(e) => setText(e.target.value)}
             placeholder={'Terminamos la fontanería\nEmpezamos a alicatar el baño\nEl martes viene el electricista\nAntes del jueves: elegir el rodapié'}
             className="mt-2 w-full rounded-xl border-0 bg-sand-50 p-3 ring-1 ring-sand-200 focus:ring-2 focus:ring-gable-700" />

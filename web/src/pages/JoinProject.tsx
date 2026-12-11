@@ -7,7 +7,7 @@ import { authRedirect } from '../lib/redirects'
 import { supabase } from '../lib/supabase'
 
 /**
- * Página del enlace de la obra (como en Tricount). Sin sesión: nombre + email y le llega un
+ * Página del enlace de la reforma (como en Tricount). Sin sesión: nombre + email y le llega un
  * magic link; al abrirlo ya está dentro. Con sesión: se une con un toque.
  */
 export default function JoinProject() {
@@ -60,7 +60,7 @@ export default function JoinProject() {
         ) : (
           <div className="animate-rise mt-6">
             <div className="rounded-3xl bg-gable-800 p-6 text-white shadow-lg">
-              <p className="text-sm text-white/70">{info.invited_by} te invita a seguir la obra</p>
+              <p className="text-sm text-white/70">{info.invited_by} te invita a seguir la reforma</p>
               <h1 className="mt-1 font-display text-3xl font-semibold leading-tight">{info.project_name}</h1>
               {info.city && <p className="mt-1 text-white/80">📍 {info.city}</p>}
               {info.members.length > 0 && (
@@ -71,7 +71,7 @@ export default function JoinProject() {
               )}
             </div>
             <ul className="mt-5 grid grid-cols-2 gap-2 text-sm text-gable-800">
-              {['📈 Avance de la obra', '💬 Chat con el equipo', '✅ Decisiones por estancia', '🧾 Pagos y facturas'].map((x) => (
+              {['📈 Avance de la reforma', '💬 Chat con el equipo', '✅ Decisiones por estancia', '🧾 Pagos y facturas'].map((x) => (
                 <li key={x} className="rounded-2xl bg-white px-3 py-2.5 ring-1 ring-sand-200">{x}</li>
               ))}
             </ul>
@@ -79,26 +79,26 @@ export default function JoinProject() {
             <div className="mt-6 rounded-3xl bg-white p-5 ring-1 ring-sand-200">
               {already ? (
                 <>
-                  <p className="font-semibold">Ya estás en esta obra.</p>
+                  <p className="font-semibold">Ya estás en esta reforma.</p>
                   <Button size="lg" className="mt-4 w-full" onClick={() => navigate(target(info.project_id), { replace: true })}>Entrar</Button>
                   <button className="mt-3 w-full text-sm text-gable-700 underline" onClick={() => void signOut()}>No soy yo, entrar con otro email</button>
                 </>
               ) : session ? (
                 <>
                   <p className="font-semibold">Entrarás como {profile?.full_name || session.user.email}</p>
-                  <Button size="lg" className="mt-4 w-full" disabled={busy} onClick={() => void joinNow()}>{busy ? 'Uniéndote…' : 'Unirme a la obra'}</Button>
+                  <Button size="lg" className="mt-4 w-full" disabled={busy} onClick={() => void joinNow()}>{busy ? 'Uniéndote…' : 'Unirme a la reforma'}</Button>
                   <button className="mt-3 w-full text-sm text-gable-700 underline" onClick={() => void signOut()}>No soy yo, entrar con otro email</button>
                 </>
               ) : sent ? (
                 <Alert tone="success">
-                  <strong>¡Listo! Revisa tu email.</strong> Te hemos enviado un enlace a {sent}. Ábrelo en este móvil y entras directamente en la obra, sin contraseñas.
+                  <strong>¡Listo! Revisa tu email.</strong> Te hemos enviado un enlace a {sent}. Ábrelo en este móvil y entras directamente en la reforma, sin contraseñas.
                 </Alert>
               ) : (
                 <form onSubmit={request} className="space-y-4">
                   <p className="font-semibold">¿Quién eres?</p>
                   <Field label="Tu nombre"><Input required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Marta García" /></Field>
                   <Field label="Tu email"><Input required type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
-                  <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? 'Enviando…' : 'Unirme a la obra'}</Button>
+                  <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? 'Enviando…' : 'Unirme a la reforma'}</Button>
                   <p className="text-center text-xs text-gable-700">Sin contraseñas. Te llega un enlace por email y listo.</p>
                 </form>
               )}

@@ -22,7 +22,7 @@ type Scope = 'integral' | 'parcial'
 const STEPS = ['Contrato', 'La reforma', 'Precio y plazos', 'Pagos', 'Propietario', 'Revisar'] as const
 
 /**
- * Alta de una obra como entrevista al jefe de obra. Todo parte del contrato firmado: se lee
+ * Alta de una reforma como entrevista al jefe de obra. Todo parte del contrato firmado: se lee
  * el PDF, se rellenan las respuestas que se encuentran y el jefe de obra solo corrige lo que falte.
  */
 export default function NewProject() {
@@ -67,7 +67,7 @@ export default function NewProject() {
   })
 
   if (orgs.length === 0) {
-    return <Card><p>Para crear una obra primero necesitas una organización.</p><Link to="/app/organizacion" className="mt-3 inline-block underline">Crear organización</Link></Card>
+    return <Card><p>Para crear una reforma primero necesitas una organización.</p><Link to="/app/organizacion" className="mt-3 inline-block underline">Crear organización</Link></Card>
   }
 
   function apply(c: ContractData, name: string) {
@@ -111,18 +111,18 @@ export default function NewProject() {
 
   async function create() {
     setError(null)
-    if (!f.name.trim()) { setStep(1); return setError('Ponle un nombre a la obra.') }
+    if (!f.name.trim()) { setStep(1); return setError('Ponle un nombre a la reforma.') }
     if (f.amount && base === null) { setStep(2); return setError('Importe no válido. Ejemplo: 64.800,00') }
     const phone = f.ownerPhone ? toE164(f.ownerPhone) : null
     if (f.ownerPhone && !phone) { setStep(4); return setError('Teléfono del propietario no válido.') }
     try {
-      setBusy('Creando la obra…')
+      setBusy('Creando la reforma…')
       const { data: projectId, error } = await supabase.rpc('create_project', {
         p_org: f.org, p_name: f.name.trim(), p_type: f.type, p_my_role: f.role,
         p_address: f.address || null, p_city: f.city || null, p_province: null,
         p_start_date: f.start || null, p_planned_end_date: end, p_contract_amount: base ?? '0.00',
       })
-      if (error || !projectId) throw new Error(error?.message ?? 'No se ha podido crear la obra.')
+      if (error || !projectId) throw new Error(error?.message ?? 'No se ha podido crear la reforma.')
       setBusy('Montando fases e hitos…')
       await createPlan(projectId, plan)
       setBusy('Guardando pagos…')
@@ -138,11 +138,11 @@ export default function NewProject() {
       if (file) {
         setBusy('Guardando el contrato en Documentos…')
         const docId = crypto.randomUUID()
-        const { error: e3 } = await supabase.from('documents').insert({ id: docId, project_id: projectId, title: 'Contrato de obra firmado', category: 'contrato', client_visible: true, created_by: session!.user.id })
+        const { error: e3 } = await supabase.from('documents').insert({ id: docId, project_id: projectId, title: 'Contrato de reforma firmado', category: 'contrato', client_visible: true, created_by: session!.user.id })
         if (!e3) {
           const up = await uploadMedia(projectId, `docs/${docId}`, file, { compress: false })
           await supabase.from('document_versions').insert({ document_id: docId, project_id: projectId, version_no: 1, storage_path: up.path, file_name: file.name,
-            mime_type: up.mime, size_bytes: up.size, notes: 'Subido al crear la obra', uploaded_by: session!.user.id })
+            mime_type: up.mime, size_bytes: up.size, notes: 'Subido al crear la reforma', uploaded_by: session!.user.id })
         }
       }
       if (f.ownerEmail) {
@@ -162,8 +162,8 @@ export default function NewProject() {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-widest text-gable-700/70">Nueva obra · paso {step + 1} de {STEPS.length}</p>
-        <h1 className="mt-1 font-display text-3xl font-semibold">{['Empieza por el contrato firmado', '¿Qué se va a hacer?', 'Precio y plazos', '¿Cómo se va a pagar?', '¿Quién es el propietario?', 'Revisa y crea la obra'][step]}</h1>
+        <p className="text-xs font-semibold uppercase tracking-widest text-gable-700/70">Nueva reforma · paso {step + 1} de {STEPS.length}</p>
+        <h1 className="mt-1 font-display text-3xl font-semibold">{['Empieza por el contrato firmado', '¿Qué se va a hacer?', 'Precio y plazos', '¿Cómo se va a pagar?', '¿Quién es el propietario?', 'Revisa y crea la reforma'][step]}</h1>
         <ol className="mt-3 flex gap-1" aria-label="Pasos">
           {STEPS.map((s, i) => (
             <li key={s} className="flex-1">
@@ -176,13 +176,13 @@ export default function NewProject() {
 
       {step === 0 && (
         <Card className="space-y-4">
-          <p className="text-gable-800">Sube el contrato de obra firmado en PDF. Gable lo lee y rellena por ti el tipo de reforma, los trabajos, el precio, los plazos, los pagos y los datos del propietario. Después solo tienes que revisar.</p>
+          <p className="text-gable-800">Sube el contrato de reforma firmado en PDF. Gable lo lee y rellena por ti el tipo de reforma, los trabajos, el precio, los plazos, los pagos y los datos del propietario. Después solo tienes que revisar.</p>
           <button type="button" onClick={() => input.current?.click()} disabled={reading}
             onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const fl = e.dataTransfer.files?.[0]; if (fl) void readContract(fl) }}
             className="flex min-h-40 w-full flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-gable-700/30 bg-gable-50/50 p-6 text-center hover:bg-gable-50">
             <span className="text-4xl" aria-hidden>📄</span>
             <span className="font-semibold">{reading ? 'Leyendo el contrato…' : file ? file.name : 'Subir contrato firmado (PDF)'}</span>
-            <span className="text-sm text-gable-700">Toca para elegirlo o arrástralo aquí. Se guardará en Documentos de la obra.</span>
+            <span className="text-sm text-gable-700">Toca para elegirlo o arrástralo aquí. Se guardará en Documentos de la reforma.</span>
           </button>
           <input ref={input} type="file" accept="application/pdf,.pdf" className="hidden" data-testid="contract-file" onChange={(e) => { const fl = e.target.files?.[0]; e.target.value = ''; if (fl) void readContract(fl) }} />
           {DEMO && <Button type="button" variant="secondary" onClick={() => void sample()} disabled={reading}>Probar con un contrato de ejemplo</Button>}
@@ -203,7 +203,7 @@ export default function NewProject() {
                 <option value="reforma">Reforma</option><option value="rehabilitacion">Rehabilitación</option><option value="obra_nueva">Obra nueva</option><option value="otra">Otra</option>
               </Select>
             </Field>
-            <Field label="Tu papel en la obra">
+            <Field label="Tu papel en la reforma">
               <Select value={f.role} onChange={set('role')}><option value="jefe_obra">Jefe de obra</option><option value="director">Dirección facultativa</option></Select>
             </Field>
           </div>
@@ -236,7 +236,7 @@ export default function NewProject() {
             </div>
             <p className="mt-2 text-xs text-gable-700">Cada trabajo se convierte en una fase con sus hitos. {plan.length} fases · {plan.reduce((a, x) => a + x.tasks.length, 0)} hitos.</p>
           </div>
-          <Field label="Nombre de la obra"><Input required value={f.name} onChange={set('name')} placeholder="Reforma Ríos Rosas 21" /></Field>
+          <Field label="Nombre de la reforma"><Input required value={f.name} onChange={set('name')} placeholder="Reforma Ríos Rosas 21" /></Field>
           <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
             <Field label={<>Dirección<Badge k="address" /></>}><Input value={f.address} onChange={set('address')} autoComplete="street-address" /></Field>
             <Field label={<>Ciudad<Badge k="city" /></>}><Input value={f.city} onChange={set('city')} /></Field>
@@ -310,13 +310,13 @@ export default function NewProject() {
 
       {step === 4 && (
         <Card className="space-y-4">
-          <p className="text-sm text-gable-700">El propietario no se registra: recibe un enlace y entra directamente a ver su obra.</p>
+          <p className="text-sm text-gable-700">El propietario no se registra: recibe un enlace y entra directamente a ver su reforma.</p>
           <Field label={<>Nombre<Badge k="ownerName" /></>}><Input value={f.ownerName} onChange={set('ownerName')} /></Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={<>Email<Badge k="ownerEmail" /></>}><Input type="email" value={f.ownerEmail} onChange={set('ownerEmail')} /></Field>
             <Field label={<>Teléfono<Badge k="ownerPhone" /></>}><Input type="tel" value={f.ownerPhone} onChange={set('ownerPhone')} placeholder="600 000 000" /></Field>
           </div>
-          <Alert>Al crear la obra le llega su enlace por email. También tendrás el enlace de la obra en «Invitar a la obra» para mandárselo como prefieras.</Alert>
+          <Alert>Al crear la reforma le llega su enlace por email. También tendrás el enlace de la reforma en «Invitar a la reforma» para mandárselo como prefieras.</Alert>
         </Card>
       )}
 
@@ -324,7 +324,7 @@ export default function NewProject() {
         <Card className="space-y-4">
           <dl className="divide-y divide-sand-100 text-sm">
             {[
-              ['Obra', `${f.name || '—'}${f.address ? ` · ${f.address}` : ''}${f.city ? `, ${f.city}` : ''}`],
+              ['Reforma', `${f.name || '—'}${f.address ? ` · ${f.address}` : ''}${f.city ? `, ${f.city}` : ''}`],
               ['Tipo', f.type === 'obra_nueva' ? 'Obra nueva' : `${f.type === 'rehabilitacion' ? 'Rehabilitación' : 'Reforma'} ${f.scope}`],
               ['Plan', `${plan.length} fases · ${plan.reduce((a, x) => a + x.tasks.length, 0)} hitos`],
               ['Fechas', `${formatDate(f.start)} → ${end ? formatDate(end) : '—'}`],
@@ -336,7 +336,7 @@ export default function NewProject() {
               <div key={k} className="grid grid-cols-[6.5rem_1fr] gap-3 py-2.5"><dt className="text-gable-700">{k}</dt><dd className="font-medium">{v}</dd></div>
             ))}
           </dl>
-          {Math.abs(pctSum - 100) >= 0.05 && baseNum > 0 && <Alert tone="error">Los pagos suman {pctSum.toLocaleString('es-ES')} %. Revísalos antes de crear la obra.</Alert>}
+          {Math.abs(pctSum - 100) >= 0.05 && baseNum > 0 && <Alert tone="error">Los pagos suman {pctSum.toLocaleString('es-ES')} %. Revísalos antes de crear la reforma.</Alert>}
         </Card>
       )}
 
@@ -346,7 +346,7 @@ export default function NewProject() {
           <Button type="button" variant="secondary" onClick={back} disabled={!!busy}>Atrás</Button>
           {step < 5
             ? <Button type="button" onClick={next}>Siguiente</Button>
-            : <Button type="button" size="lg" disabled={!!busy || (baseNum > 0 && Math.abs(pctSum - 100) >= 0.05)} onClick={() => void create()}>{busy ?? 'Crear la obra'}</Button>}
+            : <Button type="button" size="lg" disabled={!!busy || (baseNum > 0 && Math.abs(pctSum - 100) >= 0.05)} onClick={() => void create()}>{busy ?? 'Crear la reforma'}</Button>}
         </div>
       )}
     </div>

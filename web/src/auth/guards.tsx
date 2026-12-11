@@ -11,7 +11,7 @@ export function RequireSession({ children, loginPath = '/login' }: { children: R
   return <>{children}</>
 }
 
-/** La vista profesional solo para quien pertenece a una organización o tiene rol interno en una obra. */
+/** La vista profesional solo para quien pertenece a una organización o tiene rol interno en una reforma. */
 export function RequireProfessional({ children }: { children: ReactNode }) {
   const { isProfessional, loading } = useAuth()
   if (loading) return <Spinner />

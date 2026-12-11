@@ -15,7 +15,7 @@ export function PortalTopics() {
   return (
     <div className="mx-auto max-w-3xl">
       {!issueId && <><h1 className="font-display text-3xl font-semibold">Decisiones e incidencias</h1>
-        <p className="mt-1 text-gable-700">Lo que el equipo te consulta (azulejos, colores, acabados) y los avisos de obra.</p></>}
+        <p className="mt-1 text-gable-700">Lo que el equipo te consulta (azulejos, colores, acabados) y los avisos de reforma.</p></>}
       <div className={issueId ? '' : 'mt-6'}>
         {issueId
           ? <ThreadView projectId={id!} issueId={issueId} backTo={base} canEdit={false} staff={false} />

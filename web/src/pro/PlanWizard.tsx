@@ -12,7 +12,7 @@ type Ctx = ReturnType<typeof useProject>
 const todayISO = () => new Date().toLocaleDateString('sv-SE')
 
 /**
- * Asistente para montar el plan de obra: se marca qué se va a hacer en la casa y Gable
+ * Asistente para montar el plan de reforma: se marca qué se va a hacer en la casa y Gable
  * crea las fases con sus hitos y fechas. Después el jefe de obra va marcando los hitos.
  */
 export default function PlanWizard() {
@@ -70,7 +70,7 @@ export default function PlanWizard() {
   return (
     <div className="space-y-5">
       <Card className="bg-gable-800 text-white ring-gable-800">
-        <p className="text-xs uppercase tracking-widest text-white/60">Paso 2 de 2 · Plan de obra</p>
+        <p className="text-xs uppercase tracking-widest text-white/60">Paso 2 de 2 · Plan de reforma</p>
         <h2 className="mt-1 font-display text-2xl font-semibold">¿Qué se va a hacer en la casa?</h2>
         <p className="mt-1 text-white/80">Marca los trabajos. Gable crea las fases con sus hitos y fechas; luego el jefe de obra va marcando los hitos y el avance se calcula solo.</p>
       </Card>

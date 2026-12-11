@@ -65,7 +65,7 @@ export default function Dashboard() {
             <table className="w-full text-sm">
               <thead className="bg-sand-50 text-left text-xs uppercase tracking-wide text-gable-700">
                 <tr>
-                  <th className="px-4 py-3">Obra</th><th className="px-4 py-3">{t('pro.project.status')}</th>
+                  <th className="px-4 py-3">Reforma</th><th className="px-4 py-3">{t('pro.project.status')}</th>
                   <th className="px-4 py-3 text-right">{t('pro.dashboard.amount')}</th><th className="px-4 py-3">{t('pro.dashboard.progress')}</th>
                   <th className="px-4 py-3">{t('pro.dashboard.openIssues')}</th><th className="px-4 py-3">{t('pro.dashboard.nextCertification')}</th>
                   <th className="px-4 py-3">{t('pro.dashboard.end')}</th>
@@ -95,18 +95,18 @@ export default function Dashboard() {
   )
 }
 
-/** Primera vez del jefe de obra: todavía no tiene obras. */
+/** Primera vez del jefe de obra: todavía no tiene reformas. */
 function FirstSteps({ name }: { name?: string }) {
   const steps = [
-    { title: 'Crea tu primera obra', text: 'Sube el contrato firmado y Gable monta las fases, los plazos y los pagos. Tú quedas como jefe de obra.', action: <Link to="/app/obras/nueva"><Button>Crear obra</Button></Link> },
-    { title: 'Invita y asigna roles', text: 'Desde la obra, en Equipo: un enlace para el propietario y, para el equipo, el papel de cada uno (dirección facultativa, colaborador).' },
-    { title: 'Lleva la obra al día', text: 'Confirma hitos para que avance el progreso, cierra temas pendientes y sube facturas. El propietario lo ve al momento.' },
+    { title: 'Crea tu primera reforma', text: 'Sube el contrato firmado y Gable monta las fases, los plazos y los pagos. Tú quedas como jefe de obra.', action: <Link to="/app/obras/nueva"><Button>Crear reforma</Button></Link> },
+    { title: 'Invita y asigna roles', text: 'Desde la reforma, en Equipo: un enlace para el propietario y, para el equipo, el papel de cada uno (dirección facultativa, colaborador).' },
+    { title: 'Lleva la reforma al día', text: 'Confirma hitos para que avance el progreso, cierra temas pendientes y sube facturas. El propietario lo ve al momento.' },
   ]
   return (
     <div className="mx-auto max-w-2xl py-4">
       <p className="text-sm font-medium text-emerald-700">Bienvenido a Gable{name ? `, ${name}` : ''}</p>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight">Empecemos por tu primera obra</h1>
-      <p className="mt-2 text-gable-700">Tú gestionas la obra: la creas, invitas a quien tenga que estar y decides qué rol tiene cada persona.</p>
+      <h1 className="mt-1 text-3xl font-semibold tracking-tight">Empecemos por tu primera reforma</h1>
+      <p className="mt-2 text-gable-700">Tú gestionas la reforma: la creas, invitas a quien tenga que estar y decides qué rol tiene cada persona.</p>
       <ol className="mt-8 space-y-3">
         {steps.map((s, i) => (
           <li key={s.title} className="flex gap-4 rounded-xl border border-sand-200 bg-white p-5">

@@ -18,7 +18,7 @@ const TABS = [
 ] as const
 type Tab = (typeof TABS)[number]['key']
 
-/** Personalización de la empresa: marca, portal del propietario, plantillas de obra, pagos y valores por defecto. */
+/** Personalización de la empresa: marca, portal del propietario, plantillas de reforma, pagos y valores por defecto. */
 export default function Customize() {
   const { orgs, refresh } = useAuth()
   const admin = orgs.filter((o) => o.role === 'owner' || o.role === 'admin')
@@ -67,7 +67,7 @@ export default function Customize() {
         <div>
           <Link to="/app/organizacion" className="text-sm text-gable-700 underline">← Empresa</Link>
           <h1 className="mt-1 font-display text-3xl font-semibold">Personalizar Gable</h1>
-          <p className="text-gable-700">Todo lo que cambies aquí se aplica a todas las obras de {org?.name}.</p>
+          <p className="text-gable-700">Todo lo que cambies aquí se aplica a todas las reformas de {org?.name}.</p>
         </div>
         {admin.length > 1 && (
           <select value={orgId} onChange={(e) => setOrgId(e.target.value)} className="min-h-11 rounded-xl border border-sand-200 bg-white px-3">
@@ -128,7 +128,7 @@ export default function Customize() {
               </select>
             </label>
           </div>
-          <p className="text-sm text-gable-700">Se usan al crear obras nuevas; en cada obra se pueden cambiar.</p>
+          <p className="text-sm text-gable-700">Se usan al crear obras nuevas; en cada reforma se pueden cambiar.</p>
         </Card>
       )}
 
@@ -169,8 +169,8 @@ function PortalSettings({ s, up }: { s: OrgSettings; up: (p: Partial<OrgSettings
     <Card className="space-y-6">
       <div>
         <h2 className="font-semibold">Mensaje de bienvenida</h2>
-        <p className="text-sm text-gable-700">Lo ve el propietario arriba de su obra. Déjalo vacío si no quieres mensaje.</p>
-        <textarea rows={3} value={s.welcome ?? ''} onChange={(e) => up({ welcome: e.target.value })} placeholder="Bienvenido a tu obra. Aquí verás el avance, las decisiones pendientes y los pagos. Para cualquier cosa, escríbenos por el chat."
+        <p className="text-sm text-gable-700">Lo ve el propietario arriba de su reforma. Déjalo vacío si no quieres mensaje.</p>
+        <textarea rows={3} value={s.welcome ?? ''} onChange={(e) => up({ welcome: e.target.value })} placeholder="Bienvenido a tu reforma. Aquí verás el avance, las decisiones pendientes y los pagos. Para cualquier cosa, escríbenos por el chat."
           className="mt-2 w-full rounded-xl border border-sand-200 p-3" />
       </div>
       <div>
@@ -211,7 +211,7 @@ function TemplateSettings({ s, up }: { s: OrgSettings; up: (p: Partial<OrgSettin
     <Card className="space-y-4">
       <div>
         <h2 className="font-semibold">Trabajos que ofrecéis</h2>
-        <p className="text-sm text-gable-700">Son las opciones de «¿Qué se va a hacer?» al crear una obra. Cada una se convierte en una fase con sus hitos. Cambia nombres, semanas e hitos, oculta las que no hacéis o añade las vuestras.</p>
+        <p className="text-sm text-gable-700">Son las opciones de «¿Qué se va a hacer?» al crear una reforma. Cada una se convierte en una fase con sus hitos. Cambia nombres, semanas e hitos, oculta las que no hacéis o añade las vuestras.</p>
       </div>
       <ul className="space-y-2">
         {all.map((w) => {
@@ -261,7 +261,7 @@ function PaymentSettings({ s, up }: { s: OrgSettings; up: (p: Partial<OrgSetting
     <Card className="space-y-4">
       <div>
         <h2 className="font-semibold">Calendarios de pago habituales</h2>
-        <p className="text-sm text-gable-700">Aparecen como atajos al crear una obra (si el contrato no trae los suyos).</p>
+        <p className="text-sm text-gable-700">Aparecen como atajos al crear una reforma (si el contrato no trae los suyos).</p>
       </div>
       {presets.map((p, i) => {
         const sum = Math.round(p.rows.reduce((a, r) => a + r.pct, 0) * 100) / 100

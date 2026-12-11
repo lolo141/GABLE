@@ -1,5 +1,5 @@
 {
-  "app": { "name": "Gable", "tagline": "Toda tu obra en un solo sitio" },
+  "app": { "name": "Gable", "tagline": "Toda tu reforma en un solo sitio" },
   "common": {
     "save": "Guardar", "cancel": "Cancelar", "loading": "Cargando…", "back": "Volver",
     "error": "Algo ha fallado. Inténtalo de nuevo.", "signOut": "Cerrar sesión", "email": "Email",
@@ -23,15 +23,15 @@
     "orgTaxId": "CIF",
     "checkEmail": "Revisa tu email para confirmar la cuenta y después entra.",
     "invalidCredentials": "Email o contraseña incorrectos.",
-    "clientAccessTitle": "¿Te han invitado a una obra?",
+    "clientAccessTitle": "¿Te han invitado a una reforma?",
     "clientAccessSubtitle": "Escribe tu email y te mandamos un enlace para entrar. Sin registro ni contraseña.",
-    "clientAccessLink": "¿Te han invitado a una obra? Entra con tu email"
+    "clientAccessLink": "¿Te han invitado a una reforma? Entra con tu email"
   },
   "pro": {
-    "nav": { "projects": "Obras", "newProject": "Nueva obra", "organization": "Organización", "profile": "Mi perfil" },
+    "nav": { "projects": "Reformas", "newProject": "Nueva reforma", "organization": "Organización", "profile": "Mi perfil" },
     "dashboard": {
-      "title": "Tus obras",
-      "empty": "Todavía no tienes obras. Crea la primera para empezar.",
+      "title": "Tus reformas",
+      "empty": "Todavía no tienes reformas. Crea la primera para empezar.",
       "progress": "Avance",
       "openIssues": "Incidencias abiertas",
       "nextCertification": "Próxima certificación",
@@ -41,12 +41,12 @@
       "filterAll": "Todas"
     },
     "newProject": {
-      "title": "Nueva obra",
-      "name": "Nombre de la obra",
+      "title": "Nueva reforma",
+      "name": "Nombre de la reforma",
       "namePlaceholder": "Reforma vivienda calle Mayor 12",
       "type": "Tipo de obra",
       "organization": "Organización",
-      "myRole": "Tu papel en esta obra",
+      "myRole": "Tu papel en esta reforma",
       "address": "Dirección",
       "city": "Municipio",
       "province": "Provincia",
@@ -58,7 +58,7 @@
       "clientName": "Nombre del cliente",
       "clientEmail": "Email del cliente",
       "clientPhone": "Móvil del cliente",
-      "create": "Crear obra",
+      "create": "Crear reforma",
       "needOrg": "Primero necesitas una organización."
     },
     "project": {
@@ -68,9 +68,9 @@
       "modulesSoon": "Presupuesto, avance, certificaciones, fotos, diario, incidencias y documentos llegarán en las próximas fases."
     },
     "team": {
-      "title": "Equipo de la obra",
+      "title": "Equipo de la reforma",
       "invite": "Invitar",
-      "inviteTitle": "Invitar a la obra",
+      "inviteTitle": "Invitar a la reforma",
       "role": "Rol",
       "pending": "Invitaciones pendientes",
       "invitedOn": "Invitado el {{date}}",
@@ -84,9 +84,9 @@
     "profile": { "title": "Mi perfil", "saved": "Guardado." }
   },
   "portal": {
-    "myProjects": "Tus obras",
-    "noProjects": "Todavía no tienes ninguna obra asignada. Si te han invitado, abre el enlace del último email.",
-    "progress": "Avance de la obra",
+    "myProjects": "Tus reformas",
+    "noProjects": "Todavía no tienes ninguna reforma asignada. Si te han invitado, abre el enlace del último email.",
+    "progress": "Avance de la reforma",
     "currentPhase": "Fase actual",
     "nextMilestone": "Próximo hito",
     "estimatedEnd": "Fin estimado",

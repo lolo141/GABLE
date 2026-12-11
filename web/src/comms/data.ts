@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { useProjectChanges } from '../lib/realtime'
 import type { ClientPayment, DocumentVersion, Issue, IssueKind, IssueStatus, Milestone, MilestoneTask, PaymentSummary, ProjectDocument } from '../lib/types'
 
-/** Fases de la obra. En el portal (`clientOnly`) se filtran las visibles aunque quien mire sea del equipo (vista previa). */
+/** Fases de la reforma. En el portal (`clientOnly`) se filtran las visibles aunque quien mire sea del equipo (vista previa). */
 export function useMilestones(projectId: string | undefined, clientOnly = false) {
   const [items, setItems] = useState<Milestone[] | null>(null)
   const reload = useCallback(async () => {
@@ -16,7 +16,7 @@ export function useMilestones(projectId: string | undefined, clientOnly = false)
   return { milestones: items, reload }
 }
 
-/** % global de la obra calculado en Postgres (media ponderada de las fases). */
+/** % global de la reforma calculado en Postgres (media ponderada de las fases). */
 export function useProgress(projectId: string | undefined, deps: unknown[] = []) {
   const [value, setValue] = useState<number | null>(null)
   useEffect(() => {
@@ -117,7 +117,7 @@ export function paymentState(p: ClientPayment): 'pagado' | 'vencido' | 'pendient
   return p.due_date && p.due_date < today ? 'vencido' : 'pendiente'
 }
 
-/** Hitos de todas las fases de la obra, agrupados por fase. */
+/** Hitos de todas las fases de la reforma, agrupados por fase. */
 export function useTasks(projectId: string | undefined) {
   const [tasks, setTasks] = useState<Record<string, MilestoneTask[]>>({})
   const reload = useCallback(async () => {

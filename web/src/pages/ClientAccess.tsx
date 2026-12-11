@@ -27,7 +27,7 @@ export default function ClientAccess() {
       aside={<>
         <p className="text-3xl font-semibold leading-tight">Tu reforma, sin perderte nada.</p>
         <ul className="mt-8 space-y-4 text-sm text-white/80">
-          <li>Tu jefe de obra te ha dado acceso a la obra.</li>
+          <li>Tu jefe de obra te ha dado acceso a la reforma.</li>
           <li>Verás cuánto va, lo que tienes que decidir, el chat, los planos y los pagos.</li>
           <li>No hay que registrarse: entras siempre con un enlace a tu email.</li>
         </ul>

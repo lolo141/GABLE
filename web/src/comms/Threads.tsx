@@ -14,7 +14,7 @@ import { KIND_LABEL, PRIORITY_LABEL, ROLE_SHORT, statusLabel, useIssues, useMile
 
 type Filter = 'todos' | IssueKind
 
-/** Lista de hilos: incidencias de obra y decisiones con el propietario (azulejos, colores…). */
+/** Lista de hilos: incidencias de reforma y decisiones con el propietario (azulejos, colores…). */
 export function ThreadList({ projectId, basePath, staff, clientOnly = false }: {
   projectId: string; basePath: string; staff: boolean; clientOnly?: boolean
 }) {

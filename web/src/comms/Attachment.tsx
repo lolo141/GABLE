@@ -33,7 +33,7 @@ export function FileCard({ path, name, mime, bytes }: { path: string; name?: str
   )
 }
 
-/** Tarjeta de un plano o documento de la obra compartido en la conversación (siempre su última versión). */
+/** Tarjeta de un plano o documento de la reforma compartido en la conversación (siempre su última versión). */
 export function DocumentCard({ documentId, doc }: { documentId: string; doc?: ProjectDocument }) {
   const [lb, setLb] = useState<string | null>(null)
   async function open() {
@@ -50,7 +50,7 @@ export function DocumentCard({ documentId, doc }: { documentId: string; doc?: Pr
         className="flex w-full min-w-56 items-center gap-3 rounded-lg border border-sand-200 bg-white p-2.5 text-left transition hover:border-gable-700/40">
         <span className="flex h-10 w-8 shrink-0 items-center justify-center rounded bg-sand-100 text-base">{doc?.category === 'plano' ? '📐' : '📄'}</span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-medium uppercase tracking-wider text-gable-700/70">{doc?.category === 'plano' ? 'Plano de la obra' : 'Documento de la obra'}</span>
+          <span className="block text-[11px] font-medium uppercase tracking-wider text-gable-700/70">{doc?.category === 'plano' ? 'Plano de la reforma' : 'Documento de la reforma'}</span>
           <span className="block truncate text-sm font-semibold">{doc?.title ?? 'Documento'}</span>
           <span className="block text-xs text-gable-700">Última versión · abrir</span>
         </span>

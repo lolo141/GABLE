@@ -95,7 +95,7 @@ export default function ImportBC3() {
           <label className="flex min-h-11 items-start gap-3">
             <input type="checkbox" className="mt-1 h-5 w-5 accent-gable-800" checked={makeCurrent} onChange={(e) => setMakeCurrent(e.target.checked)} />
             <span>Usar como presupuesto vigente
-              <span className="block text-sm text-gable-700">El importe de contrato de la obra pasará de {formatEUR(p.contract_amount)} a {formatEUR(parsed.total)} (sin IVA). Las versiones anteriores se conservan.</span>
+              <span className="block text-sm text-gable-700">El importe de contrato de la reforma pasará de {formatEUR(p.contract_amount)} a {formatEUR(parsed.total)} (sin IVA). Las versiones anteriores se conservan.</span>
             </span>
           </label>
           <div className="flex flex-wrap gap-2">

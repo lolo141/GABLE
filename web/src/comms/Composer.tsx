@@ -5,7 +5,7 @@ const size = (b: number) => (b > 1048576 ? `${(b / 1048576).toFixed(1).replace('
 
 /**
  * Caja de escritura de Gable: el texto arriba y debajo una barra con adjuntar (foto, PDF,
- * plano de la obra) y «Enviar». Enter envía; Mayús+Enter, salto de línea.
+ * plano de la reforma) y «Enviar». Enter envía; Mayús+Enter, salto de línea.
  */
 export function Composer({ onSend, placeholder = 'Escribe un mensaje', extra, busy, documents }: {
   onSend: (text: string, file: File | null, doc: ProjectDocument | null) => Promise<boolean | void>
@@ -42,7 +42,7 @@ export function Composer({ onSend, placeholder = 'Escribe un mensaje', extra, bu
             : <span className="flex h-14 w-11 items-center justify-center rounded-md bg-red-600 text-xs font-bold text-white">{pdf ? 'PDF' : 'DOC'}</span>}
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium">{doc ? doc.title : file!.name}</span>
-            <span className="block text-xs text-gable-700">{doc ? 'Plano o documento de la obra' : size(file!.size)}</span>
+            <span className="block text-xs text-gable-700">{doc ? 'Plano o documento de la reforma' : size(file!.size)}</span>
           </span>
           <button type="button" onClick={() => { pick(null); setDoc(null) }} className="px-2 text-sm text-gable-700 underline">Quitar</button>
         </div>
@@ -60,7 +60,7 @@ export function Composer({ onSend, placeholder = 'Escribe un mensaje', extra, bu
               {documents && documents.length > 0 && (
                 <li><button type="button" className="flex w-full items-center gap-3 px-3 py-2.5 hover:bg-sand-50" onClick={() => setMenu('docs')}>
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sand-100">📐</span>
-                  <span className="text-left">Plano de la obra<span className="block text-xs text-gable-700">Comparte uno ya subido</span></span></button></li>
+                  <span className="text-left">Plano de la reforma<span className="block text-xs text-gable-700">Comparte uno ya subido</span></span></button></li>
               )}
             </ul>
           ) : (

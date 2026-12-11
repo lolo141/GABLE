@@ -8,7 +8,7 @@ import type { useProject } from './useProject'
 
 type Ctx = ReturnType<typeof useProject>
 
-/** Facturas de obra que paga el propietario: el equipo las sube y confirma los pagos. */
+/** Facturas de reforma que paga el propietario: el equipo las sube y confirma los pagos. */
 export default function ProjectInvoices() {
   const { project, canEdit } = useOutletContext<Ctx>()
   const p = project!
@@ -28,7 +28,7 @@ export default function ProjectInvoices() {
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="font-semibold">Facturas que paga el propietario</h2>
-          <p className="text-sm text-gable-700">Material, gremios, compras de obra… Súbelas y le llega el aviso como «pendiente de abonar».</p>
+          <p className="text-sm text-gable-700">Material, gremios, compras de reforma… Súbelas y le llega el aviso como «pendiente de abonar».</p>
         </div>
         <Button onClick={() => setUploading(true)}>🧾 Subir factura</Button>
       </div>

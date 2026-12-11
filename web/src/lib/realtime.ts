@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { supabase } from './supabase'
 
-/** Llama a `onChange` cuando cambia `table` para la obra dada (chat y comentarios en directo). */
+/** Llama a `onChange` cuando cambia `table` para la reforma dada (chat y comentarios en directo). */
 export function useProjectChanges(table: string, projectId: string | undefined, onChange: () => void) {
   const cb = useRef(onChange)
   useEffect(() => { cb.current = onChange })

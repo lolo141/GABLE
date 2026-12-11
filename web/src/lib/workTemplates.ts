@@ -1,4 +1,4 @@
-// Plantillas de trabajos para montar el plan de obra al crear una reforma u obra nueva.
+// Plantillas de trabajos para montar el plan de reforma al crear una reforma u obra nueva.
 // Cada trabajo se convierte en una fase con sus hitos; las semanas son una estimación editable.
 import type { ProjectType } from './types'
 
@@ -10,7 +10,7 @@ export interface WorkPackage {
   weeks: number
   tasks: string[]
   overlap?: number      // semanas que puede solaparse con la fase anterior
-  types: ProjectType[]  // tipos de obra donde aparece
+  types: ProjectType[]  // tipos de reforma donde aparece
   preselect?: ProjectType[]
 }
 
@@ -59,7 +59,7 @@ const addDays = (iso: string, n: number) => { const [y, m, d] = iso.split('-').m
 
 export interface PlannedPhase { pkg: WorkPackage; weeks: number; start: string; end: string; tasks: string[] }
 
-/** Encadena los trabajos elegidos en el orden lógico de obra, con solapes razonables. */
+/** Encadena los trabajos elegidos en el orden lógico de reforma, con solapes razonables. */
 export function planPhases(selected: { key: string; weeks: number; tasks: string[] }[], startISO: string, packages: WorkPackage[] = WORK_PACKAGES): PlannedPhase[] {
   const order = packages.map((p) => p.key)
   const chosen = [...selected].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))

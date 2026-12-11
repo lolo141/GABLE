@@ -8,9 +8,9 @@ import type { ProjectType } from './types'
 
 export type BlockKey = 'progreso' | 'decisiones' | 'pagos' | 'semana'
 export const BLOCKS: { key: BlockKey; title: string; icon: string; help: string }[] = [
-  { key: 'progreso', title: 'Progreso de la obra', icon: '📈', help: '% de avance, fases y fecha de fin' },
+  { key: 'progreso', title: 'Progreso de la reforma', icon: '📈', help: '% de avance, fases y fecha de fin' },
   { key: 'decisiones', title: 'Temas pendientes', icon: '💬', help: 'Temas por estancia con su chat' },
-  { key: 'pagos', title: 'Facturas y pagos', icon: '💶', help: 'Plazos, facturas de obra y presupuesto' },
+  { key: 'pagos', title: 'Facturas y pagos', icon: '💶', help: 'Plazos, facturas de reforma y presupuesto' },
   { key: 'semana', title: 'Esta semana', icon: '📝', help: 'El resumen semanal del jefe de obra' },
 ]
 
@@ -76,7 +76,7 @@ export function orgTemplates(s?: OrgSettings | null): WorkPackage[] {
 }
 
 const cache = new Map<string, Branding | null>()
-/** Marca de la obra (también para el propietario, que no es de la empresa). */
+/** Marca de la reforma (también para el propietario, que no es de la empresa). */
 export function useProjectBranding(projectId: string | undefined, apply = false) {
   const [b, setB] = useState<Branding | null>(() => (projectId ? cache.get(projectId) ?? null : null))
   useEffect(() => {

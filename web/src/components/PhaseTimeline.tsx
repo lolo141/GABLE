@@ -43,7 +43,7 @@ export function PhaseTimeline({ milestones, projectId, editable, onChange, varia
     <div>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h3 className={client ? 'font-display text-xl font-semibold' : 'font-semibold'}>{client ? 'Plan de la obra' : 'Plan de obra por fases'}</h3>
+          <h3 className={client ? 'font-display text-xl font-semibold' : 'font-semibold'}>{client ? 'Plan de la reforma' : 'Plan de reforma por fases'}</h3>
           {ms.length > 0 && (
             <p className="tabular text-sm text-gable-700">
               {formatDate(ms.length ? new Date(start).toISOString().slice(0, 10) : null)} → {formatDate(new Date(end - DAY).toISOString().slice(0, 10))}
@@ -96,7 +96,7 @@ export function PhaseTimeline({ milestones, projectId, editable, onChange, varia
           </div>
         </div>
       )}
-      {ms.length === 0 && <p className="mt-3 text-sm text-gable-700">Añade las fases de la obra con sus fechas para ver el plan y el avance.</p>}
+      {ms.length === 0 && <p className="mt-3 text-sm text-gable-700">Añade las fases de la reforma con sus fechas para ver el plan y el avance.</p>}
       {editing && <PhaseEditor projectId={projectId} milestone={editing === 'new' ? null : editing} nextSort={ms.length} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); onChange?.() }} />}
     </div>
   )
