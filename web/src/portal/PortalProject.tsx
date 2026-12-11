@@ -78,14 +78,15 @@ export function ProjectDashboard({ projectId: id, staff = false, hideHeader = fa
 
       {(() => {
         // Arriba, a todo lo ancho, el progreso; debajo el resto en dos columnas que llenan la pantalla.
-        const blocks = ownerBlocks(brand).filter((b) => b.visible)
+        // En «Proyecto» solo van el progreso y los temas pendientes; pagos y facturas tienen su propia sección.
+        const blocks = ownerBlocks(brand).filter((b) => b.visible && (b.key === 'progreso' || b.key === 'decisiones'))
         const prog = blocks.find((b) => b.key === 'progreso')
         const rest = blocks.filter((b) => b.key !== 'progreso')
         return (
           <div ref={gridRef} style={gridH ? { height: gridH } : undefined} className={`mt-5 grid grid-cols-1 gap-4 ${prog && rest.length ? 'lg:grid-rows-[auto_minmax(0,1fr)]' : 'lg:auto-rows-[minmax(0,1fr)]'} ${rest.length > 1 ? 'lg:grid-cols-2' : ''}`}>
-            {prog && <div className={`min-h-0 ${rest.length > 1 ? 'lg:col-span-2' : ''}`}><ProgressWidget staff={staff} title={prog.title} project={project} milestones={milestones ?? []} progress={progress} tasks={tasks} /></div>}
+            {prog && <div id="progreso" className={`min-h-0 scroll-mt-4 ${rest.length > 1 ? 'lg:col-span-2' : ''}`}><ProgressWidget staff={staff} title={prog.title} project={project} milestones={milestones ?? []} progress={progress} tasks={tasks} /></div>}
             {rest.length > 0 && (
-              <div className={`grid min-h-0 grid-cols-1 gap-4 lg:auto-rows-[minmax(0,1fr)] ${rest.length > 1 ? 'lg:col-span-2 lg:grid-cols-2' : ''}`}>
+              <div id="temas" className={`grid min-h-0 scroll-mt-4 grid-cols-1 gap-4 lg:auto-rows-[minmax(0,1fr)] ${rest.length > 1 ? 'lg:col-span-2 lg:grid-cols-2' : ''}`}>
                 {rest.map((b) => {
                   if (b.key === 'decisiones') return <DecisionsWidget key={b.key} staff={staff} title={b.title} projectId={project.id} projectName={project.name} topics={issues ?? []} people={people} onChanged={() => void reload()} />
                   if (b.key === 'pagos') return <PaymentsWidget key={b.key} staff={staff} title={b.title} projectId={project.id} />

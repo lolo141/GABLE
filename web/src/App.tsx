@@ -12,7 +12,7 @@ import Register from './pages/Register'
 import PortalHome from './portal/PortalHome'
 import PortalLayout from './portal/PortalLayout'
 import PortalProject from './portal/PortalProject'
-import { PortalChat, PortalDocs, PortalTopics } from './portal/PortalComms'
+import { PortalChat, PortalDocs, PortalPayments, PortalTopics } from './portal/PortalComms'
 import Dashboard from './pro/Dashboard'
 import NewProject from './pro/NewProject'
 import Organization from './pro/Organization'
@@ -63,7 +63,7 @@ export default function App() {
               <Route path="hilos/:issueId" element={<ProjectThreads />} />
               <Route path="planos" element={<ProjectDocs />} />
               <Route path="pagos" element={<ProjectPayments />} />
-              <Route path="facturas" element={<ProjectInvoices />} />
+              <Route path="facturas" element={<div className="space-y-10"><ProjectInvoices /><ProjectPayments /></div>} />
               <Route path="presupuesto" element={<BudgetPage />} />
               <Route path="presupuesto/importar" element={<ImportBC3 />} />
               <Route path="plan" element={<PlanWizard />} />
@@ -81,6 +81,7 @@ export default function App() {
             <Route path=":id/temas" element={<PortalTopics />} />
             <Route path=":id/temas/:issueId" element={<PortalTopics />} />
             <Route path=":id/planos" element={<PortalDocs />} />
+            <Route path=":id/pagos" element={<PortalPayments />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

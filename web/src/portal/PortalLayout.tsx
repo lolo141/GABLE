@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, NavLink, Outlet, useMatch } from 'react-router-dom'
+import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { Avatar, Logo } from '../components/ui'
 import { useProjectPeople } from '../lib/profiles'
@@ -11,6 +11,7 @@ const icons = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
   chat: 'M4 4h16v12H7l-3 3z',
   docs: 'M6 2h9l5 5v15H6zM14 3v5h5',
+  pay: 'M3 6h18v12H3zM3 10h18M7 15h4',
 }
 
 export function usePortalPreview(projectId: string | undefined) {
@@ -33,8 +34,17 @@ export default function PortalLayout() {
   const items = id ? [
     { to: `/portal/${id}`, label: 'Proyecto', icon: icons.home, end: true },
     { to: `/portal/${id}/chat`, label: jefe ? `Chat con ${jefe.name.split(' ')[0]}` : 'Chat con el jefe de obra', icon: icons.chat, end: false },
+    { to: `/portal/${id}/pagos`, label: 'Facturas y pagos', icon: icons.pay, end: false },
     { to: `/portal/${id}/planos`, label: 'Planos', icon: icons.docs, end: false },
   ] : []
+  // Dentro de «Proyecto»: atajos a sus dos bloques.
+  const sub = [{ hash: 'progreso', label: 'Progreso de obra' }, { hash: 'temas', label: 'Temas pendientes' }]
+  const navigate = useNavigate()
+  const goTo = (hash: string) => {
+    if (!id) return
+    navigate(`/portal/${id}`)
+    setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80)
+  }
   // Aspecto de panel SaaS: tipografía sin serifa en todo el portal (también en ventanas emergentes).
   useEffect(() => {
     const r = document.documentElement.style
@@ -51,11 +61,20 @@ export default function PortalLayout() {
         </Link>
         <p className="px-5 pb-1 pt-5 text-[11px] font-medium uppercase tracking-wider text-gable-700/60">Tu obra</p>
         <nav className="flex-1 space-y-0.5 px-3" aria-label="Secciones de la obra">
-          {items.map((i) => (
-            <NavLink key={i.to} to={i.to} end={i.end}
-              className={({ isActive }) => `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? 'bg-sand-100 text-gable-900' : 'text-gable-700 hover:bg-sand-50 hover:text-gable-900'}`}>
-              <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden><path d={i.icon} /></svg>{i.label}
-            </NavLink>
+          {items.map((i, k) => (
+            <div key={i.to}>
+              <NavLink to={i.to} end={i.end}
+                className={({ isActive }) => `flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? 'bg-sand-100 text-gable-900' : 'text-gable-700 hover:bg-sand-50 hover:text-gable-900'}`}>
+                <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="currentColor" aria-hidden><path d={i.icon} /></svg>{i.label}
+              </NavLink>
+              {k === 0 && (
+                <ul className="mb-1 ml-[1.15rem] mt-0.5 border-l border-sand-200 pl-3">
+                  {sub.map((x) => (
+                    <li key={x.hash}><button onClick={() => goTo(x.hash)} className="w-full rounded-md px-2 py-1.5 text-left text-[13px] text-gable-700 hover:bg-sand-50 hover:text-gable-900">{x.label}</button></li>
+                  ))}
+                </ul>
+              )}
+            </div>
           ))}
         </nav>
         <div className="flex items-center gap-2.5 border-t border-sand-100 px-4 py-3">

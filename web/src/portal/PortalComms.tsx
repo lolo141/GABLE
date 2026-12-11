@@ -2,6 +2,7 @@ import { useParams } from 'react-router-dom'
 import { ChatPanel } from '../comms/ChatPanel'
 import { DocumentsPanel } from '../comms/Documents'
 import { ThreadList, ThreadView } from '../comms/Threads'
+import { PaymentsWidget } from './OwnerWidgets'
 
 export function PortalChat() {
   const { id } = useParams()
@@ -33,4 +34,10 @@ export function PortalDocs() {
       <div className="mt-6"><DocumentsPanel projectId={id!} canEdit={false} clientOnly /></div>
     </div>
   )
+}
+
+/** Facturas y pagos del propietario, en su propia sección. */
+export function PortalPayments() {
+  const { id } = useParams()
+  return <div className="mx-auto max-w-3xl"><PaymentsWidget projectId={id!} title="Facturas y pagos" /></div>
 }
