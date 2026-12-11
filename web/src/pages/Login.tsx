@@ -6,6 +6,8 @@ import { authRedirect } from '../lib/redirects'
 import { supabase } from '../lib/supabase'
 import { AuthShell } from './AuthShell'
 
+const DEMO = import.meta.env.VITE_DEMO === '1'
+
 export default function Login() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -35,9 +37,15 @@ export default function Login() {
   return (
     <AuthShell title={t('auth.loginTitle')} subtitle={t('auth.loginSubtitle')}
       footer={<div className="space-y-2">
-        <p>{t('auth.noAccount')} <Link className="font-medium text-gable-800 underline" to="/registro">{t('auth.register')}</Link></p>
+        <p>{t('auth.noAccount')} <Link className="font-medium text-gable-900 underline" to="/registro">{t('auth.register')}</Link></p>
         <p><Link className="text-gable-700 underline" to="/acceso">{t('auth.clientAccessLink')}</Link></p>
       </div>}>
+      {DEMO && !sent && (
+        <div className="mb-5 rounded-lg bg-sand-50 p-3 text-xs text-gable-700 ring-1 ring-sand-200">
+          <p><span className="font-semibold text-gable-900">Demo:</span> entra como Jorge, jefe de obra.</p>
+          <button type="button" className="mt-1 font-medium text-gable-900 underline" onClick={() => { setMode('password'); setEmail('jorge.martin@demo.gable.app'); setPassword('GableDemo2026!') }}>Rellenar sus datos</button>
+        </div>
+      )}
       {sent ? <Alert tone="success">{t('auth.linkSent', { email })}</Alert> : (
         <form onSubmit={submit} className="space-y-4">
           <Field label={t('common.email')}><Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>

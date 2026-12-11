@@ -8,6 +8,7 @@ import AuthCallback from './pages/AuthCallback'
 import JoinProject from './pages/JoinProject'
 import ClientAccess from './pages/ClientAccess'
 import Login from './pages/Login'
+import Welcome from './pages/Welcome'
 import Register from './pages/Register'
 import PortalHome from './portal/PortalHome'
 import PortalLayout from './portal/PortalLayout'
@@ -41,10 +42,11 @@ export default function App() {
   }
   return (
     <AuthProvider>
-      <Router {...(DEMO ? { initialEntries: ['/portal/c0000000-0000-4000-8000-000000000001'] } : {})}>
+      <Router {...(DEMO ? { initialEntries: ['/bienvenida'] } : {})}>
         <Routes>
           <Route path="/" element={<HomeRedirect />} />
           {DemoStart && <Route path="/demo" element={<Suspense fallback={null}><DemoStart /></Suspense>} />}
+          <Route path="/bienvenida" element={<Welcome />} />
           <Route path="/login" element={<Login />} />
           <Route path="/registro" element={<Register />} />
           <Route path="/acceso" element={<ClientAccess />} />

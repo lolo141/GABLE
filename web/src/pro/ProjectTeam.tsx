@@ -50,6 +50,13 @@ export default function ProjectTeam() {
     await load()
   }
 
+  /** La jefa o el jefe de obra decide el papel de cada persona en la obra. */
+  async function changeRole(userId: string, role: ProjectRole) {
+    const { error } = await supabase.from('project_members').update({ role, org_id: role === 'cliente' ? null : p.org_id }).eq('project_id', p.id).eq('user_id', userId)
+    setMsg(error ? { tone: 'error', text: 'No se ha podido cambiar el rol.' } : { tone: 'success', text: `Rol cambiado a ${t(`enums.project_role.${role}`)}.` })
+    await load()
+  }
+
   async function remove(userId: string) {
     await supabase.from('project_members').delete().eq('project_id', p.id).eq('user_id', userId)
     await load()
@@ -67,6 +74,7 @@ export default function ProjectTeam() {
       <div className="space-y-6 lg:col-span-3">
         <Card>
           <h2 className="font-semibold">{t('pro.team.title')}</h2>
+          {isDirector && <p className="mt-1 text-sm text-gable-700">Tú invitas a cada persona y decides su rol en la obra.</p>}
           <ul className="mt-4 divide-y divide-sand-200">
             {ordered.map((m) => (
               <li key={m.user_id} className="flex items-center gap-3 py-3">
@@ -75,7 +83,12 @@ export default function ProjectTeam() {
                   <p className="truncate font-medium">{m.profiles?.full_name || m.profiles?.email}</p>
                   <p className="truncate text-sm text-gable-700">{[m.profiles?.email, m.profiles?.phone_e164].filter(Boolean).join(' · ')}</p>
                 </div>
-                <Badge tone={m.role === 'cliente' ? 'clay' : 'neutral'}>{t(`enums.project_role.${m.role}`)}</Badge>
+                {isDirector && m.user_id !== session?.user.id ? (
+                  <select aria-label={`Rol de ${m.profiles?.full_name || m.profiles?.email}`} value={m.role} onChange={(e) => void changeRole(m.user_id, e.target.value as ProjectRole)}
+                    className="rounded-lg border border-sand-200 bg-white px-2 py-1.5 text-sm">
+                    {ROLES.map((r) => <option key={r} value={r}>{t(`enums.project_role.${r}`)}</option>)}
+                  </select>
+                ) : <Badge tone={m.role === 'cliente' ? 'clay' : 'neutral'}>{t(`enums.project_role.${m.role}`)}</Badge>}
                 {m.org_id && m.org_id !== p.org_id && <Badge tone="gray">{t('pro.team.externalOrg')}</Badge>}
                 {isDirector && m.user_id !== session?.user.id && (
                   <Button variant="danger" onClick={() => void remove(m.user_id)}>{t('pro.team.remove')}</Button>

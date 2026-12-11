@@ -10,7 +10,7 @@ import type { Project, ProjectStatus } from '../lib/types'
 
 export default function Dashboard() {
   const { t } = useTranslation()
-  const { projectRoles } = useAuth()
+  const { projectRoles, profile } = useAuth()
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [filter, setFilter] = useState<ProjectStatus | 'all'>('all')
 
@@ -23,6 +23,8 @@ export default function Dashboard() {
   const roleOf = (id: string) => projectRoles.find((r) => r.project_id === id)?.role
   const statuses = Array.from(new Set(projects.map((p) => p.status)))
   const visible = filter === 'all' ? projects : projects.filter((p) => p.status === filter)
+
+  if (projects.length === 0) return <FirstSteps name={profile?.full_name?.split(' ')[0]} />
 
   return (
     <div>
@@ -89,6 +91,34 @@ export default function Dashboard() {
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+/** Primera vez del jefe de obra: todavía no tiene obras. */
+function FirstSteps({ name }: { name?: string }) {
+  const steps = [
+    { title: 'Crea tu primera obra', text: 'Sube el contrato firmado y Gable monta las fases, los plazos y los pagos. Tú quedas como jefe de obra.', action: <Link to="/app/obras/nueva"><Button>Crear obra</Button></Link> },
+    { title: 'Invita y asigna roles', text: 'Desde la obra, en Equipo: un enlace para el propietario y, para el equipo, el papel de cada uno (dirección facultativa, colaborador).' },
+    { title: 'Lleva la obra al día', text: 'Confirma hitos para que avance el progreso, cierra temas pendientes y sube facturas. El propietario lo ve al momento.' },
+  ]
+  return (
+    <div className="mx-auto max-w-2xl py-4">
+      <p className="text-sm font-medium text-emerald-700">Bienvenido a Gable{name ? `, ${name}` : ''}</p>
+      <h1 className="mt-1 text-3xl font-semibold tracking-tight">Empecemos por tu primera obra</h1>
+      <p className="mt-2 text-gable-700">Tú gestionas la obra: la creas, invitas a quien tenga que estar y decides qué rol tiene cada persona.</p>
+      <ol className="mt-8 space-y-3">
+        {steps.map((s, i) => (
+          <li key={s.title} className="flex gap-4 rounded-xl border border-sand-200 bg-white p-5">
+            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${i === 0 ? 'bg-gable-800 text-white' : 'bg-sand-100 text-gable-800'}`}>{i + 1}</span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{s.title}</p>
+              <p className="mt-1 text-sm text-gable-700">{s.text}</p>
+              {s.action && <div className="mt-4">{s.action}</div>}
+            </div>
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }

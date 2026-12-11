@@ -7,25 +7,25 @@
     "notSet": "Sin definir"
   },
   "auth": {
-    "loginTitle": "Entra en Gable",
-    "loginSubtitle": "Para estudios de arquitectura y constructoras",
+    "loginTitle": "Iniciar sesión",
+    "loginSubtitle": "Para jefes de obra y su equipo",
     "login": "Entrar",
     "magicLinkInstead": "Prefiero recibir un enlace por email",
     "passwordInstead": "Prefiero usar contraseña",
     "sendLink": "Enviarme el enlace",
     "linkSent": "Te hemos enviado un enlace a {{email}}. Ábrelo desde este dispositivo para entrar.",
-    "noAccount": "¿Todavía no usas Gable?",
+    "noAccount": "¿Aún no tienes cuenta?",
     "register": "Crear cuenta",
     "haveAccount": "¿Ya tienes cuenta?",
-    "registerTitle": "Crea la cuenta de tu estudio o constructora",
+    "registerTitle": "Crea tu cuenta de jefe de obra",
     "fullName": "Tu nombre y apellidos",
-    "orgName": "Nombre del estudio o constructora",
+    "orgName": "Empresa o constructora",
     "orgTaxId": "CIF",
     "checkEmail": "Revisa tu email para confirmar la cuenta y después entra.",
     "invalidCredentials": "Email o contraseña incorrectos.",
-    "clientAccessTitle": "Accede a tu obra",
-    "clientAccessSubtitle": "Te enviamos un enlace de acceso. Sin contraseñas.",
-    "clientAccessLink": "¿Eres cliente? Accede a tu obra"
+    "clientAccessTitle": "¿Te han invitado a una obra?",
+    "clientAccessSubtitle": "Escribe tu email y te mandamos un enlace para entrar. Sin registro ni contraseña.",
+    "clientAccessLink": "¿Te han invitado a una obra? Entra con tu email"
   },
   "pro": {
     "nav": { "projects": "Obras", "newProject": "Nueva obra", "organization": "Organización", "profile": "Mi perfil" },

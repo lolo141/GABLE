@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Alert, Button, Field, Input, Logo } from '../components/ui'
+import { Link } from 'react-router-dom'
+import { Alert, Button, Field, Input } from '../components/ui'
 import { authRedirect } from '../lib/redirects'
 import { supabase } from '../lib/supabase'
+import { AuthShell } from './AuthShell'
 
-// Acceso del cliente: solo magic link. No se crean cuentas desde aquí (solo por invitación),
+// Acceso del propietario e invitados: solo magic link. No se crean cuentas desde aquí (solo por invitación),
 // y la respuesta es la misma exista o no el email, para no revelar quién es cliente.
 export default function ClientAccess() {
   const { t } = useTranslation()
@@ -21,20 +23,25 @@ export default function ClientAccess() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-sand-50">
-      <header className="px-6 py-5"><Logo /></header>
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 pb-20">
-        <h1 className="font-display text-4xl font-semibold leading-tight">{t('auth.clientAccessTitle')}</h1>
-        <p className="mt-3 text-lg text-gable-700">{t('auth.clientAccessSubtitle')}</p>
-        <div className="mt-8">
-          {sent ? <Alert tone="success">{t('auth.linkSent', { email })}</Alert> : (
-            <form onSubmit={submit} className="space-y-4">
-              <Field label={t('common.email')}><Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-              <Button type="submit" size="lg" className="w-full" disabled={busy}>{t('auth.sendLink')}</Button>
-            </form>
-          )}
-        </div>
-      </main>
-    </div>
+    <AuthShell title={t('auth.clientAccessTitle')} subtitle={t('auth.clientAccessSubtitle')}
+      aside={<>
+        <p className="text-3xl font-semibold leading-tight">Tu reforma, sin perderte nada.</p>
+        <ul className="mt-8 space-y-4 text-sm text-white/80">
+          <li>Tu jefe de obra te ha dado acceso a la obra.</li>
+          <li>Verás cuánto va, lo que tienes que decidir, el chat, los planos y los pagos.</li>
+          <li>No hay que registrarse: entras siempre con un enlace a tu email.</li>
+        </ul>
+      </>}
+      footer={<p>¿Eres jefe de obra? <Link className="font-medium text-gable-900 underline" to="/login">Inicia sesión</Link></p>}>
+      {sent ? (
+        <Alert tone="success">{t('auth.linkSent', { email })}</Alert>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          <Field label={t('common.email')}><Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="el email con el que te invitaron" /></Field>
+          <Button type="submit" size="lg" className="w-full" disabled={busy}>{t('auth.sendLink')}</Button>
+          <p className="text-center text-xs text-gable-700">Si no te llega, pide a tu jefe de obra que te reenvíe la invitación.</p>
+        </form>
+      )}
+    </AuthShell>
   )
 }

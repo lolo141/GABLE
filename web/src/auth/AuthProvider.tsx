@@ -18,6 +18,10 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null)
 
+/** Al cerrar sesión se vuelve a la bienvenida, no a la pantalla de acceso. */
+let signedOutByUser = false
+export function signedOutByUserNow() { return signedOutByUser }
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -58,6 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => { setSession(data.session); void load(data.session) })
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (s) signedOutByUser = false
       setSession(s)
       // Usuario nuevo en este navegador: bloquear rutas hasta aceptar invitaciones y cargar roles.
       if (s && s.user.id !== bootstrapped.current) setLoading(true)
@@ -73,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session, profile, orgs, projectRoles, loading,
     isProfessional: orgs.length > 0 || projectRoles.some((r) => STAFF_ROLES.includes(r.role)),
     refresh: () => load(session),
-    signOut: async () => { await supabase.auth.signOut(); bootstrapped.current = null },
+    signOut: async () => { signedOutByUser = true; await supabase.auth.signOut(); bootstrapped.current = null },
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

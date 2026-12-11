@@ -436,8 +436,8 @@ export function openDemoLink(email: DemoEmail) {
   return email.next
 }
 export function signInAs(userId: string) { setSession(makeSession(userId), 'SIGNED_IN') }
-// Sin pantalla de acceso: la demo arranca ya dentro, como Lucía (propietaria).
-session = makeSession(LUCIA)
+// La demo arranca en la bienvenida, sin sesión: se entra como Jorge (login) o con el panel Demo.
+session = null
 
 const auth = {
   async getSession() { return { data: { session }, error: null } },

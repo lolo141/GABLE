@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { Spinner } from '../components/ui'
-import { useAuth } from './AuthProvider'
+import { signedOutByUserNow, useAuth } from './AuthProvider'
 
 export function RequireSession({ children, loginPath = '/login' }: { children: ReactNode; loginPath?: string }) {
   const { session, loading } = useAuth()
   const location = useLocation()
   if (loading) return <Spinner />
-  if (!session) return <Navigate to={loginPath} replace state={{ from: location.pathname }} />
+  if (!session) return signedOutByUserNow() ? <Navigate to="/bienvenida" replace /> : <Navigate to={loginPath} replace state={{ from: location.pathname }} />
   return <>{children}</>
 }
 
@@ -22,6 +22,6 @@ export function RequireProfessional({ children }: { children: ReactNode }) {
 export function HomeRedirect() {
   const { session, loading, isProfessional } = useAuth()
   if (loading) return <Spinner />
-  if (!session) return <Navigate to="/login" replace />
+  if (!session) return <Navigate to="/bienvenida" replace />
   return <Navigate to={isProfessional ? '/app' : '/portal'} replace />
 }

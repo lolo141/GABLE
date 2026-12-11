@@ -35,8 +35,8 @@ export default function Register() {
   }
 
   return (
-    <AuthShell title={t('auth.registerTitle')}
-      footer={<p>{t('auth.haveAccount')} <Link className="font-medium text-gable-800 underline" to="/login">{t('auth.login')}</Link></p>}>
+    <AuthShell title={t('auth.registerTitle')} subtitle="Luego creas tu primera obra e invitas al propietario y al equipo."
+      footer={<p>{t('auth.haveAccount')} <Link className="font-medium text-gable-900 underline" to="/login">{t('auth.login')}</Link></p>}>
       {checkEmail ? <Alert tone="success">{t('auth.checkEmail')}</Alert> : (
         <form onSubmit={submit} className="space-y-4">
           <Field label={t('auth.fullName')}><Input required autoComplete="name" value={form.fullName} onChange={set('fullName')} /></Field>
@@ -46,6 +46,7 @@ export default function Register() {
           <Field label={t('common.password')}><Input type="password" required minLength={8} autoComplete="new-password" value={form.password} onChange={set('password')} /></Field>
           {error && <Alert tone="error">{error}</Alert>}
           <Button type="submit" size="lg" className="w-full" disabled={busy}>{t('auth.register')}</Button>
+          <p className="text-center text-xs text-gable-700">¿Te han invitado a una obra? No necesitas cuenta: <Link className="underline" to="/acceso">entra con tu email</Link>.</p>
         </form>
       )}
     </AuthShell>
