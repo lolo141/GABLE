@@ -78,13 +78,7 @@ export function TopicBubble({ issue, people, info, me, active, showInternal, own
   )
 }
 
-const QUICK: Record<'decision' | 'incidencia', string[]> = {
-  decision: ['✅ Doy mi OK, adelante con esta opción.', '🤔 Prefiero otra opción. ¿Me enseñáis alternativas?', '📞 ¿Me llamáis para comentarlo?'],
-  incidencia: ['👍 Entendido, gracias por avisar.', '¿Afecta al plazo o al presupuesto?', '📞 ¿Me llamáis para comentarlo?'],
-}
-const QUICK_STAFF = ['👍 Recibido, lo revisamos hoy.', '📷 Te mando fotos en un rato.', 'Lo vemos el próximo día en obra.']
-
-/** Conversación de un tema en burbujas: el planteamiento, las respuestas, y respuestas rápidas. Todo dentro de Gable. */
+/** Conversación de un tema en burbujas: el planteamiento, las respuestas. Todo dentro de Gable. */
 export function TopicConversation({ projectId, issue, people, maxHeight = 'max-h-[60dvh]', onChanged }: {
   projectId: string; issue: Issue; people: Record<string, Person>; projectName?: string; maxHeight?: string; onChanged?: () => void
 }) {
@@ -116,8 +110,6 @@ export function TopicConversation({ projectId, issue, people, maxHeight = 'max-h
   const iAmClient = me ? people[me]?.role === 'cliente' : false
   const done = issue.status === 'resuelta' || issue.status === 'cerrada'
   const creator = issue.created_by ? people[issue.created_by] : null
-  const quick = iAmClient ? QUICK[issue.kind] : QUICK_STAFF
-  const usedQuick = new Set(comments.filter((c) => c.author_id === me).map((c) => c.body))
 
   const bubble = (key: string, authorId: string | null, at: string, body: string | null, photo: string | null, opening = false, c?: IssueComment) => {
     const mine = authorId === me
@@ -156,14 +148,6 @@ export function TopicConversation({ projectId, issue, people, maxHeight = 'max-h
           <div className="flex justify-center py-1"><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">✓ {issue.kind === 'decision' ? 'Decisión acordada' : 'Resuelto'}</span></div>
         )}
       </div>
-      {!done && (
-        <div className="flex gap-2 overflow-x-auto bg-sand-50 px-2 pt-2">
-          {quick.filter((q) => !usedQuick.has(q)).map((q) => (
-            <button key={q} onClick={() => void send(q, null)}
-              className="shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-sm text-gable-800 shadow-sm ring-1 ring-sand-200 hover:bg-gable-50">{q}</button>
-          ))}
-        </div>
-      )}
       {error && <p className="bg-red-50 px-4 py-2 text-sm text-red-800">{error}</p>}
       <Composer onSend={send} documents={docs ?? []} placeholder={iAmClient ? `Escribe a ${creator?.name.split(' ')[0] ?? 'tu equipo'}…` : 'Escribe una respuesta…'} />
       <Lightbox url={lightbox} onClose={() => setLightbox(null)} />
