@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useMatch, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { Avatar, Logo } from '../components/ui'
-import { useProjectPeople } from '../lib/profiles'
 import { useProjectBranding } from '../lib/branding'
 import { ChatBubble } from './ChatBubble'
 
@@ -27,13 +26,10 @@ export default function PortalLayout() {
   const { signOut, profile } = useAuth()
   // Un profesional que abre el portal lo ve "como cliente": solo lo compartido.
   const preview = usePortalPreview(id)
-  const people = useProjectPeople(id)
   const brand = useProjectBranding(id, true)
-  const jefe = Object.values(people).find((p) => p.role === 'jefe_obra') ?? Object.values(people).find((p) => p.role === 'director')
-  // Arriba, en este orden: el proyecto, el chat con el jefe de obra y los planos.
+  // Arriba solo tres pestañas; el chat vive en el bocadillo de abajo a la derecha.
   const items = id ? [
     { to: `/portal/${id}`, label: 'Proyecto', icon: icons.home, end: true },
-    { to: `/portal/${id}/chat`, label: jefe ? `Chat con ${jefe.name.split(' ')[0]}` : 'Chat con el jefe de obra', icon: icons.chat, end: false },
     { to: `/portal/${id}/pagos`, label: 'Facturas y pagos', icon: icons.pay, end: false },
     { to: `/portal/${id}/planos`, label: 'Planos', icon: icons.docs, end: false },
   ] : []

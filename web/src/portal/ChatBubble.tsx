@@ -5,7 +5,7 @@ import { useProjectChanges } from '../lib/realtime'
 import { supabase } from '../lib/supabase'
 
 /** Burbuja flotante de chat: siempre a mano en el portal, con el número de mensajes sin leer. */
-export function ChatBubble({ projectId }: { projectId: string }) {
+export function ChatBubble({ projectId, staff = false, threadPath }: { projectId: string; staff?: boolean; threadPath?: (issueId: string) => string }) {
   const me = useAuth().session?.user.id
   const key = `gable:chat-seen:${projectId}:${me}`
   const [open, setOpen] = useState(false)
@@ -25,7 +25,7 @@ export function ChatBubble({ projectId }: { projectId: string }) {
     <>
       {open && (
         <div className="animate-pop fixed inset-x-2 bottom-36 top-16 z-40 sm:inset-x-auto sm:bottom-24 sm:right-6 sm:top-auto sm:h-[min(640px,75dvh)] sm:w-[400px]" style={{ transformOrigin: 'bottom right' }}>
-          <ChatPanel projectId={projectId} staff={false} threadPath={(i) => `/portal/${projectId}/temas/${i}`} className="h-full shadow-2xl" />
+          <ChatPanel projectId={projectId} staff={staff} threadPath={threadPath ?? ((i) => `/portal/${projectId}/temas/${i}`)} className="h-full shadow-2xl" />
         </div>
       )}
       <button onClick={toggle} aria-label={open ? 'Cerrar chat' : `Abrir chat${unread ? `, ${unread} sin leer` : ''}`}
