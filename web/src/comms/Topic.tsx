@@ -115,16 +115,22 @@ export function TopicConversation({ projectId, issue, people, maxHeight = 'max-h
     const mine = authorId === me
     const a = authorId ? people[authorId] : null
     return (
-      <div key={key} className={`flex items-end gap-2 ${mine ? 'justify-end bubble-in-r' : 'justify-start bubble-in-l'}`}>
-        {!mine && <Avatar name={a?.name ?? '?'} size={28} />}
-        <div className={`relative max-w-[82%] rounded-2xl px-3 py-2 text-[15px] shadow-sm ${mine ? 'rounded-br-sm bg-[#DCF1E4]' : 'rounded-bl-sm bg-white'} ${opening ? 'ring-1 ring-gable-700/20' : ''}`}>
-          {!mine && a && <p className="text-xs font-semibold text-gable-700">{a.name.split(' ')[0]} <span className="font-normal text-gable-700/60">· {ROLE_SHORT[a.role]}</span></p>}
-          {opening && <p className="mt-0.5 font-semibold">{issue.title}</p>}
-          {photo && <MediaImage path={photo} className="my-1 max-h-60 w-full min-w-44 rounded-xl" onClick={setLightbox} />}
-          {c?.file_path && <FileCard path={c.file_path} name={c.file_name} mime={c.file_mime} bytes={c.file_size} />}
-          {c?.document_id && <DocumentCard documentId={c.document_id} doc={(docs ?? []).find((d) => d.id === c.document_id)} />}
-          {body && <Linkified text={body} className="block" />}
-          <span className="float-right ml-3 mt-0.5 text-[10px] text-gable-700/60">{formatTime(at)}</span>
+      <div key={key} className={`flex gap-3 rounded-lg px-2 py-2 ${opening ? 'mb-1 border border-sand-200 bg-sand-50/60' : ''}`}>
+        <Avatar name={a?.name ?? '?'} size={32} />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-baseline gap-1.5 text-sm">
+            <span className="font-semibold text-gable-900">{mine ? 'Tú' : a?.name ?? 'Alguien'}</span>
+            {a && !mine && <span className="text-xs text-gable-700/70">{ROLE_SHORT[a.role]}</span>}
+            <span className="text-[11px] text-gable-700/50">{formatTime(at)}</span>
+            {opening && <span className="ml-auto text-[11px] font-medium uppercase tracking-wider text-gable-700/60">Planteamiento</span>}
+          </p>
+          {opening && <p className="mt-0.5 font-semibold text-gable-900">{issue.title}</p>}
+          <div className="mt-0.5 space-y-1.5 text-[15px] leading-relaxed text-gable-900">
+            {body && <Linkified text={body} className="block" />}
+            {photo && <MediaImage path={photo} className="max-h-60 w-full max-w-sm rounded-lg object-cover ring-1 ring-sand-200" onClick={setLightbox} />}
+            {c?.file_path && <div className="max-w-sm"><FileCard path={c.file_path} name={c.file_name} mime={c.file_mime} bytes={c.file_size} /></div>}
+            {c?.document_id && <div className="max-w-sm"><DocumentCard documentId={c.document_id} doc={(docs ?? []).find((d) => d.id === c.document_id)} /></div>}
+          </div>
         </div>
       </div>
     )
@@ -135,17 +141,17 @@ export function TopicConversation({ projectId, issue, people, maxHeight = 'max-h
     const d = new Date(at).toDateString()
     if (d === prevDay) return null
     prevDay = d
-    return <div key={`d-${at}`} className="flex justify-center py-1"><span className="rounded-full bg-white/90 px-3 py-0.5 text-[11px] font-medium text-gable-700 shadow-sm">{dayLabel(at)}</span></div>
+    return <div key={`d-${at}`} className="my-2 flex items-center gap-3 px-2" role="separator"><span className="h-px flex-1 bg-sand-200" /><span className="text-[11px] font-medium uppercase tracking-wider text-gable-700/70">{dayLabel(at)}</span><span className="h-px flex-1 bg-sand-200" /></div>
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl ring-1 ring-sand-200">
-      <div ref={scroller} className={`chat-bg space-y-2 overflow-y-auto px-3 py-3 ${maxHeight}`}>
+    <div className="overflow-hidden rounded-xl border border-sand-200 bg-white">
+      <div ref={scroller} className={`overflow-y-auto px-2 py-2 ${maxHeight}`}>
         {dayChip(issue.created_at)}
         {bubble('opening', issue.created_by, issue.created_at, issue.description, issue.photo_path, true)}
         {comments.map((c) => [dayChip(c.created_at), bubble(c.id, c.author_id, c.created_at, c.body, c.photo_path, false, c)])}
         {done && (
-          <div className="flex justify-center py-1"><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">✓ {issue.kind === 'decision' ? 'Decisión acordada' : 'Resuelto'}</span></div>
+          <p className="my-2 flex items-center gap-2 px-3 text-xs font-medium text-emerald-700"><span aria-hidden>✓</span>{issue.kind === 'decision' ? 'Decisión acordada' : 'Resuelto'}</p>
         )}
       </div>
       {error && <p className="bg-red-50 px-4 py-2 text-sm text-red-800">{error}</p>}

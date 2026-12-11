@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { Lightbox, MediaImage } from '../components/MediaImage'
+import { Avatar } from '../components/ui'
 import { formatDate, formatPct } from '../lib/format'
 import { uploadAttachment } from '../lib/media'
 import { useProjectPeople } from '../lib/profiles'
@@ -16,7 +17,7 @@ import { Linkified } from './Linkified'
 const ROLE_COLOR: Record<string, string> = { director: 'text-gable-700', jefe_obra: 'text-clay-600', colaborador: 'text-sky-700', cliente: 'text-violet-700' }
 
 /**
- * Chat de la obra: interno de Gable, sin WhatsApp ni otros canales externos.
+ * Conversación de la obra: interna de Gable. Mensajes en lista (avatar, nombre, hora), sin burbujas.
  */
 export function ChatPanel({ projectId, staff, threadPath, className = '' }: {
   projectId: string; staff: boolean; threadPath: (issueId: string) => string; className?: string
@@ -74,21 +75,19 @@ export function ChatPanel({ projectId, staff, threadPath, className = '' }: {
 
   return (
     <div className={`flex min-h-0 flex-col overflow-hidden rounded-xl bg-white ring-1 ring-sand-200 ${className}`}>
-      <div className="flex items-center gap-3 border-b border-sand-200 bg-gable-800 px-4 py-3 text-white">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15">
-          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><path d="M4 4h16v12H7l-3 3z" /></svg>
-        </span>
-        <div className="min-w-0">
-          <p className="font-semibold leading-tight">Chat de la obra</p>
-          <p className="truncate text-xs text-white/70">{names.join(', ') || '…'}</p>
+      <div className="flex items-center gap-3 border-b border-sand-100 px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold leading-tight text-gable-900">Conversación de la obra</p>
+          <p className="truncate text-xs text-gable-700">{names.join(', ') || '…'}</p>
         </div>
+        <div className="flex -space-x-1.5">{Object.values(people).slice(0, 4).map((p) => <span key={p.id} className="rounded-full ring-2 ring-white"><Avatar name={p.name} size={24} /></span>)}</div>
       </div>
 
       <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80 }}
-        className="chat-bg min-h-0 flex-1 overflow-y-auto px-3 py-3"><div ref={content} className="space-y-1">
+        className="min-h-0 flex-1 overflow-y-auto bg-white px-2 py-3"><div ref={content}>
         {messages === null && <p className="p-6 text-center text-sm text-gable-700">Cargando…</p>}
         {messages?.length === 0 && (
-          <p className="mx-auto mt-8 max-w-xs rounded-lg bg-white/90 p-4 text-center text-sm text-gable-700 shadow-sm">
+          <p className="mx-auto mt-8 max-w-xs p-4 text-center text-sm text-gable-700">
             Aquí habla todo el equipo con el propietario: fotos, enlaces, fases y decisiones. Escribe el primer mensaje.
           </p>
         )}
@@ -100,24 +99,35 @@ export function ChatPanel({ projectId, staff, threadPath, className = '' }: {
           const author = m.author_id ? people[m.author_id] : null
           return (
             <div key={m.id}>
-              {newDay && <div className="my-3 flex justify-center"><span className="rounded-md bg-white/90 px-3 py-1 text-xs font-medium text-gable-700 shadow-sm">{dayLabel(m.created_at)}</span></div>}
+              {newDay && (
+                <div className="my-4 flex items-center gap-3 px-2" role="separator">
+                  <span className="h-px flex-1 bg-sand-200" /><span className="text-[11px] font-medium uppercase tracking-wider text-gable-700/70">{dayLabel(m.created_at)}</span><span className="h-px flex-1 bg-sand-200" />
+                </div>
+              )}
               {m.kind === 'sistema' ? (
-                <div className="my-2 flex justify-center"><span className="rounded-md bg-clay-100 px-3 py-1 text-center text-xs text-clay-600">{m.body}</span></div>
+                <p className="my-1.5 flex items-center gap-2 px-3 text-xs text-gable-700">
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-clay-500" aria-hidden /><span className="min-w-0">{m.body}</span>
+                  <span className="ml-auto shrink-0 text-[11px] text-gable-700/50">{formatTime(m.created_at)}</span>
+                </p>
               ) : (
-                <div className={`flex ${mine ? 'justify-end bubble-in-r' : 'justify-start bubble-in-l'} ${grouped ? 'mt-0.5' : 'mt-2'}`}>
-                  <div className={`relative max-w-[85%] rounded-xl px-2.5 pb-1.5 pt-1.5 text-[15px] shadow-sm ${mine ? 'rounded-tr-sm bg-[#DCF1E4]' : 'rounded-tl-sm bg-white'}`}>
-                    {!mine && !grouped && author && (
-                      <p className={`mb-0.5 text-xs font-semibold ${ROLE_COLOR[author.role] ?? ''}`}>{author.name} <span className="font-normal text-gable-700/60">· {ROLE_SHORT[author.role]}</span></p>
+                <div className={`group flex gap-3 rounded-lg px-2 transition hover:bg-sand-50/70 ${grouped ? 'py-0.5' : 'mt-2 pb-0.5 pt-1.5'}`}>
+                  <div className="w-8 shrink-0">{!grouped && <Avatar name={author?.name ?? '?'} size={32} />}</div>
+                  <div className="min-w-0 flex-1">
+                    {!grouped && (
+                      <p className="flex items-baseline gap-1.5 text-sm">
+                        <span className={`font-semibold ${mine ? 'text-gable-900' : ROLE_COLOR[author?.role ?? ''] ?? 'text-gable-900'}`}>{mine ? 'Tú' : author?.name ?? 'Alguien'}</span>
+                        {author && !mine && <span className="text-xs text-gable-700/70">{ROLE_SHORT[author.role]}</span>}
+                        <span className="text-[11px] text-gable-700/50">{formatTime(m.created_at)}</span>
+                      </p>
                     )}
-                    {m.photo_path && <MediaImage path={m.photo_path} className="mb-1 max-h-72 w-full min-w-48 rounded-lg" onClick={setLightbox} />}
-                    {m.file_path && <FileCard path={m.file_path} name={m.file_name} mime={m.file_mime} bytes={m.file_size} />}
-                    {m.document_id && <DocumentCard documentId={m.document_id} doc={docById.get(m.document_id)} />}
-                    {m.kind === 'hito' && m.milestone_id && <MilestoneCard m={msById.get(m.milestone_id)} />}
-                    {m.kind === 'incidencia' && m.issue_id && <IssueCard issue={issueById.get(m.issue_id)} to={threadPath(m.issue_id)} />}
-                    {m.body && <Linkified text={m.body} className="block px-0.5" />}
-                    <span className="float-right ml-3 mt-1 text-[11px] leading-none text-gable-700/60">
-                      {formatTime(m.created_at)}{mine && <span className="ml-1 text-sky-600">✓✓</span>}
-                    </span>
+                    <div className="space-y-1.5 text-[15px] leading-relaxed text-gable-900">
+                      {m.body && <Linkified text={m.body} className="block" />}
+                      {m.photo_path && <MediaImage path={m.photo_path} className="max-h-72 w-full max-w-sm rounded-lg object-cover ring-1 ring-sand-200" onClick={setLightbox} />}
+                      {m.file_path && <div className="max-w-sm"><FileCard path={m.file_path} name={m.file_name} mime={m.file_mime} bytes={m.file_size} /></div>}
+                      {m.document_id && <div className="max-w-sm"><DocumentCard documentId={m.document_id} doc={docById.get(m.document_id)} /></div>}
+                      {m.kind === 'hito' && m.milestone_id && <MilestoneCard m={msById.get(m.milestone_id)} />}
+                      {m.kind === 'incidencia' && m.issue_id && <IssueCard issue={issueById.get(m.issue_id)} to={threadPath(m.issue_id)} />}
+                    </div>
                   </div>
                 </div>
               )}
@@ -130,7 +140,7 @@ export function ChatPanel({ projectId, staff, threadPath, className = '' }: {
       <Composer onSend={send} documents={docs ?? []}
         extra={staff ? (
           <button type="button" aria-label="Compartir fase o hilo" title="Compartir fase o hilo" onClick={() => setSharing(true)}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-2xl text-gable-700 hover:bg-sand-200">+</button>
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-lg text-gable-700 hover:bg-sand-100">+</button>
         ) : undefined} />
       {sharing && (
         <ShareSheet milestones={(milestones ?? []).filter((m) => m.client_visible)} issues={(issues ?? []).filter((i) => i.client_visible)}
@@ -146,10 +156,10 @@ function MilestoneCard({ m }: { m?: Milestone }) {
   if (!m) return <p className="text-sm italic text-gable-700">Fase no disponible</p>
   const pct = Number(m.progress_pct)
   return (
-    <div className="mb-1 min-w-56 rounded-lg border-l-4 border-gable-700 bg-gable-50 p-2.5">
+    <div className="max-w-sm rounded-lg border border-sand-200 p-3">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-gable-700">Fase de obra</p>
       <p className="font-semibold">{m.name}</p>
-      <div className="mt-1.5 h-2 rounded-full bg-sand-200"><div className="h-2 rounded-full bg-gable-700" style={{ width: `${pct}%` }} /></div>
+      <div className="mt-1.5 h-1 rounded-full bg-sand-200"><div className="h-1 rounded-full bg-emerald-500" style={{ width: `${pct}%` }} /></div>
       <p className="tabular mt-1 text-xs text-gable-700">{formatPct(pct)} · {formatDate(m.start_date, 'short')} – {formatDate(m.end_date, 'short')}</p>
     </div>
   )
@@ -158,10 +168,10 @@ function MilestoneCard({ m }: { m?: Milestone }) {
 function IssueCard({ issue, to }: { issue?: Issue; to: string }) {
   if (!issue) return <p className="text-sm italic text-gable-700">Hilo no disponible</p>
   return (
-    <Link to={to} className="mb-1 block min-w-56 rounded-lg border-l-4 border-clay-500 bg-clay-100/60 p-2.5 hover:bg-clay-100">
+    <Link to={to} className="block max-w-sm rounded-lg border border-sand-200 p-3 transition hover:border-gable-700/40">
       <p className="text-[11px] font-semibold uppercase tracking-wide text-clay-600">{KIND_LABEL[issue.kind]} #{issue.number} · {statusLabel(issue.kind, issue.status)}</p>
       <p className="font-semibold">{issue.title}</p>
-      <p className="mt-0.5 text-xs font-medium text-clay-600">Abrir conversación →</p>
+      <p className="mt-0.5 text-xs font-medium text-gable-700">Abrir conversación →</p>
     </Link>
   )
 }

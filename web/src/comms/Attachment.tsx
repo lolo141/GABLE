@@ -21,8 +21,8 @@ export function FileCard({ path, name, mime, bytes }: { path: string; name?: str
   return (
     <>
       <button type="button" onClick={() => void openPath(path, mime, setLb)}
-        className="mb-1 flex w-full min-w-56 items-center gap-3 rounded-xl bg-black/[.04] p-2.5 text-left hover:bg-black/[.07]">
-        <span className={`flex h-11 w-9 shrink-0 items-center justify-center rounded-md text-[10px] font-bold text-white ${pdf ? 'bg-red-600' : 'bg-gable-700'}`}>{pdf ? 'PDF' : 'DOC'}</span>
+        className="flex w-full min-w-56 items-center gap-3 rounded-lg border border-sand-200 bg-white p-2.5 text-left transition hover:border-gable-700/40">
+        <span className="flex h-10 w-8 shrink-0 items-center justify-center rounded bg-sand-100 text-[10px] font-bold text-gable-700">{pdf ? 'PDF' : 'DOC'}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{name ?? 'Archivo'}</span>
           <span className="block text-xs text-gable-700">{[size(bytes), 'Toca para abrir'].filter(Boolean).join(' · ')}</span>
@@ -47,12 +47,12 @@ export function DocumentCard({ documentId, doc }: { documentId: string; doc?: Pr
   return (
     <>
       <button type="button" onClick={() => void open()}
-        className="mb-1 flex w-full min-w-56 items-center gap-3 rounded-xl border-l-4 border-sky-700 bg-sky-50 p-2.5 text-left hover:bg-sky-100">
-        <span className="text-2xl">{doc?.category === 'plano' ? '📐' : '📄'}</span>
+        className="flex w-full min-w-56 items-center gap-3 rounded-lg border border-sand-200 bg-white p-2.5 text-left transition hover:border-gable-700/40">
+        <span className="flex h-10 w-8 shrink-0 items-center justify-center rounded bg-sand-100 text-base">{doc?.category === 'plano' ? '📐' : '📄'}</span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-semibold uppercase tracking-wide text-sky-800">{doc?.category === 'plano' ? 'Plano de la obra' : 'Documento de la obra'}</span>
-          <span className="block truncate font-semibold">{doc?.title ?? 'Documento'}</span>
-          <span className="block text-xs text-sky-800">Última versión · toca para abrir</span>
+          <span className="block text-[11px] font-medium uppercase tracking-wider text-gable-700/70">{doc?.category === 'plano' ? 'Plano de la obra' : 'Documento de la obra'}</span>
+          <span className="block truncate text-sm font-semibold">{doc?.title ?? 'Documento'}</span>
+          <span className="block text-xs text-gable-700">Última versión · abrir</span>
         </span>
       </button>
       <Lightbox url={lb} onClose={() => setLb(null)} />
