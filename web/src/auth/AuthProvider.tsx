@@ -41,6 +41,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       bootstrapped.current = uid
       setLoading(true)
       await supabase.rpc('claim_invitations')
+      // Móvil y consentimiento de WhatsApp que el propietario dejó al unirse con el enlace.
+      const waPhone = s.user.user_metadata?.wa_phone as string | undefined
+      if (waPhone) {
+        await supabase.rpc('set_whatsapp_opt_in', { p_on: true, p_phone: waPhone })
+        await supabase.auth.updateUser({ data: { wa_phone: null } })
+      }
       const pendingOrg = s.user.user_metadata?.org_name as string | undefined
       if (pendingOrg) {
         const { count } = await supabase.from('organization_members').select('org_id', { count: 'exact', head: true }).eq('user_id', uid)

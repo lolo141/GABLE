@@ -26,7 +26,7 @@ const db: Record<string, Row[]> = {
     { id: ANA, full_name: 'Ana Ruiz', email: 'ana.ruiz@demo.gable.app', phone_e164: '+34600000001' },
     { id: JORGE, full_name: 'Jorge Martín', email: 'jorge.martin@demo.gable.app', phone_e164: '+34600000002' },
     { id: MARTA, full_name: 'Marta Ibáñez', email: 'marta.ibanez@demo.gable.app', phone_e164: '+34600000003' },
-    { id: LUCIA, full_name: 'Lucía Fernández', email: 'lucia.fernandez@demo.gable.app', phone_e164: '+34600000004' },
+    { id: LUCIA, full_name: 'Lucía Fernández', email: 'lucia.fernandez@demo.gable.app', phone_e164: '+34600000004', whatsapp_opt_in_at: '2026-10-01T10:00:00Z' },
     { id: PABLO, full_name: 'Pablo Santos', email: 'pablo.santos@demo.gable.app', phone_e164: '+34600000005' },
   ],
   organizations: [
@@ -624,6 +624,7 @@ class Query implements PromiseLike<{ data: unknown; error: unknown; count?: numb
             const d = db.documents.find((x) => x.id === r.document_id); if (d) { d.current_version_id = row.id; d.updated_at = now() }
           }
           if (this.table === 'issue_comments') { const i = db.issues.find((x) => x.id === r.issue_id); if (i) i.updated_at = now() }
+          waFromRow(this.table, row)
           notify(this.table)
         } else rows.push({ ...r })
       }
@@ -746,6 +747,11 @@ async function rpc(name: string, args: Row = {}) {
     return { data: pr.id, error: null }
   }
   if (!me) return { data: null, error: { message: 'No autenticado' } }
+  if (name === 'set_whatsapp_opt_in') {
+    const p = db.profiles.find((x) => x.id === uid())
+    if (p) { if (args.p_phone) p.phone_e164 = args.p_phone; p.whatsapp_opt_in_at = args.p_on ? (p.whatsapp_opt_in_at ?? now()) : null }
+    return { data: null, error: null }
+  }
   if (name === 'create_organization') {
     const id = uuid()
     db.organizations.push({ id, name: args.p_name, tax_id: args.p_tax_id ?? null, brand_color: null, accent_color: null, settings: {}, default_retention_pct: '5.00', default_vat_pct: '10.00' })
@@ -891,6 +897,83 @@ async function rpc(name: string, args: Row = {}) {
 }
 
 seedBudgets()
+
+// ---------------------------------------------------------------------------
+// WhatsApp simulado: lo que el equipo escribe en Gable le llega al propietario con cabecera,
+// y sus respuestas se enrutan igual que `wa_route_inbound` (cita → #T → últimas 24 h → chat).
+// ---------------------------------------------------------------------------
+export interface DemoWa { id: string; wa_message_id: string; to_user_id: string; project_id: string; header: string; body: string; issue_id: string | null; sent_at: string; inbound?: boolean }
+let waLog: DemoWa[] = []
+const waListeners = new Set<() => void>()
+const waNotify = () => { waLog = [...waLog]; for (const l of waListeners) l() }
+function waHeader(issueId: unknown) {
+  const i = db.issues.find((x) => x.id === issueId); if (!i) return '*Chat de la reforma*'
+  const z = db.zones.find((x) => x.id === i.zone_id)
+  return `*${z?.name ?? 'Toda la casa'} · ${i.title}* #T${i.number}`
+}
+function waEnqueue(pid: unknown, author: unknown, header: string, body: unknown, issueId: unknown) {
+  if (!author || !db.project_members.some((m) => m.project_id === pid && m.user_id === author && m.role !== 'cliente')) return
+  const who = String(db.profiles.find((p) => p.id === author)?.full_name ?? '').split(' ')[0]
+  for (const m of db.project_members.filter((x) => x.project_id === pid && x.role === 'cliente')) {
+    const p = db.profiles.find((x) => x.id === m.user_id)
+    if (!p?.phone_e164 || !p.whatsapp_opt_in_at) continue
+    waLog = [...waLog, { id: uuid(), wa_message_id: `wamid.${uuid()}`, to_user_id: p.id as string, project_id: pid as string, header,
+      body: `${who ? `${who}: ` : ''}${(body as string)?.trim() || '📷 Foto'}`, issue_id: (issueId as string) ?? null, sent_at: now() }]
+  }
+  waNotify()
+}
+function waFromRow(table: string, r: Row) {
+  if (r.channel === 'whatsapp') return
+  if (table === 'issue_comments') { const i = db.issues.find((x) => x.id === r.issue_id); if (i?.client_visible) waEnqueue(r.project_id, r.author_id, waHeader(i.id), r.body, i.id) }
+  if (table === 'issues' && r.client_visible) waEnqueue(r.project_id, r.created_by, waHeader(r.id), r.description ?? r.title, r.id)
+  if (table === 'chat_messages' && r.kind !== 'sistema') waEnqueue(r.project_id, r.author_id, '*Chat de la reforma*', r.body, null)
+}
+export const demoWa = {
+  list: () => waLog,
+  subscribe(fn: () => void) { waListeners.add(fn); return () => { waListeners.delete(fn) } },
+  /** El propietario responde en WhatsApp. Devuelve dónde se ha guardado y por qué. */
+  reply(userId: string, text: string, quoteWaId: string | null): { where: string; reason: string } {
+    const mine = waLog.filter((o) => o.to_user_id === userId && !o.inbound)
+    let pid: string | null = null; let issue: string | null = null; let reason = ''
+    const cited = quoteWaId ? mine.find((o) => o.wa_message_id === quoteWaId) : undefined
+    if (cited) { pid = cited.project_id; issue = cited.issue_id; reason = 'citando el aviso' }
+    const ref = !reason && /#\s?t\s?(\d{1,6})/i.exec(text)
+    if (ref) {
+      const i = db.issues.find((x) => x.number === Number(ref[1]) && x.client_visible && !x.deleted_at
+        && db.project_members.some((m) => m.project_id === x.project_id && m.user_id === userId && m.role === 'cliente'))
+      if (i) { pid = i.project_id as string; issue = i.id as string; reason = `por la referencia #T${i.number}` }
+    }
+    const last = mine.filter((o) => Date.now() - new Date(o.sent_at).getTime() < 24 * 3600_000).at(-1)
+    if (!reason && last) { pid = last.project_id; issue = last.issue_id; reason = 'por el último aviso' }
+    if (!reason) { pid = (db.project_members.find((m) => m.user_id === userId && m.role === 'cliente')?.project_id as string) ?? null; reason = 'sin contexto, al chat general' }
+    if (!pid) return { where: 'ningún sitio', reason: 'número desconocido' }
+    if (issue) {
+      db.issue_comments.push({ id: uuid(), issue_id: issue, project_id: pid, author_id: userId, body: text, photo_path: null, created_at: now(), channel: 'whatsapp' })
+      const i = db.issues.find((x) => x.id === issue); if (i) i.updated_at = now()
+      notify('issue_comments'); notify('issues')
+    } else {
+      db.chat_messages.push({ id: uuid(), project_id: pid, author_id: userId, kind: 'texto', body: text, photo_path: null, milestone_id: null, channel: 'whatsapp', created_at: now(), deleted_at: null })
+      notify('chat_messages')
+    }
+    waLog = [...waLog, { id: uuid(), wa_message_id: `wamid.${uuid()}`, to_user_id: userId, project_id: pid, header: '', body: text, issue_id: issue, sent_at: now(), inbound: true }]
+    waNotify()
+    return { where: issue ? waHeader(issue).replace(/\*/g, '') : 'Chat de la reforma', reason }
+  },
+}
+// Avisos ya recibidos por Lucía: los últimos mensajes del equipo en temas visibles y en el chat.
+function seedWa() {
+  const staffMsg = (r: Row) => db.project_members.some((m) => m.project_id === r.project_id && m.user_id === r.author_id && m.role !== 'cliente')
+  const recent = [
+    ...db.issue_comments.filter((c) => c.project_id === P1 && staffMsg(c) && db.issues.find((i) => i.id === c.issue_id)?.client_visible).map((c) => ({ t: 'issue_comments', r: c })),
+    ...db.chat_messages.filter((c) => c.project_id === P1 && c.kind !== 'sistema' && staffMsg(c)).map((c) => ({ t: 'chat_messages', r: c })),
+  ].sort((a, b) => String(a.r.created_at).localeCompare(String(b.r.created_at))).slice(-4)
+  for (const { t, r } of recent) {
+    waFromRow(t, r)
+    const last = waLog.at(-1); if (last) last.sent_at = r.created_at as string
+  }
+}
+
+seedWa()
 
 export const supabaseConfigured = true
 export const supabase = { auth, rpc, storage, channel, removeChannel, from: (t: string) => new Query(t) }

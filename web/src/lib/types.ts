@@ -117,6 +117,7 @@ export interface IssueComment {
   body: string | null
   photo_path: string | null
   created_at: string
+  channel?: 'app' | 'whatsapp'
   file_path?: string | null
   file_name?: string | null
   file_mime?: string | null

@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { demoMail, openDemoLink, signInAs } from './supabase.demo'
+import DemoWhatsApp from './DemoWhatsApp'
 
 // Panel flotante solo de la demo: cambiar de usuario y ver el buzón de emails simulado.
 const people = [
@@ -29,7 +30,7 @@ export default function DemoBar() {
   return (
     <div className={`fixed z-50 text-sm ${open ? "bottom-20 right-3 w-[min(340px,calc(100vw-24px))] lg:bottom-4" : "right-0 top-1/3"}`}>
       {open ? (
-        <div className="rounded-2xl bg-white p-4 shadow-xl ring-1 ring-sand-200">
+        <div className="max-h-[calc(100vh-6rem)] overflow-y-auto rounded-2xl bg-white p-4 shadow-xl ring-1 ring-sand-200">
           <div className="flex items-center justify-between">
             <p className="font-semibold text-gable-900">Demo de Gable</p>
             <button className="min-h-8 px-2 text-gable-700 underline" onClick={() => { setOpen(false); setSeen(mails.length) }}>Ocultar</button>
@@ -57,6 +58,7 @@ export default function DemoBar() {
               ))}
             </ul>
           )}
+          <DemoWhatsApp />
         </div>
       ) : (
         <button onClick={() => setOpen(true)} className="flex items-center gap-2 rounded-l-xl bg-gable-800 px-2.5 py-3 font-medium text-white shadow-lg [writing-mode:vertical-rl]">

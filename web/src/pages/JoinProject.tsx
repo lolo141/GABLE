@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
+import { toE164 } from '../lib/phone'
 import { Alert, Avatar, Button, Field, Input, Logo } from '../components/ui'
 import type { JoinInfo } from '../lib/joinLink'
 import { authRedirect } from '../lib/redirects'
@@ -15,7 +16,7 @@ export default function JoinProject() {
   const navigate = useNavigate()
   const { session, profile, projectRoles, refresh, signOut } = useAuth()
   const [info, setInfo] = useState<JoinInfo | null | undefined>(undefined)
-  const [form, setForm] = useState({ name: '', email: '' })
+  const [form, setForm] = useState({ name: '', email: '', phone: '', wa: true })
   const [busy, setBusy] = useState(false)
   const [sent, setSent] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -29,12 +30,14 @@ export default function JoinProject() {
 
   async function request(e: FormEvent) {
     e.preventDefault()
+    const phone = form.phone ? toE164(form.phone) : null
+    if (form.phone && !phone) return setError('El móvil no parece válido.')
     setBusy(true); setError(null)
     const { data, error } = await supabase.rpc('join_link_request', { p_code: code, p_name: form.name, p_email: form.email })
     if (error) { setError(error.message); setBusy(false); return }
     const { error: e2 } = await supabase.auth.signInWithOtp({
       email: form.email.trim().toLowerCase(),
-      options: { shouldCreateUser: true, emailRedirectTo: authRedirect(target(data as string)), data: { full_name: form.name.trim() } },
+      options: { shouldCreateUser: true, emailRedirectTo: authRedirect(target(data as string)), data: { full_name: form.name.trim(), ...(phone && form.wa ? { wa_phone: phone } : {}) } },
     })
     setBusy(false)
     if (e2) setError(e2.message); else setSent(form.email.trim())
@@ -42,8 +45,11 @@ export default function JoinProject() {
 
   async function joinNow() {
     setBusy(true); setError(null)
+    const phone = form.phone ? toE164(form.phone) : null
+    if (form.phone && !phone) { setError('El móvil no parece válido.'); setBusy(false); return }
     const { data, error } = await supabase.rpc('join_with_link', { p_code: code, p_name: profile?.full_name || null })
     if (error) { setError(error.message); setBusy(false); return }
+    if (info?.role === 'cliente' && form.wa && (phone || profile?.phone_e164)) await supabase.rpc('set_whatsapp_opt_in', { p_on: true, p_phone: phone })
     await refresh()
     navigate(target(data as string), { replace: true })
   }
@@ -86,6 +92,15 @@ export default function JoinProject() {
               ) : session ? (
                 <>
                   <p className="font-semibold">Entrarás como {profile?.full_name || session.user.email}</p>
+                  {info.role === 'cliente' && (
+                    <div className="mt-3 rounded-2xl bg-emerald-50 p-3 ring-1 ring-emerald-100">
+                      {!profile?.phone_e164 && <Field label="Tu móvil (WhatsApp)"><Input type="tel" autoComplete="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="600 123 456" /></Field>}
+                      <label className="mt-2 flex items-start gap-2 text-sm text-gable-800">
+                        <input type="checkbox" className="mt-0.5 h-4 w-4 accent-emerald-600" checked={form.wa} onChange={(e) => setForm({ ...form, wa: e.target.checked })} />
+                        <span>Recibir los avisos por WhatsApp{profile?.phone_e164 ? ` (${profile.phone_e164})` : ''} y responder desde allí.</span>
+                      </label>
+                    </div>
+                  )}
                   <Button size="lg" className="mt-4 w-full" disabled={busy} onClick={() => void joinNow()}>{busy ? 'Uniéndote…' : 'Unirme a la reforma'}</Button>
                   <button className="mt-3 w-full text-sm text-gable-700 underline" onClick={() => void signOut()}>No soy yo, entrar con otro email</button>
                 </>
@@ -98,6 +113,15 @@ export default function JoinProject() {
                   <p className="font-semibold">¿Quién eres?</p>
                   <Field label="Tu nombre"><Input required autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Marta García" /></Field>
                   <Field label="Tu email"><Input required type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+{info.role === 'cliente' && (
+                    <div className="rounded-2xl bg-emerald-50 p-3 ring-1 ring-emerald-100">
+                      <Field label="Tu móvil (WhatsApp)"><Input type="tel" autoComplete="tel" inputMode="tel" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="600 123 456" /></Field>
+                      <label className="mt-2 flex items-start gap-2 text-sm text-gable-800">
+                        <input type="checkbox" className="mt-0.5 h-4 w-4 accent-emerald-600" checked={form.wa} onChange={(e) => setForm({ ...form, wa: e.target.checked })} />
+                        <span>Quiero recibir los avisos de la reforma por WhatsApp y responder desde allí.</span>
+                      </label>
+                    </div>
+                  )}
                   <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? 'Enviando…' : 'Unirme a la reforma'}</Button>
                   <p className="text-center text-xs text-gable-700">Sin contraseñas. Te llega un enlace por email y listo.</p>
                 </form>

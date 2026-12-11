@@ -7,6 +7,7 @@ import { formatDate, formatPct } from '../lib/format'
 import { uploadAttachment } from '../lib/media'
 import { useProjectPeople } from '../lib/profiles'
 import { useProjectChanges } from '../lib/realtime'
+import { ViaWhatsApp } from './ViaWhatsApp'
 import { supabase } from '../lib/supabase'
 import type { ChatMessage, Issue, Milestone, ProjectDocument } from '../lib/types'
 import { DocumentCard, FileCard } from './Attachment'
@@ -118,6 +119,7 @@ export function ChatPanel({ projectId, staff, threadPath, className = '' }: {
                         <span className={`font-semibold ${mine ? 'text-gable-900' : ROLE_COLOR[author?.role ?? ''] ?? 'text-gable-900'}`}>{mine ? 'Tú' : author?.name ?? 'Alguien'}</span>
                         {author && !mine && <span className="text-xs text-gable-700/70">{ROLE_SHORT[author.role]}</span>}
                         <span className="text-[11px] text-gable-700/50">{formatTime(m.created_at)}</span>
+                        {m.channel === 'whatsapp' && <ViaWhatsApp />}
                       </p>
                     )}
                     <div className="space-y-1.5 text-[15px] leading-relaxed text-gable-900">

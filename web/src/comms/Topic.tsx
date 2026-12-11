@@ -7,6 +7,7 @@ import { formatDate } from '../lib/format'
 import { uploadAttachment } from '../lib/media'
 import type { Person } from '../lib/profiles'
 import { useProjectChanges } from '../lib/realtime'
+import { ViaWhatsApp } from './ViaWhatsApp'
 import { supabase } from '../lib/supabase'
 import type { Issue, IssueComment, ProjectDocument } from '../lib/types'
 import { DocumentCard, FileCard } from './Attachment'
@@ -122,6 +123,7 @@ export function TopicConversation({ projectId, issue, people, maxHeight = 'max-h
             <span className="font-semibold text-gable-900">{mine ? 'Tú' : a?.name ?? 'Alguien'}</span>
             {a && !mine && <span className="text-xs text-gable-700/70">{ROLE_SHORT[a.role]}</span>}
             <span className="text-[11px] text-gable-700/50">{formatTime(at)}</span>
+            {c?.channel === 'whatsapp' && <ViaWhatsApp />}
             {opening && <span className="ml-auto text-[11px] font-medium uppercase tracking-wider text-gable-700/60">Planteamiento</span>}
           </p>
           {opening && <p className="mt-0.5 font-semibold text-gable-900">{issue.title}</p>}
